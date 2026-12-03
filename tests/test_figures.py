@@ -2,9 +2,17 @@
 
 from __future__ import annotations
 
+import io
+import struct
+import warnings
+import zlib
+
 import matplotlib as mpl
 import matplotlib.pyplot as plt
+import numpy as np
 import pytest
+from matplotlib.figure import Figure
+from PIL import Image
 
 mpl.use('Agg')  # no display in the test environment
 
@@ -15,8 +23,11 @@ from research_helpers.figures import (
     apply_style,
     current_settings,
     fit_x,
+    render,
+    reproducible_png,
     save,
     style,
+    subplots,
 )
 from research_helpers.project import FigureSettings, _load
 
@@ -303,3 +314,183 @@ def test_render_returns_the_same_bytes_save_would_write(tmp_path):
     written = save(figure, tmp_path / 'f.png', dpi=100)
 
     assert render(figure, dpi=100) == written.read_bytes()
+
+
+# --- figures pyplot does not hold -------------------------------------------------------------
+
+
+def test_subplots_makes_a_figure_pyplot_does_not_hold():
+    before = plt.get_fignums()
+
+    figure, ax = subplots()
+
+    assert plt.get_fignums() == before
+    assert isinstance(figure, Figure)
+    assert ax.figure is figure
+
+
+def test_subplots_takes_the_profile_size():
+    apply_style(profile='print', text_width_in=5.0, print_height_in=2.0)
+
+    figure, _ = subplots()
+
+    assert tuple(figure.get_size_inches()) == pytest.approx((5.0, 2.0))
+
+
+def test_subplots_passes_the_grid_and_the_size_through():
+    figure, axes = subplots(2, 3, sharex=True, figsize=(4, 3))
+
+    assert axes.shape == (2, 3)
+    assert tuple(figure.get_size_inches()) == pytest.approx((4, 3))
+
+
+# --- reproducible PNGs ------------------------------------------------------------------------
+
+
+def _drawn() -> Figure:
+    figure, ax = subplots(figsize=(2, 1.5))
+    ax.plot([0, 1, 2], [0, 1, 0])
+    ax.set_xlabel('x')
+    return figure
+
+
+def _chunks(data: bytes) -> list[bytes]:
+    """Return the types of a PNG's chunks, in order."""
+    kinds, offset = [], len(b'\x89PNG\r\n\x1a\n')
+    while offset < len(data):
+        (length,) = struct.unpack('>I', data[offset : offset + 4])
+        kinds.append(data[offset + 4 : offset + 8])
+        offset += 12 + length
+    return kinds
+
+
+def _pixels(data: bytes) -> np.ndarray:
+    return np.asarray(Image.open(io.BytesIO(data)).convert('RGBA'))
+
+
+def test_a_rendered_png_holds_four_chunks_and_no_text():
+    data = render(_drawn(), dpi=50)
+
+    assert _chunks(data) == [b'IHDR', b'pHYs', b'IDAT', b'IEND']
+    assert b'Matplotlib' not in data
+
+
+def test_the_bytes_depend_on_the_pixels_not_on_how_they_were_compressed():
+    """Pillow's zlib differs between platforms; three compressions stand in for three machines."""
+    original = render(_drawn(), dpi=50, reproducible=False)
+    image = Image.open(io.BytesIO(original))
+    variants = []
+    for level in (0, 1, 9):
+        buffer = io.BytesIO()
+        image.save(buffer, format='PNG', compress_level=level, dpi=image.info['dpi'])
+        variants.append(buffer.getvalue())
+
+    assert len(set(variants)) == len(variants), 'the inputs should differ in bytes'
+    assert {reproducible_png(variant) for variant in variants} == {reproducible_png(original)}
+
+
+def test_re_encoding_keeps_the_pixels_and_the_resolution():
+    original = render(_drawn(), dpi=72, reproducible=False)
+
+    encoded = reproducible_png(original)
+
+    before, after = Image.open(io.BytesIO(original)), Image.open(io.BytesIO(encoded))
+    assert after.size == before.size
+    assert after.info['dpi'] == pytest.approx(before.info['dpi'])
+    assert np.array_equal(_pixels(encoded), _pixels(original))
+
+
+def test_re_encoding_a_reproducible_png_gives_it_back_unchanged():
+    once = render(_drawn(), dpi=50)
+
+    assert reproducible_png(once) == once
+
+
+def test_a_png_without_a_resolution_is_written_without_one():
+    buffer = io.BytesIO()
+    Image.new('RGB', (3, 2), 'red').save(buffer, format='PNG')
+
+    assert _chunks(reproducible_png(buffer.getvalue())) == [b'IHDR', b'IDAT', b'IEND']
+
+
+def test_render_can_return_what_matplotlib_writes():
+    assert b'Matplotlib' in render(_drawn(), dpi=50, reproducible=False)
+
+
+def test_other_formats_are_not_re_encoded():
+    assert render(_drawn(), fmt='svg').startswith(b'<?xml')
+
+
+def test_save_writes_the_reproducible_png_render_returns(tmp_path):
+    figure = _drawn()
+
+    written = save(figure, tmp_path / 'f.png', dpi=50)
+
+    assert written.read_bytes() == render(figure, dpi=50)
+    assert b'Matplotlib' not in written.read_bytes()
+
+
+def test_save_can_write_what_matplotlib_writes(tmp_path):
+    written = save(_drawn(), tmp_path / 'f.png', dpi=50, reproducible=False)
+
+    assert b'Matplotlib' in written.read_bytes()
+
+
+def test_save_writes_the_path_it_returns(tmp_path):
+    """Given no extension, savefig alone would append '.png' to the name and leave the path returned absent."""
+    written = save(_drawn(), tmp_path / 'curve', dpi=50)
+
+    assert written.exists()
+    assert not (tmp_path / 'curve.png').exists()
+
+
+def test_a_zlib_ng_standard_library_is_warned_about(monkeypatch):
+    original = render(_drawn(), dpi=50, reproducible=False)
+    monkeypatch.setattr(zlib, 'ZLIB_RUNTIME_VERSION', '1.3.1.zlib-ng')
+
+    with pytest.warns(UserWarning, match='zlib-ng'):
+        reproducible_png(original)
+
+
+@pytest.mark.skipif('ng' in zlib.ZLIB_RUNTIME_VERSION, reason="this Python's zlib is zlib-ng")
+def test_zlib_itself_is_not_warned_about():
+    original = render(_drawn(), dpi=50, reproducible=False)
+
+    with warnings.catch_warnings():
+        warnings.simplefilter('error')
+        reproducible_png(original)
+
+
+# --- maths in the figure's font ---------------------------------------------------------------
+
+
+def test_maths_is_set_in_the_figure_font_by_default():
+    apply_style()
+
+    assert plt.rcParams['mathtext.fontset'] == 'dejavusans'
+
+
+def test_maths_in_another_font_takes_that_font():
+    apply_style(font='Helvetica')
+
+    assert plt.rcParams['mathtext.fontset'] == 'custom'
+    assert plt.rcParams['mathtext.rm'] == 'Helvetica'
+    assert plt.rcParams['mathtext.it'] == 'Helvetica:italic'
+    assert plt.rcParams['mathtext.bf'] == 'Helvetica:bold'
+    assert plt.rcParams['mathtext.fallback'] == 'stixsans'
+
+
+def test_the_style_sheet_maths_font_can_be_kept():
+    apply_style(maths_font=False)
+
+    assert plt.rcParams['mathtext.fontset'] == 'cm'
+
+
+def test_the_maths_font_changes_how_maths_is_drawn():
+    def drawn(**kwargs) -> bytes:
+        apply_style(**kwargs)
+        figure, ax = subplots(figsize=(2, 1))
+        ax.set_xlabel(r'Mixing parameter $\mu$')
+        return render(figure, dpi=50)
+
+    assert drawn() != drawn(maths_font=False)

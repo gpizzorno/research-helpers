@@ -6,11 +6,17 @@ sized to the LaTex document's own text width with everything scaled down to matc
 Styling reads 'research_helpers.project.FigureSettings', so the per-paper measurements come
 from '[tool.research-helpers]' and can be overridden per call.
 
+A PNG is written so that its bytes depend only on its pixels and its resolution. This avoids a figure
+rendered on another machine differing from the committed one, allowing for byte-for-byte comparison.
+
 """
 
 from __future__ import annotations
 
 import io
+import struct
+import warnings
+import zlib
 from contextlib import contextmanager
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
@@ -19,6 +25,7 @@ try:
     import matplotlib as mpl
     import matplotlib.pyplot as plt
     import seaborn as sns
+    from matplotlib.figure import Figure
 
 except ModuleNotFoundError as error:  # pragma: no cover - exercised by installing without the extra
     msg = "research_helpers.figures needs matplotlib and seaborn: pip install 'research-helpers[figures]'"
@@ -30,9 +37,17 @@ if TYPE_CHECKING:
     from collections.abc import Generator
 
     from matplotlib.axes import Axes
-    from matplotlib.figure import Figure
 
-__all__ = ['apply_style', 'current_settings', 'fit_x', 'render', 'save', 'style']
+__all__ = [
+    'apply_style',
+    'current_settings',
+    'fit_x',
+    'render',
+    'reproducible_png',
+    'save',
+    'style',
+    'subplots',
+]
 
 # screen profile
 SCREEN_FIGSIZE = (12.0, 6.0)
@@ -67,6 +82,21 @@ DEFAULT_CL_SPACE = 0.02
 # display resolution
 DISPLAY_DPI = 100
 
+# the font matplotlib ships
+SHIPPED_FONT = 'DejaVu Sans'
+# fallback for when maths takes a symbol not in the figure's font
+# default to the sans-serif counterpart of matplotlib's 'cm'
+MATHS_FALLBACK = 'stixsans'
+
+# a reproducible PNG: the signature, then each row of eight-bit RGBA pixels
+# behind filter byte 0, compressed at a pinned level
+PNG_SIGNATURE = b'\x89PNG\r\n\x1a\n'
+PNG_COMPRESS_LEVEL = 9
+PNG_BIT_DEPTH = 8
+PNG_COLOUR_RGBA = 6
+PNG_UNIT_METRE = 1
+METRES_PER_INCH = 0.0254
+
 
 def current_settings(**overrides: Any) -> FigureSettings:
     """Return the current figure styling, with 'overrides' applied on top.
@@ -98,11 +128,12 @@ def apply_style(  # noqa: PLR0913
     font_size: float | None = None,
     style_sheet: str = DEFAULT_STYLE,
     grid: bool = True,
+    maths_font: bool = True,
 ) -> FigureSettings:
     r"""Apply the project's figure style to the current matplotlib session.
 
     Every rcParam is reset first, so repeated calls are idempotent and no earlier
-    style can leak through.
+    style can leak through. Maths is set in the figure's own font.
 
     Arguments:
         profile: 'screen' or 'print'. Defaults to the project's setting.
@@ -117,6 +148,8 @@ def apply_style(  # noqa: PLR0913
         font_size: explicit base font size in points, overriding the profile's.
         style_sheet: matplotlib style sheet supplying the base look.
         grid: whether axes carry a grid.
+        maths_font: set maths, such as '$\mu$' in a label, in 'font'. Pass 'False' to keep the
+            style sheet's maths font, which is Computer Modern under 'bmh'.
 
     Returns:
         The settings that were applied.
@@ -162,11 +195,27 @@ def apply_style(  # noqa: PLR0913
     plt.rcParams['savefig.dpi'] = settings.dpi
     plt.rcParams['font.family'] = 'sans-serif'
     plt.rcParams['font.sans-serif'] = [settings.font]
+    if maths_font:
+        _apply_maths_font(settings.font)
     _apply_house_style()
     if printing:
         _apply_print_overrides()
 
     return settings
+
+
+def _apply_maths_font(font: str) -> None:
+    """Set maths in 'font', the figure's own sans-serif, rather than in the style sheet's maths font."""
+    if font == SHIPPED_FONT:
+        plt.rcParams['mathtext.fontset'] = 'dejavusans'
+        return
+    plt.rcParams['mathtext.fontset'] = 'custom'
+    plt.rcParams['mathtext.rm'] = font
+    plt.rcParams['mathtext.sf'] = font
+    plt.rcParams['mathtext.it'] = f'{font}:italic'
+    plt.rcParams['mathtext.bf'] = f'{font}:bold'
+    plt.rcParams['mathtext.bfit'] = f'{font}:italic:bold'
+    plt.rcParams['mathtext.fallback'] = MATHS_FALLBACK
 
 
 def _apply_house_style() -> None:
@@ -226,12 +275,32 @@ def style(**kwargs: Any) -> Generator[FigureSettings]:
         yield apply_style(**kwargs)
 
 
+def subplots(*args: Any, figsize: tuple[float, float] | None = None, **kwargs: Any) -> tuple[Figure, Any]:
+    """Return a figure and its axes, equivalent to 'plt.subplots'.
+
+    A GUI backend resizes a figure to whole screen pixels when pyplot opens a canvas for it, so
+    a figure made through pyplot can depend on the session that drew it.
+
+    Arguments:
+        *args: passed to 'Figure.subplots', e.g. 'nrows' and 'ncols'.
+        figsize: the size in inches. Defaults to the rcParams, where 'apply_style' puts the profile's.
+        **kwargs: passed to 'Figure.subplots', e.g. 'sharex' or 'gridspec_kw'.
+
+    Returns:
+        The figure, and an Axes or an array of them, as 'plt.subplots' returns.
+
+    """
+    figure = Figure(figsize=figsize)
+    return figure, figure.subplots(*args, **kwargs)
+
+
 def save(
     figure: Figure,
     path: Path | str,
     *,
     tight: bool = True,
     pad_inches: float = 0.02,
+    reproducible: bool = True,
     **kwargs: Any,
 ) -> Path:
     """Write a figure to 'path', creating the parent directory, and return the path.
@@ -241,6 +310,8 @@ def save(
         path: destination, including the extension, which selects the format.
         tight: crop to the drawn content. Pass 'False' to match width to the print profile.
         pad_inches: padding left around the content when 'tight'.
+        reproducible: write a PNG through 'reproducible_png'. Other formats follow
+            matplotlib's default behavior.
         **kwargs: passed to 'Figure.savefig', e.g. 'dpi' or 'transparent'.
 
     Returns:
@@ -249,12 +320,24 @@ def save(
     """
     destination = Path(path)
     destination.parent.mkdir(parents=True, exist_ok=True)
+    fmt = kwargs.pop('format', None) or destination.suffix.removeprefix('.') or plt.rcParams['savefig.format']
+    if reproducible and fmt.lower() == 'png':
+        destination.write_bytes(render(figure, fmt='png', tight=tight, pad_inches=pad_inches, **kwargs))
+        return destination
     cropping: dict[str, Any] = {'bbox_inches': 'tight', 'pad_inches': pad_inches} if tight else {}
-    figure.savefig(destination, **cropping, **kwargs)
+    figure.savefig(destination, format=fmt, **cropping, **kwargs)
     return destination
 
 
-def render(figure: Figure, *, fmt: str = 'png', tight: bool = True, pad_inches: float = 0.02, **kwargs: Any) -> bytes:
+def render(
+    figure: Figure,
+    *,
+    fmt: str = 'png',
+    tight: bool = True,
+    pad_inches: float = 0.02,
+    reproducible: bool = True,
+    **kwargs: Any,
+) -> bytes:
     """Return a figure as bytes, for an emitter registered with 'research_helpers.build'.
 
     Arguments:
@@ -262,6 +345,9 @@ def render(figure: Figure, *, fmt: str = 'png', tight: bool = True, pad_inches: 
         fmt: the file format, e.g. 'png' or 'pdf'.
         tight: crop to the drawn content.
         pad_inches: padding left around the content when 'tight'.
+        reproducible: re-encode a PNG with 'reproducible_png', so that its bytes depend only
+            on its pixels and its resolution. Other formats follow
+            matplotlib's default behavior.
         **kwargs: passed to 'Figure.savefig', e.g. 'dpi'.
 
     Returns:
@@ -271,7 +357,59 @@ def render(figure: Figure, *, fmt: str = 'png', tight: bool = True, pad_inches: 
     buffer = io.BytesIO()
     cropping: dict[str, Any] = {'bbox_inches': 'tight', 'pad_inches': pad_inches} if tight else {}
     figure.savefig(buffer, format=fmt, **cropping, **kwargs)
-    return buffer.getvalue()
+    data = buffer.getvalue()
+    return reproducible_png(data) if reproducible and fmt.lower() == 'png' else data
+
+
+def reproducible_png(data: bytes) -> bytes:
+    """Re-encode a PNG so that its bytes depend only on its pixels and its resolution.
+
+    matplotlib writes a PNG through Pillow, which compresses with the zlib version bundled in its
+    wheel: zlib-ng on some platforms and zlib on others, which write different bytes for the same
+    pixels. matplotlib also records its own version in the file. This writes the pixels as
+    unfiltered eight-bit RGBA rows, compressed by the standard library's zlib at a pinned level,
+    in four chunks: the header, the resolution, the data, and the end. Every text chunk,
+    matplotlib's 'metadata' included, is left out.
+
+    Arguments:
+        data: a PNG.
+
+    Returns:
+        The same image. Re-encoding what this returns gives it back unchanged.
+
+    Warns:
+        UserWarning: if the standard library's zlib is itself zlib-ng, whose bytes differ.
+
+    """
+    import numpy as np  # noqa: PLC0415
+    from PIL import Image  # noqa: PLC0415
+
+    if 'ng' in zlib.ZLIB_RUNTIME_VERSION:
+        warnings.warn(
+            f'this Python uses zlib {zlib.ZLIB_RUNTIME_VERSION}, which compresses differently from zlib: '
+            'its PNGs match those written elsewhere in pixels but not in bytes. Run a Python built against '
+            'zlib to compare figures byte for byte',
+            stacklevel=2,
+        )
+    image = Image.open(io.BytesIO(data))
+    pixels = np.asarray(image.convert('RGBA'))
+    height, width, _ = pixels.shape
+    rows = np.hstack([np.zeros((height, 1), np.uint8), pixels.reshape(height, width * 4)])
+
+    chunks = [
+        _png_chunk(b'IHDR', struct.pack('>IIBBBBB', width, height, PNG_BIT_DEPTH, PNG_COLOUR_RGBA, 0, 0, 0)),
+    ]
+    if 'dpi' in image.info:
+        across, down = (round(value / METRES_PER_INCH) for value in image.info['dpi'])
+        chunks.append(_png_chunk(b'pHYs', struct.pack('>IIB', across, down, PNG_UNIT_METRE)))
+    chunks.append(_png_chunk(b'IDAT', zlib.compress(rows.tobytes(), PNG_COMPRESS_LEVEL)))
+    chunks.append(_png_chunk(b'IEND', b''))
+    return PNG_SIGNATURE + b''.join(chunks)
+
+
+def _png_chunk(kind: bytes, data: bytes) -> bytes:
+    """Return one PNG chunk, with length, type, data, and the CRC of type and data."""
+    return struct.pack('>I', len(data)) + kind + data + struct.pack('>I', zlib.crc32(kind + data))
 
 
 def fit_x(figure: Figure, ax: Axes, pad: float = 0.1, passes: int = 2) -> None:

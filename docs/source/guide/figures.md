@@ -73,6 +73,31 @@ FigureSettings(profile='print', palette='husl', font='DejaVu Sans', dpi=150, pri
 ([6.45, 3.2], 8.0)
 ```
 
+## Maths in the Figure's Font
+
+A label often carries maths, as in `Mixing parameter $\mu$`. The `bmh` style sheet under every profile sets maths in Computer Modern, a serif, which stands out beside a sans-serif label. {py:func}`~research_helpers.figures.apply_style` therefore sets maths in the figure's own font, `figures.font`. DejaVu Sans, the default, has a maths set of its own in matplotlib. Any other font lends its regular, italic, and bold faces. If the font lacks a symbol, it is instead taken from STIX Sans. The tick labels of a logarithmic axis are set as maths too, so they follow the same font.
+
+The style sheet's maths font can be kept with:
+
+```python
+apply_style(maths_font=False)
+```
+
+This is the counterpart of [maths in the table's typeface](tables.md#maths-in-the-tables-typeface) for figures.
+
+## Figures Outside pyplot
+
+{py:func}`~research_helpers.figures.subplots` takes the arguments of `plt.subplots` and returns a figure that pyplot does not hold. Under a GUI backend, pyplot opens a canvas for each figure it makes, and the backend can resize the figure to whole screen pixels, so the same code can draw a figure of a slightly different size in another session. A figure outside pyplot is drawn at the size it was given, and needs no `plt.close`:
+
+```python
+from research_helpers.figures import apply_style, render, subplots
+
+apply_style(profile='print')
+figure, ax = subplots()          # the profile's size, from rcParams
+ax.plot(x, y)
+data = render(figure)
+```
+
 ## Saving versus rendering
 
 {py:func}`~research_helpers.figures.save` writes to a file. {py:func}`~research_helpers.figures.render`
@@ -98,6 +123,25 @@ will scale it correctly. This behaviour might be undesirable in certain situatio
 for example if trying to match a figure's width to a table's, in which case passing
 `tight=False` will prevent the cropping altogether.
 :::
+
+A figure laid out under the `print` profile keeps its text at the size of the body text's only if the figure is included at its natural width. `tight=False` keeps that width, and `figure.tight_layout()` before rendering keeps long axis labels inside the canvas:
+
+```python
+figure.tight_layout(pad=0.4)
+data = render(figure, tight=False)
+```
+
+### Reproducible PNGs
+
+PNGs are written so that their bytes depend only on their pixels and resolution. matplotlib writes PNGs through Pillow, whose wheel compresses with zlib on some platforms and with zlib-ng on others, and the two write different bytes for the same pixels. matplotlib also records its own version in the file. Either difference would fail a byte-for-byte check on another machine, even though the differences are not visible. {py:func}`~research_helpers.figures.save` and {py:func}`~research_helpers.figures.render` therefore re-encode each PNG with {py:func}`~research_helpers.figures.reproducible_png`, as eight-bit RGBA rows compressed by the standard library's zlib, with the resolution and no other metadata. Other formats follow matplotlib's default behaviour.
+
+Set `reproducible=False` to get matplotlib's own PNGs, with their `metadata`:
+
+```python
+data = render(figure, reproducible=False)
+```
+
+A Python environment whose own zlib is zlib-ng compresses differently again, so `reproducible_png` warns when it finds one.
 
 ## Long tick labels
 
