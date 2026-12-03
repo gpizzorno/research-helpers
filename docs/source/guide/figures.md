@@ -143,16 +143,16 @@ data = render(figure, reproducible=False)
 
 A Python environment whose own zlib is zlib-ng compresses differently again, so `reproducible_png` warns when it finds one.
 
-## Long tick labels
+## Fitting the Horizontal Axis
 
-{py:func}`~research_helpers.figures.fit_x` shrinks the x tick labels until they stop overlapping,
-rather than rotating them:
+{py:func}`~research_helpers.figures.fit_x` narrows the x limits to the bars, lines, and texts drawn by the axes, leaving `pad` data units on either side. matplotlib's own margins are a fraction of the data's range, so they leave too much room beside a wide artist such as a bar's label:
 
 ```python
-fit_x(fig, ax)
+fit_x(fig, ax)              # pad=0.1 data units either side
+fit_x(fig, ax, pad=0.5)
 ```
 
-This is designed to help in situations where one wants to avoid rotating labels.
+The function draws the figure, measures the contents, and sets the limits (twice by default, since a limits change moves the measurements).
 
 ## Checking current settings
 
