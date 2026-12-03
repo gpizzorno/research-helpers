@@ -239,13 +239,126 @@ def test_all_three_kinds_of_drift_are_reported_together(tmp_path):
     assert found == Drift(stale=['tab:scores'], missing=['tab:unused'], ungenerated=['tab:by-hand'])
 
 
-def test_an_empty_registry_finds_only_what_the_paper_carries_by_hand(paper, tmp_path):
+def test_an_empty_registry_finds_every_table_the_paper_carries(paper, tmp_path):
+    """The paper inputs tables/scores, and nothing writes it."""
     registry = Registry(TABLES)
 
     found = registry.drift(paper, tmp_path / 'tables')
 
+    assert found == Drift(stale=[], missing=[], ungenerated=['tab:scores'])
+    assert 'in the paper with no emitter behind it: tab:scores' in registry.report(found)
+
+
+# --- a float the paper carries with no emitter behind it ---------------------------------------
+
+
+def test_a_table_the_paper_inputs_that_no_emitter_writes_is_reported(tables, tmp_path):
+    manuscript = tmp_path / 'paper.tex'
+    manuscript.write_text(PAPER + '\n\\input{tables/old}\n', encoding='utf-8')
+    installed = tmp_path / 'tables'
+    tables.write_all(tmp_path / 'build')
+    tables.install(installed, source=tmp_path / 'build')
+    (installed / 'old.tex').write_text('a table left behind\n', encoding='utf-8')
+
+    found = tables.drift(manuscript, installed)
+
+    assert found == Drift(stale=[], missing=[], ungenerated=['tab:old'])
+    report = tables.report(found)
+    assert 'in the paper with no emitter behind it: tab:old' in report
+    assert 'to fix: edit the paper, or give each of those floats an emitter or a by_hand declaration' in report
+
+
+def test_a_figure_the_paper_includes_that_no_emitter_writes_is_reported(figures, tmp_path):
+    manuscript = tmp_path / 'paper.tex'
+    manuscript.write_text(
+        PAPER + '\n\\begin{figure}\n  \\includegraphics{figures/map.png}\n  \\label{fig:the-map}\n\\end{figure}\n',
+        encoding='utf-8',
+    )
+
+    found = figures.drift(manuscript, tmp_path / 'figures')
+
+    assert found.ungenerated == ['fig:map'], 'named by the file it reads, not by its float'
+
+
+def test_what_a_comment_reads_is_not_read(tables, tmp_path):
+    manuscript = tmp_path / 'paper.tex'
+    manuscript.write_text(
+        PAPER.replace('\\input{tables/scores}', '% \\input{tables/scores}')
+        + '\n% \\input{tables/old}\n% \\begin{table}\\label{tab:by-hand}\\end{table}\n',
+        encoding='utf-8',
+    )
+
+    found = tables.drift(manuscript, tmp_path / 'tables')
+
+    assert found == Drift(stale=[], missing=['tab:scores'], ungenerated=[])
+
+
+def test_a_table_declared_made_by_hand_is_not_reported(tables, tmp_path):
+    manuscript = tmp_path / 'paper.tex'
+    manuscript.write_text(
+        PAPER + '\n\\input{tables/examples}\n\\begin{table}\n  \\label{tab:by-hand}\n\\end{table}\n',
+        encoding='utf-8',
+    )
+    installed = tmp_path / 'tables'
+    tables.write_all(tmp_path / 'build')
+    tables.install(installed, source=tmp_path / 'build')
+    tables.by_hand('tab:by-hand', reason='qualitative examples, typed in the paper')
+    tables.by_hand('tab:examples', reason='kept as a file written by hand')
+
+    found = tables.drift(manuscript, installed)
+
     assert found == Drift(stale=[], missing=[], ungenerated=[])
-    assert 'all 0 tables' in registry.report(found)
+    assert tables.hand_made == {
+        'tab:by-hand': 'qualitative examples, typed in the paper',
+        'tab:examples': 'kept as a file written by hand',
+    }
+
+
+def test_a_declaration_the_paper_no_longer_needs_is_reported(tables, paper, tmp_path):
+    installed = tmp_path / 'tables'
+    tables.write_all(tmp_path / 'build')
+    tables.install(installed, source=tmp_path / 'build')
+    tables.by_hand('tab:retired', reason='drawn by hand')
+
+    found = tables.drift(paper, installed)
+
+    assert found == Drift(stale=[], missing=['tab:retired'], ungenerated=[])
+    report = tables.report(found)
+    assert 'declared as made by hand, but not in the paper: tab:retired' in report
+    assert 'emitted but never used' not in report
+    assert 'to fix: drop the declarations the paper no longer needs' in report
+
+
+def test_without_a_manuscript_a_file_declared_made_by_hand_is_not_reported(tables, tmp_path):
+    installed = tmp_path / 'released'
+    tables.write_all(installed)
+    (installed / 'drawn.tex').write_text('a table written by hand\n', encoding='utf-8')
+    tables.by_hand('tab:drawn', reason='written by hand')
+
+    assert tables.drift(destination=installed, manuscript=False).ungenerated == []
+
+
+@pytest.mark.parametrize('label', ['scores', 'tab:scores'])
+def test_a_declaration_needs_the_prefix_and_a_label_of_its_own(tables, label):
+    with pytest.raises(ValueError, match=r'must start with|already registered'):
+        tables.by_hand(label, reason='by hand')
+
+
+def test_a_label_is_declared_once_and_then_cannot_be_registered(tables):
+    tables.by_hand('tab:drawn', reason='by hand')
+
+    with pytest.raises(ValueError, match='already declared made by hand'):
+        tables.by_hand('tab:drawn', reason='again')
+    with pytest.raises(ValueError, match='already declared made by hand'):
+        tables.register('tab:drawn')
+
+
+def test_the_list_shows_what_is_declared_made_by_hand(tables, capsys):
+    tables.by_hand('tab:drawn', reason='typed in the paper')
+
+    tables.main(['--list'])
+
+    assert 'tab:drawn   made by hand: typed in the paper' in capsys.readouterr().out
 
 
 def test_a_paper_that_pulls_nothing_in_makes_everything_missing(tables, tmp_path):

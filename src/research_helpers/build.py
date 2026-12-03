@@ -11,6 +11,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Any, NamedTuple, TypeVar
 
 from research_helpers.project import DOCUMENTS_TABLE, PAPER_DOCUMENT, TOOL_TABLE, current_project
+from research_helpers.prose import COMMENT
 
 # The decorator hands the emitter back untouched, so it must hand back the *same* type
 EmitterT = TypeVar('EmitterT', bound='Callable[[], str | bytes]')
@@ -35,6 +36,11 @@ def _first_line(text: str | None) -> str:
     """Return the first line of a docstring."""
     lines = (text or '').strip().splitlines()
     return lines[0] if lines else ''
+
+
+def _uncommented(text: str) -> str:
+    """Return a manuscript's text without the comments."""
+    return '\n'.join(COMMENT.sub('', line) for line in text.splitlines())
 
 
 def _input_reference(directory: str) -> re.Pattern[str]:
@@ -150,8 +156,10 @@ class Drift(NamedTuple):
     """
 
     stale: list[str]  # installed, but no longer what the emitter produces
-    missing: list[str] | None  # emitted here, but the paper never pulls it in. None: no manuscript to ask
-    ungenerated: list[str]  # carried by the paper by hand, with no emitter behind it
+    # None: no manuscript
+    missing: list[str] | None
+    # carried by the paper with no emitter behind it and not declared as made by hand
+    ungenerated: list[str]
 
     def __bool__(self) -> bool:
         """Report whether the paper and the emitters disagree in any of the three defined ways."""
@@ -165,6 +173,7 @@ class Registry:
         """Create an empty registry for artefacts of 'kind'."""
         self.kind = kind
         self._artefacts: dict[str, Artefact] = {}
+        self._hand_made: dict[str, str] = {}
 
     def register(
         self,
@@ -188,13 +197,7 @@ class Registry:
             ValueError: if the label is already registered or lacks the kind's prefix.
 
         """
-        if not label.startswith(self.kind.label_prefix):
-            msg = f'{label!r} must start with {self.kind.label_prefix!r}, which names the file it is written to'
-            raise ValueError(msg)
-        if label in self._artefacts:
-            existing = getattr(self._artefacts[label].emitter, '__qualname__', 'another emitter')
-            msg = f'{label!r} is already registered, by {existing}'
-            raise ValueError(msg)
+        self._check_unclaimed(label)
 
         def decorator(emitter: EmitterT) -> EmitterT:
             self._artefacts[label] = Artefact(
@@ -206,6 +209,41 @@ class Registry:
             return emitter
 
         return decorator
+
+    def by_hand(self, label: str, *, reason: str) -> None:
+        r"""Declare a float that the paper carries on purpose with no emitter behind it.
+
+        The check reports neither the float nor the file.
+
+        Arguments:
+            label: a float written into the paper, by its '\\label', or a file the paper reads,
+                by the label that names the file.
+            reason: explanation for the lack of an emitter, e.g. 'drawn by hand', shown by '--list'.
+
+        Raises:
+            ValueError: if the label lacks the kind's prefix, or is already registered or declared.
+
+        """
+        self._check_unclaimed(label)
+        self._hand_made[label] = reason
+
+    @property
+    def hand_made(self) -> dict[str, str]:
+        """Return the floats declared as made by hand."""
+        return dict(self._hand_made)
+
+    def _check_unclaimed(self, label: str) -> None:
+        """Refuse a label without the kind's prefix."""
+        if not label.startswith(self.kind.label_prefix):
+            msg = f'{label!r} must start with {self.kind.label_prefix!r}, which indicated the destination file'
+            raise ValueError(msg)
+        if label in self._artefacts:
+            existing = getattr(self._artefacts[label].emitter, '__qualname__', 'another emitter')
+            msg = f'{label!r} is already registered by {existing}'
+            raise ValueError(msg)
+        if label in self._hand_made:
+            msg = f'{label!r} is already declared as made by hand ({self._hand_made[label]})'
+            raise ValueError(msg)
 
     def __len__(self) -> int:
         """Return how many artefacts are registered."""
@@ -325,8 +363,9 @@ class Registry:
                 f"the paper's floats without its source, manuscript = false in the same table."
             )
             raise FileNotFoundError(msg)
-        text = source.read_text(encoding='utf-8')
+        text = _uncommented(source.read_text(encoding='utf-8'))
         referenced = self.kind.referenced(text)
+        written_in = set(self.kind.hand_written(text))
 
         stale, missing = [], []
         for artefact in self:
@@ -338,7 +377,13 @@ class Registry:
             if not installed.exists() or self.kind.read(installed) != artefact.emitter():
                 stale.append(artefact.label)
 
-        return Drift(stale=stale, missing=missing, ungenerated=sorted(self.kind.hand_written(text)))
+        emitted = {self.kind.stem(label) for label in self._artefacts}
+        read_unemitted = {self.kind.label_prefix + stem for stem in referenced if stem not in emitted}
+        missing += [
+            label for label in self._hand_made if label not in written_in and self.kind.stem(label) not in referenced
+        ]
+        ungenerated = sorted((written_in | read_unemitted) - set(self._hand_made))
+        return Drift(stale=stale, missing=missing, ungenerated=ungenerated)
 
     def _against_installed(self, target: Path) -> Drift:
         """Compare every registered artefact with its installed copy, for a check without a manuscript."""
@@ -355,7 +400,8 @@ class Registry:
             for path in files
             if path.is_file() and not path.name.startswith('.')
         ]
-        return Drift(stale=stale, missing=None, ungenerated=[label for label in installed_labels if label not in self])
+        unemitted = [label for label in installed_labels if label not in self and label not in self._hand_made]
+        return Drift(stale=stale, missing=None, ungenerated=unemitted)
 
     def report(
         self,
@@ -405,9 +451,11 @@ class Registry:
         args = parser.parse_args(argv)
 
         if args.list:
-            width = max((len(label) for label in self.labels), default=0)
+            width = max((len(label) for label in [*self.labels, *self._hand_made]), default=0)
             for artefact in self:
                 print(f'  {artefact.label:<{width}}  {artefact.description}')
+            for label, reason in self._hand_made.items():
+                print(f'  {label:<{width}}  made by hand: {reason}')
             return 0
 
         root = current_project().root
@@ -450,26 +498,37 @@ def _findings(registry: Registry, found: Drift, document: str, destination: Path
             return [f'OK: all {len(registry)} {kind.name} match {copies}']
         return [f'OK: all {len(registry)} {kind.name} in the {document} are current']
 
+    declared = [label for label in found.missing or [] if label in registry.hand_made]
+    emitted = [label for label in found.missing or [] if label not in registry.hand_made]
     lines = []
     if found.stale:
         where = behind if no_manuscript else f'the {document} is'
         lines.append(f'stale, {where} behind the data: {", ".join(found.stale)}')
-    if found.missing:
-        lines.append(f'emitted but never used by the {document}: {", ".join(found.missing)}')
+    if emitted:
+        lines.append(f'emitted but never used by the {document}: {", ".join(emitted)}')
+    if declared:
+        lines.append(f'declared as made by hand, but not in the {document}: {", ".join(declared)}')
     if found.ungenerated:
-        where = f'{extra} with no emitter' if no_manuscript else f'written into the {document} by hand, with no emitter'
+        where = f'{extra} with no emitter' if no_manuscript else f'in the {document} with no emitter behind it'
         lines.append(f'{where}: {", ".join(found.ungenerated)}')
+    lines.append('to fix: ' + ', then '.join(_remedies(kind, found, document, emitted=emitted, declared=declared)))
+    return lines
 
-    # only suggest remedies for what actually drifted
+
+def _remedies(kind: Kind, found: Drift, document: str, *, emitted: list[str], declared: list[str]) -> list[str]:
+    """Suggest a remedy for each kind of drift found, and for none that was not."""
     remedies = []
     if found.stale:
         remedies.append(f'rebuild and install the {kind.name}')
-    if no_manuscript and found.ungenerated:
-        remedies.append('delete the files without an emitter')
-    elif found.missing or found.ungenerated:
+    if found.missing is None and found.ungenerated:
+        remedies.append('delete the files without an emitter, or declare them made by hand')
+    elif found.ungenerated:
+        remedies.append(f'edit the {document}, or give each of those floats an emitter or a by_hand declaration')
+    elif emitted:
         remedies.append(f'edit the {document}')
-    lines.append('to fix: ' + ', then '.join(remedies))
-    return lines
+    if declared:
+        remedies.append(f'drop the declarations the {document} no longer needs')
+    return remedies
 
 
 def _unchecked(document: str, *, prose: bool = False) -> str:
