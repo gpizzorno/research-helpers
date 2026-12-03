@@ -6,7 +6,19 @@ from typing import Any
 
 import pytest
 
-from research_helpers.latex import bare, dash_range, half_up, header, packages, table
+from research_helpers.latex import (
+    MINUS,
+    bare,
+    dash_range,
+    grouped_rows,
+    half_up,
+    header,
+    minus,
+    packages,
+    rule,
+    spanning,
+    table,
+)
 from research_helpers.project import _load
 
 
@@ -205,6 +217,101 @@ def test_bare_drops_the_leading_zero(text, expected):
 
 def test_dash_range_typesets_a_span():
     assert dash_range('1337-1362') == '1337--1362'
+
+
+@pytest.mark.parametrize(
+    ('text', 'expected'),
+    [
+        ('-0.82', f'{MINUS}0.82'),
+        ('-.82', f'{MINUS}.82'),
+        ('1.2e-5', f'1.2e{MINUS}5'),
+        ('(-3)', f'({MINUS}3)'),
+        ('+0.4', '+0.4'),
+        ('1337-1362', '1337-1362'),
+        ('-3-5', f'{MINUS}3-5'),
+        ('k-means', 'k-means'),
+    ],
+)
+def test_minus_sets_a_sign_but_not_a_range_or_a_word(text, expected):
+    assert minus(text) == expected
+
+
+def test_minus_composes_with_bare():
+    assert minus(bare('-0.82')) == f'{MINUS}.82'
+
+
+# --- groups of rows and spanning headings ------------------------------------------------------
+
+
+def test_a_rule_spans_every_column():
+    assert rule(4) == ['\\cmidrule(lr){1-4}']
+    assert rule(2, trim='l') == ['\\cmidrule(l){1-2}']
+
+
+def test_a_rule_between_groups_is_written_without_a_row_terminator():
+    latex = minimal(spec='ll', body_rows=[['a', '1'], rule(2), ['b', '2']])
+
+    assert '  \\cmidrule(lr){1-2}\n  b & 2 \\\\' in latex
+
+
+def test_a_group_label_spans_its_rows():
+    rows = grouped_rows('Enron', [['OSLOM', '.61'], ['SLPA', '.48'], ['Leiden', '.40']])
+
+    assert rows == [
+        ['\\multirow{3}{*}{Enron}', 'OSLOM', '.61'],
+        ['', 'SLPA', '.48'],
+        ['', 'Leiden', '.40'],
+    ]
+
+
+def test_a_group_of_one_row_takes_its_label_plainly():
+    assert grouped_rows('DBLP', [['OSLOM', '.70']]) == [['DBLP', 'OSLOM', '.70']]
+
+
+def test_a_group_must_have_rows():
+    with pytest.raises(ValueError, match='no rows'):
+        grouped_rows('Empty', [])
+
+
+def test_spanning_headings_and_their_rules():
+    row, rules = spanning([('', 1), (header('Accuracy'), 3), (header('Stability'), 3)])
+
+    assert row == [
+        '',
+        '\\multicolumn{3}{c}{' + header('Accuracy') + '}',
+        '\\multicolumn{3}{c}{' + header('Stability') + '}',
+    ]
+    assert rules == ['\\cmidrule(lr){2-4}\\cmidrule(lr){5-7}']
+
+
+def test_an_unheaded_group_takes_one_empty_cell_per_column():
+    row, rules = spanning([('', 2), ('Gain', 1), ('', 1)])
+
+    assert row == ['', '', '\\multicolumn{1}{c}{Gain}', '']
+    assert rules == ['\\cmidrule(lr){3-3}']
+
+
+def test_no_heading_means_no_rules():
+    assert spanning([('', 3)]) == (['', '', ''], [])
+
+
+def test_the_alignment_and_the_trim_can_be_changed():
+    row, rules = spanning([('A', 2)], align='l', trim='r')
+
+    assert row == ['\\multicolumn{2}{l}{A}']
+    assert rules == ['\\cmidrule(r){1-2}']
+
+
+def test_a_group_spans_at_least_one_column():
+    with pytest.raises(ValueError, match='at least one'):
+        spanning([('A', 0)])
+
+
+def test_spanning_headings_go_in_the_first_header_row_with_their_rules_beneath():
+    row, rules = spanning([('', 1), ('Scores', 2)])
+    latex = minimal(spec='lrr', header_rows=[row, ['Model', 'F1', 'Acc']], body_rows=[['A', '1', '2']], prologue=rules)
+
+    assert ' & \\multicolumn{2}{c}{Scores} \\\\\n  \\cmidrule(lr){2-3}\n  Model & F1 & Acc \\\\' in latex
 
 
 # --- maths set as text -----------------------------------------------------------------------------

@@ -5,21 +5,37 @@ from __future__ import annotations
 import re
 from decimal import ROUND_HALF_UP, Decimal
 from importlib.resources import files
+from typing import TYPE_CHECKING
 
 from research_helpers import textmath
 from research_helpers.project import current_project, resolve
 
+if TYPE_CHECKING:
+    from collections.abc import Iterable
+
 __all__ = [
     'EM_DASH',
+    'MINUS',
     'bare',
     'dash_range',
+    'grouped_rows',
     'half_up',
     'header',
+    'minus',
     'packages',
+    'rule',
+    'spanning',
     'table',
 ]
 
 EM_DASH = '—'  # for empty cells
+MINUS = '\N{MINUS SIGN}'  # minus sign
+
+# a hyphen used as a sign
+SIGN_HYPHEN = re.compile(r'(?<!\d)-(?=[\d.])')
+
+# default trim for a rule beneath a spanning heading, or between groups of rows
+DEFAULT_TRIM = 'lr'
 
 # environments taking a width argument before the column spec
 SIZED_ENVIRONMENTS = ('tabulary', 'tabularx', 'tabular*')
@@ -191,6 +207,95 @@ def dash_range(text: str, dash: str = '--') -> str:
 
     """
     return text.replace('-', dash)
+
+
+def minus(text: str) -> str:
+    """Set hyphens in a formatted number as real minus signs.
+
+    Arguments:
+        text: formatted text, e.g. '-0.82' or '1.2e-5'.
+
+    Returns:
+        The text with each hyphen that is a sign replaced by 'MINUS'.
+
+    """
+    return SIGN_HYPHEN.sub(MINUS, text)
+
+
+def rule(columns: int, trim: str = DEFAULT_TRIM) -> list[str]:
+    """Return a thin rule across a table as a body row.
+
+    Arguments:
+        columns: number of columns in the table.
+        trim: ends of the rule to trim.
+
+    Returns:
+        A one-cell row holding the rule, which 'table' writes without a row terminator.
+
+    """
+    return [f'\\cmidrule({trim}){{1-{columns}}}']
+
+
+def grouped_rows(label: str, rows: list[list[str]]) -> list[list[str]]:
+    r"""Put a label in the first column of a block of rows, spanning the block and centred on it.
+
+    The span is a '\multirow', so the manuscript needs the 'multirow' package.
+
+    Arguments:
+        label: the block's label, as LaTeX.
+        rows: the block's rows, without their first column.
+
+    Returns:
+        The rows, each with its first column: the label in the first row, empty in the rest.
+
+    Raises:
+        ValueError: if 'rows' is empty.
+
+    """
+    if not rows:
+        msg = f'the block labelled {label!r} has no rows'
+        raise ValueError(msg)
+    first, *rest = rows
+    span = f'\\multirow{{{len(rows)}}}{{*}}{{{label}}}' if rest else label
+    return [[span, *first], *[['', *row] for row in rest]]
+
+
+def spanning(
+    groups: Iterable[tuple[str, int]],
+    *,
+    align: str = 'c',
+    trim: str = DEFAULT_TRIM,
+) -> tuple[list[str], list[str]]:
+    """Return a header row with headings that span groups of columns.
+
+    Arguments:
+        groups: each heading, already formatted (e.g. by 'header'), with the number of columns it spans,
+            from left to right across the table.
+        align: the alignment of a heading over its columns.
+        trim: the ends of each rule to trim.
+
+    Returns:
+        The row, for the first of 'table''s 'header_rows', and the rules, for its 'prologue', which
+        'table' writes after the first header row.
+
+    Raises:
+        ValueError: if a group spans fewer than one column.
+
+    """
+    row: list[str] = []
+    rules: list[str] = []
+    column = 1
+    for heading, width in groups:
+        if width < 1:
+            msg = f'the heading {heading!r} spans {width} columns; a group spans at least one'
+            raise ValueError(msg)
+        if heading:
+            row.append(f'\\multicolumn{{{width}}}{{{align}}}{{{heading}}}')
+            rules.append(f'\\cmidrule({trim}){{{column}-{column + width - 1}}}')
+        else:
+            row += [''] * width
+        column += width
+    return row, ([''.join(rules)] if rules else [])
 
 
 def packages() -> dict[str, str]:

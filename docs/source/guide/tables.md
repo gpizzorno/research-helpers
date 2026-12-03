@@ -53,6 +53,57 @@ table(
 `EM_DASH`
 : For use on empty cells.
 
+{py:func}`~research_helpers.latex.minus`
+: Sets a hyphen in a formatted number as a real minus sign, `MINUS` (U+2212): `minus('-0.82')` gives `−0.82`.
+
+{py:func}`~research_helpers.latex.rule`, {py:func}`~research_helpers.latex.grouped_rows`, {py:func}`~research_helpers.latex.spanning`
+: Groups of rows and headings over groups of columns, see below.
+
+## Groups of Rows and Spanning Headings
+
+{py:func}`~research_helpers.latex.grouped_rows` puts a label in the first column of a block of rows, centred on the block by `\multirow` (so the manuscript needs the `multirow` package). {py:func}`~research_helpers.latex.rule` returns a thin rule across the table as a row of its own. {py:func}`~research_helpers.latex.spanning` takes each heading with the number of columns it spans, and returns both the first header row and the rules beneath its headings:
+
+```python
+from research_helpers.latex import grouped_rows, header, rule, spanning, table
+
+row, rules = spanning([('', 2), (header('Accuracy'), 2)])
+body = [
+    *grouped_rows('Enron', [['OSLOM', '.61', '.58'], ['SLPA', '.48', '.44']]),
+    rule(4),
+    *grouped_rows('DBLP', [['OSLOM', '.70', '.66'], ['SLPA', '.52', '.49']]),
+]
+table(
+    spec='llrr',
+    header_rows=[row, [header('Corpus'), header('Method'), header('Mean'), header('Best')]],
+    body_rows=body,
+    prologue=rules,
+    caption='Accuracy by corpus.',
+    label='tab:accuracy',
+)
+```
+
+```latex
+\begin{table}[H]
+ \centering
+ \sffamily\footnotesize
+ \begin{tabulary}{\textwidth}{llrr}
+  \toprule
+   &  & \multicolumn{2}{c}{\scriptsize\textbf{Accuracy}} \\
+  \cmidrule(lr){3-4}
+  \scriptsize\textbf{Corpus} & \scriptsize\textbf{Method} & \scriptsize\textbf{Mean} & \scriptsize\textbf{Best} \\
+  \midrule
+  \multirow{2}{*}{Enron} & OSLOM & .61 & .58 \\
+   & SLPA & .48 & .44 \\
+  \cmidrule(lr){1-4}
+  \multirow{2}{*}{DBLP} & OSLOM & .70 & .66 \\
+   & SLPA & .52 & .49 \\
+  \bottomrule
+  \end{tabulary}
+  \caption{Accuracy by corpus.}
+  \label{tab:accuracy}  % chktex 24
+\end{table}
+```
+
 ## Maths in the table's typeface
 
 A table is usually set in a sans-serif face, while its maths comes from the document's math font, which is
