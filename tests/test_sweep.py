@@ -30,6 +30,7 @@ from research_helpers.sweep import (
     run_status,
     slice_bounds,
     task_index_from_env,
+    write_parquet,
 )
 from research_helpers.sweep import collect as _collect
 
@@ -283,6 +284,57 @@ def test_leading_columns_come_first(sweep, planned):
     frame = collect_results(planned, write=False, leading=['combination_id', 'score'])
 
     assert list(frame.columns)[:2] == ['combination_id', 'score']
+
+
+def test_rows_are_sorted_by_the_run_s_parameters_unless_told_otherwise(sweep, planned):
+    run_whole_array(sweep, planned)
+
+    frame = collect_results(planned, write=False)
+
+    assert list(zip(frame['alpha'], frame['beta'], strict=True)) == [
+        (0.1, 1),
+        (0.1, 2),
+        (0.1, 3),
+        (0.2, 1),
+        (0.2, 2),
+        (0.2, 3),
+    ]
+
+
+def test_rows_are_sorted_by_the_columns_given(sweep, planned):
+    run_whole_array(sweep, planned)
+
+    frame = collect_results(planned, write=False, sort_by=['beta', 'alpha'])
+
+    assert list(zip(frame['beta'], frame['alpha'], strict=True)) == [
+        (1, 0.1),
+        (1, 0.2),
+        (2, 0.1),
+        (2, 0.2),
+        (3, 0.1),
+        (3, 0.2),
+    ]
+
+
+def test_an_empty_sort_by_keeps_the_rows_in_task_order(sweep, planned):
+    run_whole_array(sweep, planned)
+    task_order = [record['combination_id'] for record in read_parts(planned)]
+
+    frame = collect_results(planned, write=False, leading=['beta'], sort_by=[])
+
+    assert list(frame['combination_id']) == task_order
+    assert task_order != list(collect_results(planned, write=False, leading=['beta'])['combination_id'])
+
+
+def test_a_column_of_lists_or_one_not_in_the_table_is_not_sorted_on(tmp_path):
+    run_dir = tmp_path / 'run'
+    listy = Sweep(evaluate=lambda _p, _c: {'sizes': [1, 2, 3]})
+    listy.plan(run_dir, GRID, n_tasks=1)
+    run_slice(run_dir, listy.evaluation, task_index=1, quiet=True)
+
+    frame = collect_results(run_dir, write=False, sort_by=['sizes', 'absent', 'beta'])
+
+    assert list(frame['beta']) == [1, 1, 2, 2, 3, 3]
 
 
 def test_collect_before_the_array_has_run_says_so(planned):
@@ -743,6 +795,14 @@ def test_a_list_valued_column_is_written_to_parquet_as_text(tmp_path):
     collect_results(run_dir)
 
     assert (run_dir / 'results.parquet').exists()
+
+
+def test_any_results_table_can_be_written_to_parquet(tmp_path):
+    pd = pytest.importorskip('pandas')
+    pytest.importorskip('pyarrow')
+
+    assert write_parquet(pd.DataFrame({'score': [0.1, 0.2], 'sizes': [[1], [2, 3]]}), tmp_path) is True
+    assert pd.read_parquet(tmp_path / 'results.parquet')['sizes'].tolist() == ['[1]', '[2, 3]']
 
 
 # --- making a result JSON-serialisable ----------------------------------------------------------------

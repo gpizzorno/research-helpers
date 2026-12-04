@@ -193,6 +193,8 @@ to put first and a name that is not a column is ignored. Without it the table le
 own configuration, taken from the manifest: the `id`, then the constants, then the swept
 parameters, followed by the measurements.
 
+The rows are sorted by the leading columns other than the `id`, except any column of lists. {py:func}`~research_helpers.sweep.collect_results` takes `sort_by` for other columns, in order, or an empty list to keep the rows in task order. {py:func}`~research_helpers.sweep.write_parquet` writes a table assembled elsewhere to `results.parquet` in a run directory, with any column of lists as text.
+
 :::{note} 
 The parameters are recorded by the engine. Note `alpha`, `beta`, and `tolerance` in the table above even 
 though `evaluate` returns only `objective` and `seeds`. The runner merges the combination's parameters 

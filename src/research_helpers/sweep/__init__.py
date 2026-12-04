@@ -8,6 +8,7 @@ from research_helpers.sweep.collect import (
     missing_task_indices,
     read_parts,
     run_status,
+    write_parquet,
 )
 from research_helpers.sweep.grid import (
     MANIFEST_NAME,
@@ -83,5 +84,6 @@ __all__ = [
     'slice_bounds',
     'student_t_quantile',
     'task_index_from_env',
+    'write_parquet',
     'write_queues',
 ]

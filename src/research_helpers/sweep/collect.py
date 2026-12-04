@@ -15,7 +15,7 @@ if TYPE_CHECKING:
 
     import pandas as pd
 
-__all__ = ['array_spec', 'collect_results', 'missing_task_indices', 'read_parts', 'run_status']
+__all__ = ['array_spec', 'collect_results', 'missing_task_indices', 'read_parts', 'run_status', 'write_parquet']
 
 RESULTS_STEM = 'results'
 
@@ -81,6 +81,7 @@ def collect_results(
     *,
     write: bool = True,
     leading: Iterable[str] | None = None,
+    sort_by: Iterable[str] | None = None,
 ) -> pd.DataFrame:
     """Merge the part files into a table de-duplicating by combination id.
 
@@ -93,6 +94,9 @@ def collect_results(
         leading: columns to move to the front, so the table reads configuration first and
             measurements second. Defaults to the run's own parameters, taken from the manifest.
             Pass an explicit sequence to override it, or an empty one to leave the order alone.
+        sort_by: columns to sort the rows by, in order. Defaults to the leading columns other than
+            'combination_id'. Pass an empty sequence to keep the rows in task order. A column missing
+            from the table, or holding lists, is skipped, since pandas cannot sort lists.
 
     Returns:
         One row per combination.
@@ -114,11 +118,12 @@ def collect_results(
     front = [column for column in leading if column in frame.columns]
     frame = frame[front + [column for column in frame.columns if column not in front]]
 
-    # sort on scalar columns only
+    if sort_by is None:
+        sort_by = [column for column in front if column != 'combination_id']
     sortable = [
         column
-        for column in front
-        if column != 'combination_id' and not frame[column].map(lambda value: isinstance(value, list)).any()
+        for column in sort_by
+        if column in frame.columns and not frame[column].map(lambda value: isinstance(value, list)).any()
     ]
     if sortable:
         frame = frame.sort_values(sortable, kind='stable')
@@ -127,18 +132,19 @@ def collect_results(
     if write:
         # the CSV is the deliverable and is written first
         frame.to_csv(directory / f'{RESULTS_STEM}.csv', index=False)
-        _write_parquet(frame, directory)
+        write_parquet(frame, directory)
 
     return frame
 
 
-def _write_parquet(frame: pd.DataFrame, run_dir: Path) -> bool:
-    """Write 'results.parquet' beside the CSV when an engine is installed.
+def write_parquet(frame: pd.DataFrame, run_dir: Path | str) -> bool:
+    """Write a results table to 'results.parquet' in a run directory, if a Parquet engine is installed.
 
-    Parquet is just a convenience, so a missing engine is not a warning.
+    Parquet is a convenience beside the CSV, so a missing engine is not reported. A column of lists
+    is written as text.
 
     Arguments:
-        frame: the collected results.
+        frame: the results table, such as the one returned by 'collect_results'.
         run_dir: the run directory.
 
     Returns:
@@ -154,7 +160,7 @@ def _write_parquet(frame: pd.DataFrame, run_dir: Path) -> bool:
         if parquet[column].map(lambda value: isinstance(value, list)).any():
             parquet[column] = parquet[column].astype(str)
     try:
-        parquet.to_parquet(run_dir / f'{RESULTS_STEM}.parquet', index=False)
+        parquet.to_parquet(Path(run_dir) / f'{RESULTS_STEM}.parquet', index=False)
     except (ImportError, ValueError) as error:  # an engine is installed but cannot take this frame
         print(f'note: parquet skipped ({error}), the CSV was still written')
         return False
