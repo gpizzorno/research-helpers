@@ -18,7 +18,9 @@ and [Zenodo](https://zenodo.org), structured logging, and a parameter-sweep engi
 - **Drift Detection**: Detect when the paper and the data differ, even in a repository that publishes the floats without the paper
 - **Numbers in the Prose**: Track every number a sentence states back to the data that supports it, and audit the prose for any untracked values
 - **Several Documents**: Give a technical note or a supplement its own generated tables, figures, and checks
+- **Result Files**: Map each result file read by an emitter to the command needed to produce it, so that the error for a missing file includes that command
 - **LaTeX Assembly**: Compose tables for LaTeX and also display them in Jupyter
+- **Single-Column Placement**: Re-set each generated table as a full-width or a wrapped float, and audit each float's page against the page of its first citation
 - **Maths in the Table's Typeface**: Set a sans-serif table's maths as text in its own font, with the font's designed superiors and TeX's spacing
 - **Shared Figure Styling**: Consistent look across LaTeX and Jupyter
 - **Submission Packaging**: Automatic preparation and pre-checking for arXiv and Zenodo
@@ -252,8 +254,10 @@ The full documentation includes:
   - [Adding a generated table](https://gpizzorno.github.io/research-helpers/guide/generated-table.html): Full table pipeline
   - [Numbers in the prose](https://gpizzorno.github.io/research-helpers/guide/prose.html): Registering, checking, and auditing the numbers sentences state
   - [Several documents](https://gpizzorno.github.io/research-helpers/guide/documents.html): A second manuscript with its own artefacts and checks
+  - [Result Files](https://gpizzorno.github.io/research-helpers/guide/results.html): Each result file mapped to the command needed to produce it, and a check of the commands
   - [Figures](https://gpizzorno.github.io/research-helpers/guide/figures.html): Profiles, scoped styling, saving versus rendering
   - [LaTeX tables](https://gpizzorno.github.io/research-helpers/guide/tables.html): Assembling tables and reading them back
+  - [Float Placement](https://gpizzorno.github.io/research-helpers/guide/placement.html): Tables in a single-column layout, wrapped floats beside headings, and the layout audit
   - [Parameter sweeps](https://gpizzorno.github.io/research-helpers/guide/sweeps.html): Planning, running, resuming, and collecting
   - [Many sweeps through few arrays](https://gpizzorno.github.io/research-helpers/guide/queues.html): Plan lists, queues, resuming, and quarantine
   - [arXiv and Zenodo](https://gpizzorno.github.io/research-helpers/guide/submission.html): Submission checks and reproducible archives
