@@ -3,10 +3,19 @@
 #SBATCH --partition=shared
 #SBATCH --time=0-08:00
 #SBATCH --cpus-per-task=1
-#SBATCH --mem-per-cpu=8G
+#SBATCH --mem-per-cpu=1G
 #SBATCH --output=logs/job_%j.out
 #SBATCH --error=logs/job_%j.err
 #SBATCH --open-mode=append
+#SBATCH --no-requeue
+# --no-requeue: when a node stops answering, a re-queue can start a second copy
+# of the job while the first is still running, and both then write the same
+# output from two nodes. A failed job is resubmitted instead.
+# --mem-per-cpu=1G is a low default, not a sizing. A run that needs more fails
+# with OUT_OF_MEMORY, where a high default would hold memory left unused.
+# Size each submission from the MaxRSS of a worst-case run, times about 1.5,
+# and pass it on the sbatch line. sacct reports the MaxRSS:
+#   sacct -j <jobid> --format=JobID,State,Elapsed,MaxRSS
 
 # ---------------------------------------------------------------------------
 # Run one script as a single job.

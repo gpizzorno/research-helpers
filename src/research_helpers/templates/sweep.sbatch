@@ -3,7 +3,7 @@
 #SBATCH --partition=shared
 #SBATCH --time=0-04:00
 #SBATCH --cpus-per-task=1
-#SBATCH --mem-per-cpu=8G
+#SBATCH --mem-per-cpu=1G
 #SBATCH --output=logs/sweep_%A_%a.out
 #SBATCH --error=logs/sweep_%A_%a.err
 #SBATCH --open-mode=append
@@ -13,6 +13,11 @@
 # part file from two nodes, which on network storage leaves NUL bytes and
 # spliced lines. A failed task is resubmitted instead, and resumes from its 
 # last recorded combination.
+# --mem-per-cpu=1G is a low default, not a sizing. A task that needs more fails
+# with OUT_OF_MEMORY, where a high default would hold memory left unused.
+# Size each submission from the MaxRSS of a worst-case task, times about 1.5,
+# and pass it on the sbatch line. sacct reports the MaxRSS:
+#   sacct -j <jobid> --format=JobID,State,Elapsed,MaxRSS
 
 # ---------------------------------------------------------------------------
 # One array task per slice of a parameter grid.

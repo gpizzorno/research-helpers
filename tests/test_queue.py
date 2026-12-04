@@ -448,7 +448,16 @@ def test_the_queue_template_sets_up_the_job_exactly_as_the_sweep_template_does()
     assert 'run-units' in (TEMPLATES / 'queue.sbatch').read_text(encoding='utf-8')
 
 
-@pytest.mark.parametrize('name', ['sweep.sbatch', 'queue.sbatch'])
-def test_array_templates_refuse_a_requeue(name):
-    """A re-queued element can run beside its still-running original, and both append to one file."""
+@pytest.mark.parametrize('name', ['sweep.sbatch', 'queue.sbatch', 'job.sbatch'])
+def test_the_job_templates_refuse_a_requeue(name):
+    """A re-queued task or job can run beside its still-running original, and both write the same files."""
     assert '#SBATCH --no-requeue' in (TEMPLATES / name).read_text(encoding='utf-8')
+
+
+@pytest.mark.parametrize('name', ['sweep.sbatch', 'queue.sbatch', 'job.sbatch'])
+def test_the_job_templates_ask_for_little_memory_and_say_how_to_size_it(name):
+    """Allocated memory counts against fairshare whether it is used or not, so the default is low."""
+    text = (TEMPLATES / name).read_text(encoding='utf-8')
+
+    assert [line for line in text.splitlines() if line.startswith('#SBATCH --mem')] == ['#SBATCH --mem-per-cpu=1G']
+    assert 'MaxRSS' in text

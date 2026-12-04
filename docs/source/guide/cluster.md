@@ -28,11 +28,14 @@ this, a task granted one core still sees the whole node through BLAS and spawns 
 first third-party import. `sweep.sbatch` and `queue.sbatch` share this setup line for line, and a
 test keeps the two identical.
 
-**Re-queuing.** The two array templates set `--no-requeue`. When a node stops answering, a re-queue
-can start a second copy of a task while the first is still running, and both append to the same
-part file from two nodes. That corrupts it beyond repair (see
-[elements that ran twice](queues.md#elements-that-ran-twice)). A failed task is resubmitted instead,
-and resumes from its last recorded combination.
+**Re-queuing.** Every template but `diagnose-env.sbatch` sets `--no-requeue`. When a node stops answering, a re-queue can start a second copy of a task or a job while the first is still running, and both write the same files from two nodes. An array's part file is then corrupted beyond repair (see [elements that ran twice](queues.md#elements-that-ran-twice)). A failed task or job is resubmitted instead, and a task resumes from its last recorded combination.
+
+**Memory.** The same three templates ask for 1G per core, a low default rather than a sizing. A job that needs more fails with `OUT_OF_MEMORY`, where a high default would hold memory left unused. Size each submission from the peak memory of a worst-case task or job, the `MaxRSS` reported by `sacct`, times about 1.5, and pass it on the `sbatch` line:
+
+```sh
+sacct -j 1234567 --format=JobID,State,Elapsed,MaxRSS
+sbatch --array=1-500 --mem-per-cpu=3G sweep.sbatch runs/my-sweep
+```
 
 **Forcing a re-run.** Set `SWEEP_NO_RESUME=1` on the `sbatch` line to recompute combinations
 already recorded. After a change to the code or the environment, a resumed task that finds

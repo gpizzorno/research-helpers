@@ -3,7 +3,7 @@
 #SBATCH --partition=shared
 #SBATCH --time=0-08:00
 #SBATCH --cpus-per-task=1
-#SBATCH --mem-per-cpu=4G
+#SBATCH --mem-per-cpu=1G
 #SBATCH --output=logs/queue_%A_%a.out
 #SBATCH --error=logs/queue_%A_%a.err
 #SBATCH --open-mode=append
@@ -13,6 +13,11 @@
 # part files from two nodes, which on network storage leaves NUL bytes and
 # spliced lines that no resume repairs. A failed element is re-queued again with
 # 'queue --pending' instead; 'quarantine' sets aside what a duplicate damaged.
+# --mem-per-cpu=1G is a low default, not a sizing. An element that needs more
+# fails with OUT_OF_MEMORY, where a high default would hold memory left unused. 
+# Size each submission from the MaxRSS of a worst-case element, times about
+# 1.5, and pass it on the sbatch line. sacct reports the MaxRSS:
+#   sacct -j <jobid> --format=JobID,State,Elapsed,MaxRSS
 
 # ---------------------------------------------------------------------------
 # Many sweeps through one array: each element runs a block of units, one slice
