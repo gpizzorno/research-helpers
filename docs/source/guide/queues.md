@@ -56,8 +56,8 @@ runs/g02-slow	1
   the shell, so thousands of run directories can fit in a single argument. `--list` takes plan lists instead.
 - **Splitting a campaign.** Slices of different kinds can differ in cost by an order of magnitude, so
   queue them separately, each with its own block size and wall-time. `--where KEY=VALUE` keeps the
-  sweeps whose manifest records that value, in its `metadata` or its `constants`, and
-  `--where-not KEY=VALUE` drops them. Both repeat.
+  sweeps whose manifest records that value, in its `metadata`, its `constants`, or a field of its
+  own, and `--where-not KEY=VALUE` drops them. Both repeat.
 - **Block size.** `--per-task` is how many units each element runs. It is part of the queue: element
   *i* runs lines (*i* − 1)·K + 1 to *i*·K, so submit with the same number `queue` printed.
 - **Array width.** A queue longer than one array allows is split across several files, each printed

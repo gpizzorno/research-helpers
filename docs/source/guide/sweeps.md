@@ -305,6 +305,60 @@ With a factor configured, the projection is included:
 projected in-array: ~0.0s/combination at 1.8x contention, ~0.0 compute-hours total
 ```
 
+## A Project's Own Manifest
+
+A project whose manifests carry fields of their own, where {py:class}`~research_helpers.sweep.Manifest` has `metadata` and `constants`, gives its manifest class to the sweep. The class needs `combinations`, `n_tasks`, `n_combinations`, and a `load(run_dir)` class method ({py:class}`~research_helpers.sweep.SweepManifest`), and its `grid`, `constants`, `metadata`, and `artefact_key` are read where present. Planning stays with the project, which overrides `plan_config` to write its own manifest:
+
+```python
+from research_helpers.sweep import Sweep, expand_grid, read_config
+
+from my_project.grid import ProjectManifest
+
+
+class ProjectSweep(Sweep):
+    def plan_config(self, config, run_dir, n_tasks=None):
+        settings = read_config(config)
+        manifest = ProjectManifest(
+            dataset=settings['dataset'],
+            method=settings['method'],
+            grid=settings['grid'],
+            combinations=expand_grid(settings['grid'], {'dataset': settings['dataset']}),
+            n_tasks=n_tasks or settings['max_tasks'],
+        )
+        manifest.save(run_dir)
+        return manifest
+
+
+sweep = ProjectSweep(manifest_class=ProjectManifest, artefacts_dir='covers', leading=['combination_id', 'dataset'])
+```
+
+Every other command then reads the manifest through that class, and the context receives it with its own fields. `artefacts_dir` keeps the artefacts in the directory used by the project's earlier runs, and `leading` sets the columns put first by `collect`. `--where` and `--where-not` look a key up in the manifest's `metadata`, its `constants`, and then its own fields, so `--where method=fast` selects by a field of the project's manifest. The functions take the class as `manifest_class`, as in `run_status(run_dir, manifest_class=ProjectManifest)`.
+
+## A Project's Own Options
+
+A subclass adds options to the commands by overriding `add_arguments`, and commands of its own by overriding `add_commands`. The parsed arguments are kept on `args`, where the context reads them, and `args` is `None` outside the command line:
+
+```python
+class ProjectSweep(Sweep):
+    def add_arguments(self, commands):
+        for name in ('run', 'run-units', 'estimate'):
+            commands[name].add_argument('--data-dir', default='data')
+
+    def add_commands(self, commands):
+        commands.add_parser('datasets', help='list the registered datasets')
+        return {'datasets': self.datasets}
+
+    def datasets(self, args):
+        print('\n'.join(registered_datasets()))
+        return 0
+
+    def build_context(self, manifest, run_dir):
+        data_dir = self.args.data_dir if self.args is not None else 'data'
+        return load_graph(manifest.dataset, data_dir)
+```
+
+`add_arguments` receives each command's parser by name, those added by `add_commands` included. A handler returned by `add_commands` takes the parsed arguments and returns an exit status. An option added to some commands is refused by the others.
+
 ## Submitting
 
 Templates for `sbatch` ship with the package, along with the environment diagnostic for when a job

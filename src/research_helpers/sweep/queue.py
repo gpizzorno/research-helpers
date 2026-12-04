@@ -29,6 +29,8 @@ from research_helpers.sweep.runner import ARTEFACTS_DIR, PARTS_DIR
 if TYPE_CHECKING:
     from collections.abc import Collection, Iterable, Mapping
 
+    from research_helpers.sweep.grid import SweepManifest
+
 __all__ = [
     'QUARANTINE_SUFFIX',
     'QUEUE_SUFFIX',
@@ -128,12 +130,13 @@ def expand_run_dirs(patterns: Iterable[str | Path]) -> list[Path]:
     return sorted(found)
 
 
-def _manifest_value(manifest: Manifest, key: str) -> str | None:
-    """Return a manifest's value for 'key' from its metadata."""
-    for source in (manifest.metadata, manifest.constants):
+def _manifest_value(manifest: SweepManifest, key: str) -> str | None:
+    """Return a manifest's value for 'key', from its metadata, its constants, or a field of its own."""
+    for source in (getattr(manifest, 'metadata', {}), getattr(manifest, 'constants', {})):
         if key in source:
             return str(source[key])
-    return None
+    value = getattr(manifest, key, None)
+    return None if value is None else str(value)
 
 
 def select_run_dirs(
@@ -141,15 +144,17 @@ def select_run_dirs(
     *,
     where: Mapping[str, Collection[str]] | None = None,
     where_not: Mapping[str, Collection[str]] | None = None,
+    manifest_class: type[SweepManifest] = Manifest,
 ) -> list[Path]:
     """Keep the sweeps whose manifests match, to queue a campaign in parts.
 
     Arguments:
         run_dirs: planned run directories.
         where: key to accepted values. A sweep is kept only if, for every key, its value is one of
-            these. Keys are looked up in the manifest's metadata, then its constants, and values are
-            compared as text.
+            these. Keys are looked up in the manifest's metadata, then its constants, then its own
+            fields, and values are compared as text.
         where_not: key to rejected values. A sweep is dropped if any of its values is one of these.
+        manifest_class: the class of the runs' manifests, for a project with its own ('SweepManifest').
 
     Returns:
         The run directories kept, in the order given.
@@ -159,7 +164,7 @@ def select_run_dirs(
     unwanted = {key: {str(value) for value in values} for key, values in (where_not or {}).items()}
     kept = []
     for run_dir in run_dirs:
-        manifest = Manifest.load(run_dir)
+        manifest = manifest_class.load(Path(run_dir))
         if any(_manifest_value(manifest, key) not in values for key, values in wanted.items()):
             continue
         if any(_manifest_value(manifest, key) in values for key, values in unwanted.items()):
@@ -168,12 +173,18 @@ def select_run_dirs(
     return kept
 
 
-def build_units(run_dirs: Iterable[Path], *, pending: bool = False) -> list[Unit]:
+def build_units(
+    run_dirs: Iterable[Path],
+    *,
+    pending: bool = False,
+    manifest_class: type[SweepManifest] = Manifest,
+) -> list[Unit]:
     """Return every slice of every sweep, in run directory then task order.
 
     Arguments:
         run_dirs: planned run directories.
         pending: only the slices still holding an unfinished combination, as 'status' finds them.
+        manifest_class: the class of the runs' manifests, for a project with its own ('SweepManifest').
 
     Returns:
         The units.
@@ -182,7 +193,10 @@ def build_units(run_dirs: Iterable[Path], *, pending: bool = False) -> list[Unit
     run_dirs = list(run_dirs)
     units = []
     for number, run_dir in enumerate(run_dirs, start=1):
-        tasks = missing_task_indices(run_dir) if pending else range(1, Manifest.load(run_dir).n_tasks + 1)
+        if pending:
+            tasks = missing_task_indices(run_dir, manifest_class=manifest_class)
+        else:
+            tasks = range(1, manifest_class.load(Path(run_dir)).n_tasks + 1)
         units += [Unit(str(run_dir), task) for task in tasks]
         if pending and number % PENDING_PROGRESS == 0:
             print(f'  {number} of {len(run_dirs)} sweeps read', flush=True)
@@ -339,6 +353,7 @@ def quarantine(
     *,
     apply: bool = False,
     artefacts_dir: str = ARTEFACTS_DIR,
+    manifest_class: type[SweepManifest] = Manifest,
 ) -> Counter[str]:
     """Set aside every result of these units, so that a pending queue runs them again.
 
@@ -351,6 +366,7 @@ def quarantine(
         units: the units the duplicated elements ran ('read_units' of each element).
         apply: rename the files. Without it, only count them.
         artefacts_dir: the run directory's subdirectory holding per-combination artefacts.
+        manifest_class: the class of the runs' manifests, for a project with its own ('SweepManifest').
 
     Returns:
         Counts of 'units', 'part files', 'damaged part files' and 'artefacts' found, and of files
@@ -360,7 +376,7 @@ def quarantine(
     counts: Counter[str] = Counter()
     for unit in units:
         run_dir = Path(unit.run_dir)
-        manifest = Manifest.load(run_dir)
+        manifest = manifest_class.load(run_dir)
         start, end = slice_bounds(manifest.n_combinations, manifest.n_tasks, unit.task)
         part = run_dir / PARTS_DIR / f'task-{unit.task:05d}.jsonl'
         artefacts = [

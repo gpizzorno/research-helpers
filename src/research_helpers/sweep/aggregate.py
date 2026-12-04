@@ -19,6 +19,8 @@ if TYPE_CHECKING:
 
     import pandas as pd
 
+    from research_helpers.sweep.grid import SweepManifest
+
 __all__ = ['aggregate_runs']
 
 # recorded by the engine, so never aggregated as a metric.
@@ -41,6 +43,7 @@ def aggregate_runs(
     group_by: Sequence[str] | None = None,
     metrics: Sequence[str] | None = None,
     confidence: float = 0.95,
+    manifest_class: type[SweepManifest] = Manifest,
 ) -> pd.DataFrame:
     """Combine the results of several runs of one grid, with a confidence interval per metric.
 
@@ -51,6 +54,7 @@ def aggregate_runs(
         metrics: the measurements to aggregate. Defaults to every numeric column that is not a
             grouping column or engine bookkeeping.
         confidence: the two-sided confidence level.
+        manifest_class: the class of the runs' manifests, for a project with its own ('SweepManifest').
 
     Returns:
         One row per parameter setting, carrying 'n_runs' and, for each metric, its mean, the
@@ -69,7 +73,7 @@ def aggregate_runs(
         raise ValueError(msg)
 
     if group_by is None:
-        group_by = sorted(Manifest.load(directories[0]).grid)
+        group_by = sorted(getattr(manifest_class.load(directories[0]), 'grid', {}))
     if 'combination_id' in group_by:
         msg = (
             "group by the parameters, not 'combination_id': the id hashes the constants too, so "

@@ -13,6 +13,8 @@ from research_helpers.sweep.grid import Manifest, slice_bounds
 if TYPE_CHECKING:
     from collections.abc import Callable
 
+    from research_helpers.sweep.grid import SweepManifest
+
 __all__ = [
     'ARTEFACTS_DIR',
     'PARTS_DIR',
@@ -100,26 +102,28 @@ def completed_ids(run_dir: Path | str) -> set[str]:
     return done
 
 
-def artefact_path(run_dir: Path | str, combination_id: str) -> Path:
+def artefact_path(run_dir: Path | str, combination_id: str, *, artefacts_dir: str = ARTEFACTS_DIR) -> Path:
     """Return the location where a combination's artefact is written.
 
     Arguments:
         run_dir: the run directory.
         combination_id: the combination's id.
+        artefacts_dir: the run directory's subdirectory holding per-combination artefacts.
 
     Returns:
         The path, whether or not anything was written there.
 
     """
-    return Path(run_dir) / ARTEFACTS_DIR / f'{combination_id}.json'
+    return Path(run_dir) / artefacts_dir / f'{combination_id}.json'
 
 
-def read_artefact(run_dir: Path | str, combination_id: str) -> Any:
+def read_artefact(run_dir: Path | str, combination_id: str, *, artefacts_dir: str = ARTEFACTS_DIR) -> Any:
     """Read back what a combination put aside.
 
     Arguments:
         run_dir: the run directory.
         combination_id: the combination's id.
+        artefacts_dir: the run directory's subdirectory holding per-combination artefacts.
 
     Returns:
         Whatever the evaluation returned under the manifest's 'artefact_key'.
@@ -128,7 +132,7 @@ def read_artefact(run_dir: Path | str, combination_id: str) -> Any:
         FileNotFoundError: if this combination recorded no artefact.
 
     """
-    path = artefact_path(run_dir, combination_id)
+    path = artefact_path(run_dir, combination_id, artefacts_dir=artefacts_dir)
     if not path.exists():
         msg = f'no artefact at {path}. Was the sweep planned with an artefact key?'
         raise FileNotFoundError(msg)
@@ -145,6 +149,8 @@ def run_slice(  # noqa: PLR0913
     resume: bool = True,
     quiet: bool = False,
     artefact_key: str | None = None,
+    artefacts_dir: str = ARTEFACTS_DIR,
+    manifest_class: type[SweepManifest] = Manifest,
 ) -> Path:
     """Run this task's slice of the sweep, appending each result to its own part file.
 
@@ -158,15 +164,18 @@ def run_slice(  # noqa: PLR0913
         resume: skip combinations already recorded in this run.
         quiet: suppress per-combination progress.
         artefact_key: the key under which the evaluation returns output too bulky for a results row.
+            Defaults to the manifest's 'artefact_key', if it has one.
+        artefacts_dir: the run directory's subdirectory for those artefacts.
+        manifest_class: the class of the run's manifest, for a project with its own ('SweepManifest').
 
     Returns:
         The part file written.
 
     """
     directory = Path(run_dir)
-    manifest = Manifest.load(directory)
+    manifest = manifest_class.load(directory)
     n_tasks = n_tasks or manifest.n_tasks
-    artefact_key = artefact_key or manifest.artefact_key
+    artefact_key = artefact_key or getattr(manifest, 'artefact_key', None)
 
     start, end = slice_bounds(manifest.n_combinations, n_tasks, task_index)
     assigned = manifest.combinations[start:end]
@@ -175,7 +184,7 @@ def run_slice(  # noqa: PLR0913
     parts.mkdir(parents=True, exist_ok=True)
     part = parts / f'task-{task_index:05d}.jsonl'
     if artefact_key:
-        (directory / ARTEFACTS_DIR).mkdir(parents=True, exist_ok=True)
+        (directory / artefacts_dir).mkdir(parents=True, exist_ok=True)
 
     already = completed_ids(directory) if resume else set()
     todo = [combination for combination in assigned if combination['combination_id'] not in already]
@@ -196,7 +205,7 @@ def run_slice(  # noqa: PLR0913
             if artefact_key:
                 artefact = result.pop(artefact_key, None)
                 if artefact is not None:
-                    path = artefact_path(directory, params['combination_id'])
+                    path = artefact_path(directory, params['combination_id'], artefacts_dir=artefacts_dir)
                     path.write_text(json.dumps(jsonable(artefact)), encoding='utf-8')
 
             result['task_index'] = task_index

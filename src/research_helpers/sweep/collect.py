@@ -15,6 +15,8 @@ if TYPE_CHECKING:
 
     import pandas as pd
 
+    from research_helpers.sweep.grid import SweepManifest
+
 __all__ = ['array_spec', 'collect_results', 'missing_task_indices', 'read_parts', 'run_status', 'write_parquet']
 
 RESULTS_STEM = 'results'
@@ -57,23 +59,25 @@ def read_parts(run_dir: Path | str) -> list[dict[str, Any]]:
     return records
 
 
-def leading_columns(run_dir: Path | str) -> list[str]:
+def leading_columns(run_dir: Path | str, *, manifest_class: type[SweepManifest] = Manifest) -> list[str]:
     """Return the configuration columns of a run, in the order they should be read.
 
     The id first, then the constants, then the swept parameters. Everything else is a measurement.
 
     Arguments:
         run_dir: the run directory.
+        manifest_class: the class of the run's manifest, for a project with its own ('SweepManifest').
 
     Returns:
         The column names, or an empty list if the run has no manifest to describe it.
 
     """
     try:
-        manifest = Manifest.load(run_dir)
+        manifest = manifest_class.load(Path(run_dir))
     except (FileNotFoundError, TypeError, ValueError):
         return []
-    return ['combination_id', *sorted(manifest.constants), *sorted(manifest.grid)]
+    constants, grid = getattr(manifest, 'constants', {}), getattr(manifest, 'grid', {})
+    return ['combination_id', *sorted(constants), *sorted(grid)]
 
 
 def collect_results(
@@ -82,6 +86,7 @@ def collect_results(
     write: bool = True,
     leading: Iterable[str] | None = None,
     sort_by: Iterable[str] | None = None,
+    manifest_class: type[SweepManifest] = Manifest,
 ) -> pd.DataFrame:
     """Merge the part files into a table de-duplicating by combination id.
 
@@ -97,6 +102,7 @@ def collect_results(
         sort_by: columns to sort the rows by, in order. Defaults to the leading columns other than
             'combination_id'. Pass an empty sequence to keep the rows in task order. A column missing
             from the table, or holding lists, is skipped, since pandas cannot sort lists.
+        manifest_class: the class of the run's manifest, for a project with its own ('SweepManifest').
 
     Returns:
         One row per combination.
@@ -109,7 +115,7 @@ def collect_results(
     if not records:
         return pd.DataFrame()
     if leading is None:
-        leading = leading_columns(directory)
+        leading = leading_columns(directory, manifest_class=manifest_class)
 
     frame = pd.DataFrame(records)
     if 'combination_id' in frame:
@@ -167,7 +173,7 @@ def write_parquet(frame: pd.DataFrame, run_dir: Path | str) -> bool:
     return True
 
 
-def missing_task_indices(run_dir: Path | str) -> list[int]:
+def missing_task_indices(run_dir: Path | str, *, manifest_class: type[SweepManifest] = Manifest) -> list[int]:
     """Return the 1-based array indices whose slices still hold unfinished combinations.
 
     Slices come from the manifest, not from the width of the array that was submitted, so an
@@ -176,13 +182,14 @@ def missing_task_indices(run_dir: Path | str) -> list[int]:
 
     Arguments:
         run_dir: the run directory.
+        manifest_class: the class of the run's manifest, for a project with its own ('SweepManifest').
 
     Returns:
         Sorted task indices with at least one combination still to run.
 
     """
     directory = Path(run_dir)
-    manifest = Manifest.load(directory)
+    manifest = manifest_class.load(directory)
     records = read_parts(directory) if (directory / PARTS_DIR).exists() else []
     done = {record.get('combination_id') for record in records} - {None}
 
@@ -219,11 +226,12 @@ def array_spec(indices: Iterable[int]) -> str:
     return ','.join(str(low) if low == high else f'{low}-{high}' for low, high in runs)
 
 
-def run_status(run_dir: Path | str) -> dict[str, float | int | str]:
+def run_status(run_dir: Path | str, *, manifest_class: type[SweepManifest] = Manifest) -> dict[str, float | int | str]:
     """Report how much of a planned sweep has finished.
 
     Arguments:
         run_dir: the run directory.
+        manifest_class: the class of the run's manifest, for a project with its own ('SweepManifest').
 
     Returns:
         Counts, percentage complete, and the runtime seen so far. An unfinished run also carries
@@ -231,7 +239,7 @@ def run_status(run_dir: Path | str) -> dict[str, float | int | str]:
 
     """
     directory = Path(run_dir)
-    manifest = Manifest.load(directory)
+    manifest = manifest_class.load(directory)
     records = read_parts(directory) if (directory / PARTS_DIR).exists() else []
 
     done = len({record['combination_id'] for record in records if 'combination_id' in record})
@@ -248,5 +256,5 @@ def run_status(run_dir: Path | str) -> dict[str, float | int | str]:
     }
     if status['remaining']:
         status['manifest_n_tasks'] = manifest.n_tasks
-        status['unfinished_tasks'] = array_spec(missing_task_indices(directory))
+        status['unfinished_tasks'] = array_spec(missing_task_indices(directory, manifest_class=manifest_class))
     return status

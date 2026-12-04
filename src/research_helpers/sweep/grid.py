@@ -7,12 +7,20 @@ import json
 from dataclasses import asdict, dataclass, field
 from itertools import product
 from pathlib import Path
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, Any, Protocol, Self
 
 if TYPE_CHECKING:
     from collections.abc import Iterable
 
-__all__ = ['MANIFEST_NAME', 'Manifest', 'combination_id', 'expand_grid', 'restore_tuples', 'slice_bounds']
+__all__ = [
+    'MANIFEST_NAME',
+    'Manifest',
+    'SweepManifest',
+    'combination_id',
+    'expand_grid',
+    'restore_tuples',
+    'slice_bounds',
+]
 
 MANIFEST_NAME = 'manifest.json'
 
@@ -125,6 +133,29 @@ def slice_bounds(n_items: int, n_tasks: int, task_index: int) -> tuple[int, int]
     start = zero_based * base + min(zero_based, remainder)
     end = start + base + (1 if zero_based < remainder else 0)
     return start, end
+
+
+class SweepManifest(Protocol):
+    """The part of a manifest read by the orchestration: the combinations and their slicing.
+
+    'Manifest' is one. A project whose manifests record other fields, or record them under other
+    names, passes its own class wherever a function takes 'manifest_class', and 'Sweep' takes it
+    too. Such a class may also carry 'grid', 'constants', 'metadata', and 'artefact_key', which are
+    read where present.
+    """
+
+    combinations: list[dict[str, Any]]
+    n_tasks: int
+
+    @property
+    def n_combinations(self) -> int:
+        """Return the number of combinations the sweep covers."""
+        ...
+
+    @classmethod
+    def load(cls, run_dir: Path) -> Self:
+        """Read the manifest from a run directory."""
+        ...
 
 
 @dataclass

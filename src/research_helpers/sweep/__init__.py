@@ -13,6 +13,7 @@ from research_helpers.sweep.collect import (
 from research_helpers.sweep.grid import (
     MANIFEST_NAME,
     Manifest,
+    SweepManifest,
     combination_id,
     expand_grid,
     restore_tuples,
@@ -54,6 +55,7 @@ __all__ = [
     'Interval',
     'Manifest',
     'Sweep',
+    'SweepManifest',
     'Unit',
     'aggregate_runs',
     'array_spec',

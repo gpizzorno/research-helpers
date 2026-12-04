@@ -28,11 +28,13 @@ from research_helpers.sweep.queue import (
     shuffled,
     write_queues,
 )
-from research_helpers.sweep.runner import run_slice, task_index_from_env
+from research_helpers.sweep.runner import ARTEFACTS_DIR, run_slice, task_index_from_env
 from research_helpers.sweep.stats import confidence_interval
 
 if TYPE_CHECKING:
-    from collections.abc import Callable, Sequence
+    from collections.abc import Callable, Mapping, Sequence
+
+    from research_helpers.sweep.grid import SweepManifest
 
 __all__ = ['Sweep', 'estimate_runtime', 'read_config']
 
@@ -80,7 +82,7 @@ def read_config(path: Path | str) -> dict[str, Any]:
 
 
 def estimate_runtime(
-    manifest: Manifest,
+    manifest: SweepManifest,
     evaluate: Callable[[dict[str, Any], Any], dict[str, Any]],
     context: Any = None,
     *,
@@ -116,16 +118,41 @@ def estimate_runtime(
 
 
 class Sweep:
-    """A parameter sweep: an evaluation, an optional per-task context, and a command line."""
+    """A parameter sweep: an evaluation, an optional per-task context, and a command line.
+
+    A project whose manifests are not 'Manifest' gives its own class, and overrides 'plan_config'
+    to write it: every other command reads the manifest through that class. A project adds options
+    and commands of its own by overriding 'add_arguments' and 'add_commands', and its context and
+    evaluation read the parsed arguments from 'args'.
+    """
 
     def __init__(
         self,
         evaluate: Callable[[dict[str, Any], Any], dict[str, Any]] | None = None,
-        context: Callable[[Manifest, Path], Any] | None = None,
+        context: Callable[[Any, Path], Any] | None = None,
+        *,
+        manifest_class: type[SweepManifest] = Manifest,
+        artefacts_dir: str = ARTEFACTS_DIR,
+        leading: Sequence[str] | None = None,
     ) -> None:
-        """Create a sweep, optionally supplying the callables rather than registering them."""
+        """Create a sweep, optionally supplying the callables rather than registering them.
+
+        Arguments:
+            evaluate: the evaluation, as registered by 'evaluate'.
+            context: the per-task context factory, as registered by 'context'.
+            manifest_class: the class of the runs' manifests ('SweepManifest'). Defaults to 'Manifest'.
+            artefacts_dir: the run directory's subdirectory holding per-combination artefacts.
+            leading: the columns that 'collect' puts first when '--leading' is not given. Defaults to
+                the run's own parameters, taken from the manifest.
+
+        """
         self._evaluate = evaluate
         self._context = context
+        self._manifest_class = manifest_class
+        self._artefacts_dir = artefacts_dir
+        self._leading = list(leading) if leading is not None else None
+        # the parsed arguments of the command run by 'main', None outside it
+        self.args: argparse.Namespace | None = None
 
     def evaluate(
         self,
@@ -135,7 +162,7 @@ class Sweep:
         self._evaluate = function
         return function
 
-    def context(self, function: Callable[[Manifest, Path], Any]) -> Callable[[Manifest, Path], Any]:
+    def context(self, function: Callable[[Any, Path], Any]) -> Callable[[Any, Path], Any]:
         """Register what to build once per task, called as 'function(manifest, run_dir)'."""
         self._context = function
         return function
@@ -153,7 +180,7 @@ class Sweep:
             raise RuntimeError(msg)
         return self._evaluate
 
-    def build_context(self, manifest: Manifest, run_dir: Path) -> Any:
+    def build_context(self, manifest: SweepManifest, run_dir: Path) -> Any:
         """Return the per-task context, or None if the sweep registered no context factory."""
         return self._context(manifest, run_dir) if self._context is not None else None
 
@@ -249,14 +276,39 @@ class Sweep:
 
         """
         run_dir = Path(unit.run_dir)
-        manifest = Manifest.load(run_dir)
+        manifest = self._manifest_class.load(run_dir)
         return run_slice(
             run_dir,
             self.evaluation,
             task_index=unit.task,
             context=self.build_context(manifest, run_dir),
             resume=resume,
+            artefacts_dir=self._artefacts_dir,
+            manifest_class=self._manifest_class,
         )
+
+    def add_arguments(self, commands: Mapping[str, argparse.ArgumentParser]) -> None:
+        """Add a project's own options to the commands. Adds none unless a subclass overrides it.
+
+        The parsed arguments are kept on 'args', where the context and the evaluation read them, e.g.
+        a '--data-dir' added to 'run', 'run-units', and 'estimate'.
+
+        Arguments:
+            commands: each command's parser, by name, including those added by 'add_commands'.
+
+        """
+
+    def add_commands(self, commands: Any) -> dict[str, Callable[[argparse.Namespace], int]]:  # noqa: ARG002 -- adds none
+        """Add a project's own commands. Adds none unless a subclass overrides it.
+
+        Arguments:
+            commands: the command line's subcommands, whose 'add_parser' adds a command and returns its parser.
+
+        Returns:
+            Each added command's handler, by name, called with the parsed arguments and returning an exit status.
+
+        """
+        return {}
 
     def main(self, argv: list[str] | None = None) -> int:
         """Run the sweep command line.
@@ -268,7 +320,10 @@ class Sweep:
             A process exit status.
 
         """
-        args = self._parser().parse_args(argv)
+        parser, commands = self._parser()
+        added = self.add_commands(commands)
+        self.add_arguments(dict(commands.choices))
+        self.args = args = parser.parse_args(argv)
         handlers: dict[str, Callable[[argparse.Namespace], int]] = {
             'plan': self._plan,
             'run': self._run,
@@ -279,6 +334,7 @@ class Sweep:
             'queue': self._queue,
             'run-units': self._run_units,
             'quarantine': self._quarantine,
+            **added,
         }
         return handlers[args.command](args)
 
@@ -303,7 +359,7 @@ class Sweep:
 
     def _run(self, args: argparse.Namespace) -> int:
         run_dir = Path(args.run_dir)
-        manifest = Manifest.load(run_dir)
+        manifest = self._manifest_class.load(run_dir)
         context = self.build_context(manifest, run_dir)
         part = run_slice(
             run_dir,
@@ -313,6 +369,8 @@ class Sweep:
             context=context,
             resume=not args.no_resume,
             artefact_key=args.artefact_key,
+            artefacts_dir=self._artefacts_dir,
+            manifest_class=self._manifest_class,
         )
         print(f'wrote {part}')
         return 0
@@ -322,7 +380,7 @@ class Sweep:
         if len(run_dirs) > 1:
             empty = []
             for number, run_dir in enumerate(run_dirs, start=1):
-                if collect_results(run_dir, leading=args.leading or None).empty:
+                if collect_results(run_dir, leading=self._leading_for(args), manifest_class=self._manifest_class).empty:
                     empty.append(run_dir)
                 if number % COLLECT_PROGRESS == 0:
                     print(f'  {number} of {len(run_dirs)} sweeps', flush=True)
@@ -332,7 +390,7 @@ class Sweep:
             return 1 if empty else 0
 
         [run_dir] = run_dirs
-        frame = collect_results(run_dir, leading=args.leading or None)
+        frame = collect_results(run_dir, leading=self._leading_for(args), manifest_class=self._manifest_class)
         if frame.empty:
             print('no results found.')
             return 1
@@ -343,10 +401,10 @@ class Sweep:
     def _status(self, args: argparse.Namespace) -> int:
         run_dirs = _run_dirs(args.run_dir)
         if len(run_dirs) > 1:
-            return _campaign_status(run_dirs)
+            return _campaign_status(run_dirs, self._manifest_class)
 
         [run_dir] = run_dirs
-        status = run_status(run_dir)
+        status = run_status(run_dir, manifest_class=self._manifest_class)
         width = max(len(key) for key in status)
         for key, value in status.items():
             print(f'  {key:<{width}}  {value}')
@@ -364,7 +422,7 @@ class Sweep:
 
     def _estimate(self, args: argparse.Namespace) -> int:
         run_dir = Path(args.run_dir)
-        manifest = Manifest.load(run_dir)
+        manifest = self._manifest_class.load(run_dir)
         context = self.build_context(manifest, run_dir)
         timings = estimate_runtime(
             manifest,
@@ -393,7 +451,7 @@ class Sweep:
         return 0
 
     @staticmethod
-    def _report_projection(manifest: Manifest, mean: float, contention: float | None) -> None:
+    def _report_projection(manifest: SweepManifest, mean: float, contention: float | None) -> None:
         """Print the per-task wall-time an array of each width would need."""
         alone = mean * manifest.n_combinations / SECONDS_PER_HOUR
         print(f'estimated serial total: {alone:.1f} compute-hours, measured alone on a node')
@@ -447,8 +505,9 @@ class Sweep:
             expand_run_dirs(patterns),
             where=_pairs(args.where),
             where_not=_pairs(args.where_not),
+            manifest_class=self._manifest_class,
         )
-        units = build_units(run_dirs, pending=args.pending)
+        units = build_units(run_dirs, pending=args.pending, manifest_class=self._manifest_class)
         if args.shuffle is not None:
             units = shuffled(units, args.shuffle)
         if not units:
@@ -495,7 +554,12 @@ class Sweep:
 
     def _quarantine(self, args: argparse.Namespace) -> int:
         units = [unit for element in args.elements for unit in read_units(args.units, element, args.per_task)]
-        counts = quarantine(units, apply=args.apply)
+        counts = quarantine(
+            units,
+            apply=args.apply,
+            artefacts_dir=self._artefacts_dir,
+            manifest_class=self._manifest_class,
+        )
         found = ', '.join(f'{counts[key]} {key}' for key in ('units', 'part files', 'damaged part files', 'artefacts'))
         print(f'{len(args.elements)} element(s) of {args.units}: {found}')
         if not args.apply:
@@ -504,9 +568,14 @@ class Sweep:
         print(f'set aside {counts["set aside"]} file(s). Queue what is missing with queue --pending')
         return 0
 
+    def _leading_for(self, args: argparse.Namespace) -> list[str] | None:
+        """Return the columns to put first: those given on the command line, or the sweep's default."""
+        return args.leading or self._leading
+
     # parser
     @staticmethod
-    def _parser() -> argparse.ArgumentParser:
+    def _parser() -> tuple[argparse.ArgumentParser, Any]:
+        """Return the command line's parser, and its subcommands."""
         parser = argparse.ArgumentParser(description='Plan, run and collect a parameter sweep.')
         commands = parser.add_subparsers(dest='command', required=True)
 
@@ -536,7 +605,7 @@ class Sweep:
         estimate.add_argument('--contention', type=float, default=None, help='override the configured factor')
 
         _add_campaign_commands(commands)
-        return parser
+        return parser, commands
 
 
 def _add_campaign_commands(commands: Any) -> None:
@@ -609,12 +678,12 @@ def _run_dirs(arguments: list[str]) -> list[Path]:
     return expand_run_dirs(arguments)
 
 
-def _campaign_status(run_dirs: list[Path]) -> int:
+def _campaign_status(run_dirs: list[Path], manifest_class: type[SweepManifest]) -> int:
     """Print one line of progress per sweep, and resume instructions."""
     width = max(len(str(run_dir)) for run_dir in run_dirs)
     unfinished = 0
     for run_dir in run_dirs:
-        status = run_status(run_dir)
+        status = run_status(run_dir, manifest_class=manifest_class)
         line = f'  {run_dir!s:<{width}}  {status["completed"]}/{status["planned"]}  {status["percent"]:>5}%'
         if status.get('unfinished_tasks'):
             unfinished += 1
