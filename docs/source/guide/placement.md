@@ -75,6 +75,15 @@ The manuscript itself is left untouched. In the copy, `\ref` is patched to recor
 - a float never cited in the running text;
 - a float labelled in the source but not printed, for instance because `wrapfig` dropped a wrap that collided with another;
 - floats numbered out of the order of their first citations;
-- an overfull box, a float too large for its page, a `wrapfig` warning, or an error.
+- an overfull box larger than the configured tolerance, a float too large for its page, a `wrapfig` warning, or an error.
+
+Overfull boxes are tolerated up to a size set in the configuration, zero by default. A project that accepts some boxes sets `overfull-pt` to the largest of them, in any unit listed under [Units](../configuration.md#units):
+
+```toml
+[tool.research-helpers.floats]
+overfull-pt = 3.6
+```
+
+Each box within that size is listed on a line beginning `tolerated`, and any larger box still fails. `--overfull PT` sets the size for one run.
 
 The engine is set by `arxiv.engine`, XeLaTeX by default, and is run three times. A manuscript with a bibliography needs its `.bbl` built first. Citations are recorded through `\ref`, so a float cited only through another command, such as `\cref`, is reported as never cited. `--document NAME` audits another document. {py:func}`~research_helpers.floats.audit` returns the same result to a script.

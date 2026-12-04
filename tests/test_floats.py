@@ -10,13 +10,14 @@ from research_helpers.cli import main
 from research_helpers.floats import (
     Audit,
     Placed,
+    _audited,
     _environments,
     _innermost_float,
     _natural,
     _out_of_order,
     audit,
 )
-from research_helpers.project import _load
+from research_helpers.project import UNITS_IN_INCHES, _load
 
 # a rule most of a page high, to push the text after it on to the next page
 PAGE = '\\rule{1pt}{0.8\\textheight}\\par\n'
@@ -126,6 +127,52 @@ def test_the_report_marks_each_failing_float_and_lists_the_failures(tmp_path):
     ]
 
 
+BOXES = (
+    'Overfull \\hbox (1.37pt too wide) in paragraph at lines 5--6\n'
+    'Overfull \\vbox (3.52pt too high) has occurred while \\output is active\n'
+)
+
+
+@pytest.mark.parametrize(
+    ('tolerance_pt', 'tolerated'),
+    [
+        (0, []),
+        (2, ['Overfull \\hbox (1.37pt too wide) in paragraph at lines 5--6']),
+        (3.52, BOXES.splitlines()),  # a box exactly at the tolerance passes
+    ],
+)
+def test_an_overfull_box_within_the_tolerance_is_listed_and_does_not_fail(tmp_path, tolerance_pt, tolerated):
+    main = tmp_path / 'paper.tex'
+    main.write_text('\\begin{document}\n\\end{document}\n', encoding='utf-8')
+    main.with_suffix('.aux').write_text('', encoding='utf-8')
+    main.with_suffix('.log').write_text(BOXES + '! Undefined control sequence.\n', encoding='utf-8')
+
+    result = _audited(main, 2, ['no .bbl'], tolerance_pt * UNITS_IN_INCHES['pt'])
+
+    assert result.tolerated == tolerated
+    assert result.failures == [
+        'no .bbl',
+        *(box for box in BOXES.splitlines() if box not in tolerated),
+        '! Undefined control sequence.',
+    ]
+
+
+def test_the_report_lists_the_tolerated_boxes_before_the_failures(tmp_path):
+    result = Audit(
+        floats=[Placed('tab:scores', 'table', '1', '1', '1')],
+        reach=2,
+        directory=tmp_path,
+        pages=1,
+        problems=['! Undefined control sequence.'],
+        tolerated=['Overfull \\hbox (1.37pt too wide) in paragraph at lines 5--6'],
+    )
+
+    assert result.report().splitlines()[-2:] == [
+        'tolerated Overfull \\hbox (1.37pt too wide) in paragraph at lines 5--6',
+        'FAIL ! Undefined control sequence.',
+    ]
+
+
 # --- refusals --------------------------------------------------------------------------------------------
 
 
@@ -143,6 +190,14 @@ def test_a_manuscript_at_the_project_root_is_refused(project):
 
     with pytest.raises(ValueError, match='project root'):
         audit()
+
+
+def test_a_negative_tolerance_is_refused(capsys):
+    with pytest.raises(ValueError, match='cannot be negative'):
+        audit(overfull_in=-0.01)
+
+    assert main(['floats', '--overfull', '-1']) == 1
+    assert 'cannot be negative: -1pt' in capsys.readouterr().err
 
 
 def test_an_engine_that_cannot_be_run_is_reported():
@@ -168,6 +223,20 @@ def test_a_build_reports_where_each_float_lands(project):
     assert result.directory == project / 'build' / 'floats'
     assert not (result.directory / 'out_dir').exists(), "the engine's output directory is left behind"
     assert (project / 'tex' / 'paper.tex').read_text(encoding='utf-8') == PAPER, 'the manuscript is not touched'
+
+
+@needs_xelatex
+def test_a_box_is_reported_at_its_line_in_the_manuscript(project):
+    paper = project / 'tex' / 'paper.tex'
+    paper.write_text(
+        '\\documentclass{article}\n\\begin{document}\nText.\\par\\noindent\\hbox to 3cm{\\hskip 3.1cm}\\par\n\\end{document}\n',
+        encoding='utf-8',
+    )
+
+    result = audit(passes=1)
+
+    assert result.problems == ['Overfull \\hbox (2.84544pt too wide) detected at line 3']
+    assert audit(passes=1, overfull_in=3 * UNITS_IN_INCHES['pt']).tolerated == result.problems
 
 
 @needs_xelatex

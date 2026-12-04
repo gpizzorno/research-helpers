@@ -29,6 +29,7 @@ __all__ = [
     'ArxivSettings',
     'ConfigWarning',
     'FigureSettings',
+    'FloatSettings',
     'LatexSettings',
     'LogSettings',
     'PaperSettings',
@@ -163,7 +164,15 @@ class LatexSettings:
     text_math: bool = False
 
 
-Settings = PaperSettings | FigureSettings | LogSettings | SweepSettings | ArxivSettings | LatexSettings
+@dataclass(frozen=True)
+class FloatSettings:
+    """The float audit of 'research-helpers floats'."""
+
+    # the largest overfull box tolerated by the audit, written in any unit ('overfull-pt = 3.6'). A larger box fails
+    overfull_in: float = 0.0
+
+
+Settings = PaperSettings | FigureSettings | LogSettings | SweepSettings | ArxivSettings | LatexSettings | FloatSettings
 SettingsT = TypeVar('SettingsT', bound='DataclassInstance')
 
 SECTIONS: Mapping[str, type[Settings]] = MappingProxyType(
@@ -174,6 +183,7 @@ SECTIONS: Mapping[str, type[Settings]] = MappingProxyType(
         'sweep': SweepSettings,
         'arxiv': ArxivSettings,
         'latex': LatexSettings,
+        'floats': FloatSettings,
     },
 )
 
@@ -189,6 +199,7 @@ class Project:
     sweep: SweepSettings = SweepSettings()
     arxiv: ArxivSettings = ArxivSettings()
     latex: LatexSettings = LatexSettings()
+    floats: FloatSettings = FloatSettings()
     pyproject: Path | None = None  # the file the settings were read from, or None if they are pure defaults
     sources: Mapping[str, str] = field(
         default_factory=lambda: MappingProxyType({}),
@@ -380,6 +391,7 @@ def _load(root: Path) -> Project:
     sweep = SweepSettings(**read('sweep', SweepSettings))
     arxiv = ArxivSettings(**read('arxiv', ArxivSettings))
     latex = LatexSettings(**read('latex', LatexSettings))
+    floats = FloatSettings(**read('floats', FloatSettings))
     documents = _documents(table.get(DOCUMENTS_TABLE), paper, path, sources)
 
     return Project(
@@ -390,6 +402,7 @@ def _load(root: Path) -> Project:
         sweep=_resolve(sweep, root),
         arxiv=_resolve(arxiv, root),
         latex=_resolve(latex, root),
+        floats=_resolve(floats, root),
         pyproject=path if table else None,
         sources=MappingProxyType(sources),
         documents=MappingProxyType({name: _resolve(settings, root) for name, settings in documents.items()}),

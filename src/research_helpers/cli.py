@@ -9,7 +9,7 @@ from typing import TYPE_CHECKING
 from research_helpers import arxiv as arxiv_module
 from research_helpers import floats as floats_module
 from research_helpers import latex, textmath
-from research_helpers.project import PAPER_DOCUMENT, Project, ProjectRootNotFoundError, current_project
+from research_helpers.project import PAPER_DOCUMENT, UNITS_IN_INCHES, Project, ProjectRootNotFoundError, current_project
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -103,7 +103,8 @@ def sty(args: argparse.Namespace) -> int:
 def floats(args: argparse.Namespace) -> int:
     """Build a copy of the manuscript, and report each float's page against the page of its first citation."""
     try:
-        result = floats_module.audit(args.document, reach=args.reach)
+        overfull = None if args.overfull is None else args.overfull * UNITS_IN_INCHES['pt']
+        result = floats_module.audit(args.document, reach=args.reach, overfull_in=overfull)
     except KeyError as error:
         print(error.args[0], file=sys.stderr)
         return 1
@@ -180,6 +181,12 @@ def main(argv: list[str] | None = None) -> int:
         default=floats_module.DEFAULT_REACH,
         metavar='N',
         help=f'the number of pages that a float may be printed after its first citation (default: {floats_module.DEFAULT_REACH})',
+    )
+    audit.add_argument(
+        '--overfull',
+        type=float,
+        metavar='PT',
+        help='the largest overfull box tolerated, in TeX points (default: floats.overfull-pt, or zero)',
     )
     audit.set_defaults(handler=floats)
 

@@ -7,7 +7,8 @@ already holds the page of each float through its '\label'. The engine set by 'ar
 The audit fails a float printed more than 'reach' pages after its first citation or more than one page before it,
 a float never cited in the running text, and a float labelled in the source but not printed, for instance because
 wrapfig dropped a wrap that collided with another. It also fails on floats numbered out of the order of their first
-citations, an overfull box, a float too large for its page, a wrapfig warning, and an error.
+citations, an overfull box larger than the tolerance set by the project's 'floats.overfull-pt', a float too large for
+its page, a wrapfig warning, and an error. An overfull box within the tolerance is listed as tolerated.
 """
 
 from __future__ import annotations
@@ -18,10 +19,10 @@ import subprocess
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from research_helpers.project import PAPER_DOCUMENT, current_project, resolve
+from research_helpers.project import PAPER_DOCUMENT, UNITS_IN_INCHES, current_project, resolve
 from research_helpers.prose import COMMENT
 
-__all__ = ['DEFAULT_REACH', 'INSTRUMENT', 'Audit', 'Placed', 'audit']
+__all__ = ['DEFAULT_REACH', 'INSTRUMENT', 'INSTRUMENT_FILE', 'Audit', 'Placed', 'audit']
 
 # the number of pages that a float may be printed after its first citation
 DEFAULT_REACH = 2
@@ -29,8 +30,9 @@ DEFAULT_REACH = 2
 # the number of times the engine runs to settle the pages of floats and citations
 DEFAULT_PASSES = 3
 
-# inserted before '\begin{document}': a '\ref' outside a float writes '\rhcitedat{label}{page}' to the .aux
-# at shipout, when the page is known
+# a '\ref' outside a float writes '\rhcitedat{label}{page}' to the .aux at shipout, when the page is known
+# written to its own file in the copy, and input on the line of '\begin{document}', so that the log's line numbers
+# are the manuscript's
 # '\NewCommandCopy' copies a robust command whole, where '\let' would leave the copy calling the new definition
 INSTRUMENT = r"""
 \makeatletter
@@ -40,6 +42,7 @@ INSTRUMENT = r"""
 \AtBeginDocument{\NewCommandCopy\rhaudit@ref\ref\DeclareRobustCommand{\ref}{\@ifstar{\rhaudit@ref*}{\rhaudit@cite}}}
 \makeatother
 """
+INSTRUMENT_FILE = 'rhfloataudit.tex'
 
 FLOAT_LABEL = r'(?:tab|fig):[^{}]+'
 PRINTED = re.compile(r'\\newlabel\{(' + FLOAT_LABEL + r')\}\{\{([^{}]*)\}\{([^{}]*)\}')
@@ -51,6 +54,8 @@ PROBLEMS = re.compile(
     r'^(Overfull \\[hv]box.*|LaTeX Warning: Float too large.*|Package wrapfig Warning.*|! .*)$',
     re.MULTILINE,
 )
+# the size of an overfull box, in TeX points
+OVERFULL = re.compile(r'Overfull \\[hv]box \((\d+(?:\.\d+)?)pt too')
 PAGES = re.compile(r'Output written on .*?\((\d+) pages?')
 # a manuscript with one of these needs its .bbl
 BIBLIOGRAPHY = re.compile(r'\\(?:addbibresource|bibliography|printbibliography)\b')
@@ -99,6 +104,7 @@ class Audit:
     pages: int | None
     problems: list[str] = field(default_factory=list)  # from the log, and anything missing from the build
     out_of_order: list[str] = field(default_factory=list)
+    tolerated: list[str] = field(default_factory=list)  # overfull boxes within the project's tolerance
 
     @property
     def failures(self) -> list[str]:
@@ -124,14 +130,16 @@ class Audit:
             )
         shown = self.directory.relative_to(root) if root and self.directory.is_relative_to(root) else self.directory
         lines += ['', f'{self.pages if self.pages is not None else "?"} pages, built in {shown}']
+        lines += [f'tolerated {box}' for box in self.tolerated]
         lines += [f'FAIL {failure}' for failure in self.failures]
         return '\n'.join(lines) + '\n'
 
 
-def audit(
+def audit(  # noqa: PLR0913
     document: str = PAPER_DOCUMENT,
     *,
     reach: int = DEFAULT_REACH,
+    overfull_in: float | None = None,
     destination: Path | str | None = None,
     engine: str | None = None,
     passes: int = DEFAULT_PASSES,
@@ -141,6 +149,7 @@ def audit(
     Arguments:
         document: 'paper', or a name under '[tool.research-helpers.documents]'.
         reach: the number of pages that a float may be printed after its first citation.
+        overfull_in: the largest overfull box tolerated, in inches. Defaults to the project's 'floats.overfull-pt'.
         destination: the directory for the copy, emptied first. Defaults to 'floats' in the document's build directory.
         engine: the LaTeX engine. Defaults to the project's 'arxiv.engine'.
         passes: the number of times the engine runs.
@@ -151,7 +160,7 @@ def audit(
     Raises:
         KeyError: if no document of that name is configured.
         ValueError: if the document has no manuscript, if the manuscript sits at the project root, whose whole
-            tree would be copied, or if the manuscript has no '\\begin{document}'.
+            tree would be copied, if the manuscript has no '\\begin{document}', or if the tolerance is negative.
         RuntimeError: if the engine cannot be run or writes no '.aux'.
 
     """
@@ -169,6 +178,10 @@ def audit(
         raise ValueError(msg)
     target = Path(destination) if destination is not None else settings.build_dir / 'floats'
     engine = resolve(project.arxiv, engine=engine).engine
+    tolerance = resolve(project.floats, overfull_in=overfull_in).overfull_in
+    if tolerance < 0:
+        msg = f'the tolerance for overfull boxes cannot be negative: {tolerance / UNITS_IN_INCHES["pt"]:g}pt'
+        raise ValueError(msg)
 
     _copy(source, target, settings.bbl)
     main = target / settings.main.name
@@ -182,7 +195,9 @@ def audit(
     if '\\begin{document}' not in text:
         msg = f'{settings.main} has no \\begin{{document}}'
         raise ValueError(msg)
-    main.write_text(text.replace('\\begin{document}', INSTRUMENT + '\\begin{document}', 1), encoding='utf-8')
+    (target / INSTRUMENT_FILE).write_text(INSTRUMENT, encoding='utf-8')
+    instrumented = text.replace('\\begin{document}', f'\\input{{{INSTRUMENT_FILE}}}\\begin{{document}}', 1)
+    main.write_text(instrumented, encoding='utf-8')
 
     for _ in range(passes):
         try:
@@ -199,7 +214,7 @@ def audit(
     if not aux.is_file():
         msg = f'{engine} wrote no .aux, see {log}'
         raise RuntimeError(msg)
-    return _audited(main, reach, problems)
+    return _audited(main, reach, problems, tolerance)
 
 
 def _copy(source: Path, target: Path, bbl: Path) -> None:
@@ -215,8 +230,8 @@ def _copy(source: Path, target: Path, bbl: Path) -> None:
     shutil.copytree(source, target, ignore=ignore)
 
 
-def _audited(main: Path, reach: int, problems: list[str]) -> Audit:
-    """Read the floats and the failures from a finished build of 'main'."""
+def _audited(main: Path, reach: int, problems: list[str], tolerance: float) -> Audit:
+    """Read the floats and the failures from a finished build of 'main', with overfull boxes up to 'tolerance' inches."""
     aux = main.with_suffix('.aux').read_text(encoding='utf-8', errors='replace')
     log_path = main.with_suffix('.log')
     printed = {match[1]: (match[2], match[3]) for match in PRINTED.finditer(aux)}
@@ -240,13 +255,22 @@ def _audited(main: Path, reach: int, problems: list[str]) -> Audit:
     )
     log = log_path.read_text(encoding='utf-8', errors='replace') if log_path.is_file() else ''
     pages = PAGES.search(log.replace('\n', ''))
+    tolerated, failed = [], [*problems]
+    for problem in PROBLEMS.findall(log):
+        box = OVERFULL.match(problem)
+        # the setting was converted with the same factor, so a box exactly at the tolerance compares equal
+        if box and float(box[1]) * UNITS_IN_INCHES['pt'] <= tolerance:
+            tolerated.append(problem)
+        else:
+            failed.append(problem)
     return Audit(
         floats=floats,
         reach=reach,
         directory=main.parent,
         pages=int(pages[1]) if pages else None,
-        problems=[*problems, *PROBLEMS.findall(log)],
+        problems=failed,
         out_of_order=_out_of_order(cited, printed),
+        tolerated=tolerated,
     )
 
 

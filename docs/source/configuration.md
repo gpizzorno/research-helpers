@@ -72,6 +72,9 @@ bbl-format = "3.3"
 [tool.research-helpers.latex]
 text-math = true                 # tables' maths set as text (needs rhtextmath.sty)
 
+[tool.research-helpers.floats]
+overfull-pt = 3.6                # overfull boxes accepted by the float audit
+
 [tool.research-helpers.documents.note]
 main = "tex/note/note.tex"       # additional document (besides paper)
 ```
@@ -176,6 +179,12 @@ reports its numbers as optimistic and lists instructions on how to measure the f
 | Key | Type | Default | Description |
 | --- | --- | --- | --- |
 | `text-math` | bool | `false` | Set the inline maths of every generated table, in its headers, cells, and caption, as text in the table's own typeface. The manuscript then loads the `rhtextmath` package, which `research-helpers sty` copies beside it. See [Maths in the table's typeface](guide/tables.md#maths-in-the-tables-typeface). |
+
+### `floats`
+
+| Key | Type | Default | Description |
+| --- | --- | --- | --- |
+| `overfull-pt` | float | `0` | The size of the largest overfull box tolerated by `research-helpers floats`. The key takes any suffix from [Units](#units). A larger box fails the audit, and each box within the tolerance is listed as tolerated. See [Auditing the Layout](guide/placement.md#auditing-the-layout). |
 
 ### `documents`
 

@@ -561,3 +561,19 @@ def test_text_math_takes_only_a_bool(tmp_path):
         project = Project.from_pyproject(tmp_path)
 
     assert project.latex.text_math is False
+
+
+# --- floats ---------------------------------------------------------------------------------------------
+
+
+def test_the_float_audit_tolerates_no_overfull_box_unless_a_project_sets_one(tmp_path):
+    (tmp_path / 'pyproject.toml').write_text('[project]\nname = "paper"\n', encoding='utf-8')
+    assert Project.from_pyproject(tmp_path).floats.overfull_in == 0
+
+    (tmp_path / 'pyproject.toml').write_text('[tool.research-helpers.floats]\noverfull-pt = 3.6\n', encoding='utf-8')
+    _load.cache_clear()
+    project = Project.from_pyproject(tmp_path)
+
+    assert project.floats.overfull_in == pytest.approx(3.6 / 72.27)
+    assert project.sources['floats.overfull_in'] == 'pyproject'
+    assert 'floats.overfull_in' in project.doctor()
