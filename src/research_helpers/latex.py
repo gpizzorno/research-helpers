@@ -8,21 +8,33 @@ from importlib.resources import files
 from typing import TYPE_CHECKING
 
 from research_helpers import textmath
+from research_helpers.arxiv import PACKAGE_REFERENCE
 from research_helpers.project import current_project, resolve
+from research_helpers.prose import COMMENT
 
 if TYPE_CHECKING:
     from collections.abc import Iterable
 
 __all__ = [
+    'BOTTOM',
     'EM_DASH',
+    'FULL',
+    'LEFT',
     'MINUS',
+    'POSITIONS',
+    'RIGHT',
+    'TBP',
+    'TOP',
+    'WRAP',
     'bare',
+    'check_placement',
     'dash_range',
     'grouped_rows',
     'half_up',
     'header',
     'minus',
     'packages',
+    'place',
     'rule',
     'spanning',
     'table',
@@ -55,10 +67,37 @@ CHKTEX_SUPPRESSION = '% chktex 24'
 # a header cell shorter than this collapses to its content width
 SHORT_HEADER = 5
 
+# the package needed by 'table' when it sets maths as text
+TEXT_MATH_PACKAGE = 'rhtextmath.sty'
+
 # a body row of one cell holding only one of these is a rule between rows, not a row
 RULE_ROW = re.compile(r'\\(?:toprule|midrule|bottomrule|cmidrule|specialrule|addlinespace|morecmidrules|hline)\b')
 
 BARE_ZERO = re.compile(r'(?<![\d.])0\.')
+
+# the two classes of table in a single-column layout, set by 'place'
+FULL, WRAP = 'full', 'wrap'
+
+# the positions of a full-width table, as its float's placement specifier
+TBP, TOP, BOTTOM = 'tbp', 't', 'b!'
+
+# the side of the text for a wrapped table
+# wrapfig's upper-case placements, which move the table on to a later paragraph where it does not fit, rather than
+# break the page early
+RIGHT, LEFT = 'R', 'L'
+
+# the positions taken by each class
+POSITIONS = {FULL: (TBP, TOP, BOTTOM), WRAP: (RIGHT, LEFT)}
+
+# the first line of a float's tabular, and its environment
+TABULAR_LINE = re.compile(r'\s*\\begin\{(tabular\*?|tabulary|tabularx)\}')
+
+# a sized environment with its column specification, which nests braces up to two deep, like '@{\hspace{10pt}}'
+SIZED_SPEC = re.compile(r'\\begin\{(tabulary|tabularx)\}\{[^{}]*\}\{((?:[^{}]|\{(?:[^{}]|\{[^{}]*\})*\})*)\}')
+
+# the column types that wrap or stretch, and the plain type each becomes at natural width
+NATURAL_COLUMN = {'L': 'l', 'J': 'l', 'X': 'l', 'C': 'c', 'R': 'r'}
+WRAPPING_COLUMN = re.compile(r'[LCRJ]')
 
 
 def table(  # noqa: PLR0913
@@ -298,15 +337,128 @@ def spanning(
     return row, ([''.join(rules)] if rules else [])
 
 
-def packages() -> dict[str, str]:
-    """Return the LaTeX packages that research-helpers' output needs, for copying beside a manuscript.
+def place(float_text: str, placement: tuple[str, str]) -> str:
+    r"""Re-set a table float for its class and position in a single-column layout.
 
-    ``research-helpers sty`` installs them and reports a copy that no longer matches.
+    'table' writes a float for a two-column document: 'table*' across both columns, or 'table' at '[H]' in one.
+    In a single-column document each table takes one of two classes instead.
+
+    - FULL: a 'table' at the position (TBP, TOP, or BOTTOM), exactly '\\textwidth' wide. A 'tabular' is stretched
+      to the width as a 'tabular*', with the space going between the columns. A 'tabulary' with no column that
+      wraps ('L', 'C', 'R', or 'J') is set at its natural width first, since it would otherwise stretch with a "No
+      suitable columns!" warning. A 'tabularx', a 'tabular*', or a 'tabulary' with a wrapping column is already
+      set to a width, and is kept.
+    - WRAP: a 'wraptable' at its natural width on the position's side (RIGHT or LEFT), with the text flowing round
+      it. The manuscript needs the 'wrapfig' package.
+
+    Arguments:
+        float_text: a 'table' or 'table*' float written by 'table'.
+        placement: a class and one of its positions (POSITIONS), e.g. (FULL, TBP) or (WRAP, RIGHT).
+
+    Returns:
+        The same table and caption, re-set.
+
+    Raises:
+        ValueError: if the placement is unknown, if the text is not a table float, or if a 'tabular' to be
+            stretched holds another.
+
+    """
+    kind, position = check_placement(placement)
+    opening, *body, closing = float_text.rstrip('\n').split('\n')
+    if not (opening.startswith('\\begin{table') and closing.startswith('\\end{table')):
+        msg = f'not a table float: {opening!r}'
+        raise ValueError(msg)
+    body = [line for line in body if line.strip() != '\\centering']
+    found = next(((index, match) for index, line in enumerate(body) if (match := TABULAR_LINE.match(line))), None)
+    if found is None:
+        msg = f'no tabular in the float {opening!r}'
+        raise ValueError(msg)
+    start, environment = found[0], found[1][1]
+    # a wrap is first set in an \hbox, where the newline after a command such as '\setlength{\tabcolsep}{3pt}' is
+    # a space: 2.7 pt beside the table, and an overfull line at full width
+    text = '\n'.join([*(line + '%' for line in body[:start]), *body[start:]])
+    if kind == WRAP:
+        return f'\\begin{{wraptable}}{{{position}}}{{0pt}}\n{_natural_width(text)}\n\\end{{wraptable}}\n'
+
+    sized = SIZED_SPEC.search(text)
+    if environment == 'tabulary' and sized and not WRAPPING_COLUMN.search(_outside_braces(sized[2])):
+        text, environment = _natural_width(text), 'tabular'
+    if environment == 'tabular':
+        if text.count('\\begin{tabular}{') > 1:
+            msg = 'a tabular nested in the table cannot be told from the table, so it cannot be stretched'
+            raise ValueError(msg)
+        text = text.replace('\\begin{tabular}{', '\\begin{tabular*}{\\textwidth}{@{\\extracolsep{\\fill}}')
+        text = text.replace('\\end{tabular}', '\\end{tabular*}')
+    return f'\\begin{{table}}[{position}]\n{text}\n\\end{{table}}\n'
+
+
+def check_placement(placement: tuple[str, str]) -> tuple[str, str]:
+    """Return a placement after checking that it is a class and one of the class's positions.
+
+    Raises:
+        ValueError: if it is not.
+
+    """
+    try:
+        kind, position = placement
+    except (TypeError, ValueError):
+        kind = position = ''
+    if position not in POSITIONS.get(kind, ()):
+        choices = ', '.join(f'({name!r}, {where!r})' for name, positions in POSITIONS.items() for where in positions)
+        msg = f'unknown placement {placement!r}. A placement is a class and one of its positions: {choices}'
+        raise ValueError(msg)
+    return kind, position
+
+
+def _natural_width(text: str) -> str:
+    """Set a 'tabulary' or 'tabularx' at its natural width, as a 'tabular' whose wrapping columns are plain.
+
+    A 'tabulary' whose columns are all plain does not shrink to its content: it spreads to the width it is given.
+    """
+
+    def plain(match: re.Match[str]) -> str:
+        spec, depth = [], 0
+        for char in match[2]:
+            depth += (char == '{') - (char == '}')
+            spec.append(NATURAL_COLUMN.get(char, char) if depth == 0 else char)
+        return '\\begin{tabular}{' + ''.join(spec) + '}'
+
+    text = SIZED_SPEC.sub(plain, text)
+    return re.sub(r'\\end\{(tabulary|tabularx)\}', r'\\end{tabular}', text)
+
+
+def _outside_braces(spec: str) -> str:
+    """Return a column specification without its brace groups, at any depth: the column types alone."""
+    while (stripped := re.sub(r'\{[^{}]*\}', '', spec)) != spec:
+        spec = stripped
+    return spec
+
+
+def packages(document: str | None = None) -> dict[str, str]:
+    r"""Return the LaTeX packages shipped with research-helpers, for copying beside a manuscript.
+
+    'research-helpers sty' installs those needed by a document and reports a copy that no longer matches.
+
+    Arguments:
+        document: a document whose manuscript selects the packages: those it loads with '\\usepackage' outside a
+            comment, and 'rhtextmath.sty' as well when 'latex.text-math' is set. Every package when None.
 
     Returns:
         Each package's file name, e.g. 'rhtextmath.sty', mapped to its source.
 
+    Raises:
+        KeyError: if no document of that name is configured.
+
     """
     folder = files('research_helpers') / 'tex'
     shipped = sorted((entry for entry in folder.iterdir() if entry.name.endswith('.sty')), key=lambda entry: entry.name)
-    return {entry.name: entry.read_text(encoding='utf-8') for entry in shipped}
+    sources = {entry.name: entry.read_text(encoding='utf-8') for entry in shipped}
+    if document is None:
+        return sources
+    project = current_project()
+    main = project.document(document).main
+    text = COMMENT.sub('', main.read_text(encoding='utf-8')) if main.is_file() else ''
+    wanted = {f'{name.strip()}.sty' for names in PACKAGE_REFERENCE.findall(text) for name in names.split(',')}
+    if project.latex.text_math:
+        wanted.add(TEXT_MATH_PACKAGE)
+    return {name: source for name, source in sources.items() if name in wanted}

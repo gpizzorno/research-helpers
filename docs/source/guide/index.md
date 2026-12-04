@@ -9,6 +9,7 @@ documents
 results
 figures
 tables
+placement
 sweeps
 queues
 cluster

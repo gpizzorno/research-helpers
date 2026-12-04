@@ -7,6 +7,7 @@ import sys
 from typing import TYPE_CHECKING
 
 from research_helpers import arxiv as arxiv_module
+from research_helpers import floats as floats_module
 from research_helpers import latex, textmath
 from research_helpers.project import PAPER_DOCUMENT, Project, ProjectRootNotFoundError, current_project
 
@@ -61,7 +62,7 @@ def arxiv(args: argparse.Namespace) -> int:
 
 
 def sty(args: argparse.Namespace) -> int:
-    """Copy the LaTeX packages generated tables need beside the manuscript, or check the copies there."""
+    """Copy the LaTeX packages needed by the manuscript beside it, or check the copies there."""
     project = current_project()
     try:
         document = project.document(args.document)
@@ -75,8 +76,15 @@ def sty(args: argparse.Namespace) -> int:
         )
         return 1
 
+    needed = latex.packages(args.document)
+    if not needed:
+        print(
+            f'nothing to copy: the {args.document} loads none of the packages shipped with research-helpers, '
+            'and latex.text-math is off',
+        )
+        return 0
     behind = 0
-    for name, source in latex.packages().items():
+    for name, source in needed.items():
         path = document.main.parent / name
         state = 'current' if path.is_file() and path.read_text(encoding='utf-8') == source else None
         if state is None and args.check:
@@ -90,6 +98,20 @@ def sty(args: argparse.Namespace) -> int:
     if behind:
         print(f'\nto fix: research-helpers sty --document {args.document}', file=sys.stderr)
     return 1 if behind else 0
+
+
+def floats(args: argparse.Namespace) -> int:
+    """Build a copy of the manuscript, and report each float's page against the page of its first citation."""
+    try:
+        result = floats_module.audit(args.document, reach=args.reach)
+    except KeyError as error:
+        print(error.args[0], file=sys.stderr)
+        return 1
+    except (ValueError, RuntimeError) as error:
+        print(error, file=sys.stderr)
+        return 1
+    print(result.report(current_project().root), end='')
+    return 1 if result.failures else 0
 
 
 def textmath_command(args: argparse.Namespace) -> int:
@@ -144,6 +166,22 @@ def main(argv: list[str] | None = None) -> int:
     )
     packages.add_argument('--check', action='store_true', help='report copies that are missing or stale, write nothing')
     packages.set_defaults(handler=sty)
+
+    audit = subcommands.add_parser('floats', help=floats.__doc__)
+    audit.add_argument(
+        '--document',
+        default=PAPER_DOCUMENT,
+        metavar='NAME',
+        help=f'the document to build, configured under [tool.research-helpers.documents] (default: {PAPER_DOCUMENT})',
+    )
+    audit.add_argument(
+        '--reach',
+        type=int,
+        default=floats_module.DEFAULT_REACH,
+        metavar='N',
+        help=f'the number of pages that a float may be printed after its first citation (default: {floats_module.DEFAULT_REACH})',
+    )
+    audit.set_defaults(handler=floats)
 
     maths = subcommands.add_parser('textmath', help=textmath_command.__doc__)
     maths.add_argument(

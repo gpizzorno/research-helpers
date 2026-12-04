@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+import functools
 import re
 import shutil
 import sys
@@ -10,6 +11,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, NamedTuple, TypeVar
 
+from research_helpers.latex import check_placement, place
 from research_helpers.project import DOCUMENTS_TABLE, PAPER_DOCUMENT, TOOL_TABLE, current_project
 from research_helpers.prose import COMMENT
 
@@ -17,7 +19,7 @@ from research_helpers.prose import COMMENT
 EmitterT = TypeVar('EmitterT', bound='Callable[[], str | bytes]')
 
 if TYPE_CHECKING:
-    from collections.abc import Callable, Iterator
+    from collections.abc import Callable, Iterator, Mapping
 
     from research_helpers.project import PaperSettings
     from research_helpers.prose import ProseCheck, ProseRegistry
@@ -169,11 +171,34 @@ class Drift(NamedTuple):
 class Registry:
     """The emitters for one kind of artefact and the checks over them."""
 
-    def __init__(self, kind: Kind) -> None:
-        """Create an empty registry for artefacts of 'kind'."""
+    def __init__(self, kind: Kind, placement: Mapping[str, tuple[str, str]] | None = None) -> None:
+        """Create an empty registry for artefacts of 'kind'.
+
+        Arguments:
+            kind: the kind of artefact, e.g. TABLES.
+            placement: for a single-column document, each table's label mapped to its class and position, e.g.
+                {'tab:scores': (FULL, TBP)}, from research_helpers.latex. Each emitted float is re-set by
+                'latex.place', and the emitters themselves are unchanged. Every table registered needs an entry.
+
+        Raises:
+            ValueError: if a placement is given for a kind whose floats are written in the paper, such as figures, or if
+                an entry is not a class and one of its positions.
+
+        """
         self.kind = kind
         self._artefacts: dict[str, Artefact] = {}
         self._hand_made: dict[str, str] = {}
+        self._placement: dict[str, tuple[str, str]] | None = None
+        if placement is not None:
+            if not kind.float_is_generated:
+                msg = f'{kind.name} cannot be placed: their floats are written in the paper, and only the content is generated'
+                raise ValueError(msg)
+            for label, where in placement.items():
+                check_placement(where)
+                if not label.startswith(kind.label_prefix):
+                    msg = f'{label!r} in the placement must start with {kind.label_prefix!r}'
+                    raise ValueError(msg)
+            self._placement = dict(placement)
 
     def register(
         self,
@@ -194,15 +219,32 @@ class Registry:
             The decorator, which returns the emitter unchanged so it stays directly callable.
 
         Raises:
-            ValueError: if the label is already registered or lacks the kind's prefix.
+            ValueError: if the label is already registered or lacks the kind's prefix, or if the registry places
+                its tables and the label has no placement.
 
         """
         self._check_unclaimed(label)
+        if self._placement is not None and label not in self._placement:
+            msg = f'{label!r} has no placement, so add it to the mapping with a class and a position'
+            raise ValueError(msg)
 
         def decorator(emitter: EmitterT) -> EmitterT:
+            stored: Callable[[], str | bytes] = emitter
+            if self._placement is not None:
+                where = self._placement[label]
+
+                @functools.wraps(emitter)
+                def placed() -> str:
+                    content = emitter()
+                    if not isinstance(content, str):
+                        msg = f'the emitter of {label!r} returned {type(content).__name__}, not a LaTeX float'
+                        raise TypeError(msg)
+                    return place(content, where)
+
+                stored = placed
             self._artefacts[label] = Artefact(
                 label=label,
-                emitter=emitter,
+                emitter=stored,
                 description=description or _first_line(emitter.__doc__),
                 metadata=metadata,
             )
@@ -217,7 +259,7 @@ class Registry:
 
         Arguments:
             label: a float written into the paper, by its '\\label', or a file the paper reads,
-                by the label that names the file.
+                by the label that points to the file.
             reason: explanation for the lack of an emitter, e.g. 'drawn by hand', shown by '--list'.
 
         Raises:

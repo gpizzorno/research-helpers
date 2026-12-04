@@ -2,19 +2,29 @@
 
 from __future__ import annotations
 
+import shutil
+import subprocess
 from typing import Any
 
 import pytest
 
 from research_helpers.latex import (
+    BOTTOM,
+    FULL,
+    LEFT,
     MINUS,
+    RIGHT,
+    TBP,
+    WRAP,
     bare,
+    check_placement,
     dash_range,
     grouped_rows,
     half_up,
     header,
     minus,
     packages,
+    place,
     rule,
     spanning,
     table,
@@ -348,3 +358,146 @@ def test_the_project_switches_text_math_on_for_every_table(tmp_path, monkeypatch
 
 def test_the_package_the_converted_maths_needs_is_shipped():
     assert '\\ProvidesPackage{rhtextmath}' in packages()['rhtextmath.sty']
+
+
+# --- placement in a single-column layout -------------------------------------------------------------
+
+
+def test_a_full_table_with_no_wrapping_column_is_stretched_to_the_text_width():
+    assert place(minimal(), (FULL, TBP)) == (
+        '\\begin{table}[tbp]\n'
+        ' \\sffamily\\footnotesize%\n'
+        ' \\begin{tabular*}{\\textwidth}{@{\\extracolsep{\\fill}}lr}\n'
+        '  \\toprule\n'
+        '  Model & F1 \\\\\n'
+        '  \\midrule\n'
+        '  ITTB & .82 \\\\\n'
+        '  \\bottomrule\n'
+        '  \\end{tabular*}\n'
+        '  \\caption{A caption.}\n'
+        '  \\label{tab:example}  % chktex 24\n'
+        '\\end{table}\n'
+    )
+
+
+def test_a_wrapped_table_is_set_at_its_natural_width_beside_the_text():
+    assert place(minimal(spec='Lr'), (WRAP, RIGHT)) == (
+        '\\begin{wraptable}{R}{0pt}\n'
+        ' \\sffamily\\footnotesize%\n'
+        ' \\begin{tabular}{lr}\n'
+        '  \\toprule\n'
+        '  Model & F1 \\\\\n'
+        '  \\midrule\n'
+        '  ITTB & .82 \\\\\n'
+        '  \\bottomrule\n'
+        '  \\end{tabular}\n'
+        '  \\caption{A caption.}\n'
+        '  \\label{tab:example}  % chktex 24\n'
+        '\\end{wraptable}\n'
+    )
+
+
+def test_a_wrap_goes_on_the_side_its_position_names():
+    assert place(minimal(), (WRAP, LEFT)).startswith('\\begin{wraptable}{L}{0pt}\n')
+
+
+@pytest.mark.parametrize(
+    ('overrides', 'environment'),
+    [
+        ({'spec': 'Lr'}, '\\begin{tabulary}{\\textwidth}{Lr}'),
+        ({'spec': 'Xr', 'environment': 'tabularx', 'width': '\\textwidth'}, '\\begin{tabularx}{\\textwidth}{Xr}'),
+        ({'spec': 'lr', 'environment': 'tabular*', 'width': '\\textwidth'}, '\\begin{tabular*}{\\textwidth}{lr}'),
+    ],
+)
+def test_a_full_table_already_set_to_a_width_keeps_it(overrides, environment):
+    placed = place(minimal(**overrides), (FULL, BOTTOM))
+
+    assert placed.startswith('\\begin{table}[b!]\n')
+    assert environment in placed
+
+
+def test_a_plain_tabular_is_stretched_as_a_tabular_star():
+    placed = place(minimal(environment='tabular'), (FULL, TBP))
+
+    assert '\\begin{tabular*}{\\textwidth}{@{\\extracolsep{\\fill}}lr}' in placed
+    assert '\\end{tabular*}' in placed
+
+
+def test_a_float_across_two_columns_is_placed_as_well():
+    assert place(minimal(wide=True), (FULL, TBP)).startswith('\\begin{table}[tbp]\n')
+
+
+def test_setup_lines_end_in_a_comment_so_that_a_wrap_takes_no_stray_space():
+    placed = place(minimal(setup='\\setlength{\\tabcolsep}{3pt}'), (WRAP, RIGHT))
+
+    assert ' \\setlength{\\tabcolsep}{3pt}%\n' in placed
+    assert '\\centering' not in placed
+
+
+def test_a_tabular_nested_in_a_table_with_a_width_is_left_alone():
+    nested = minimal(spec='Lr', body_rows=[['\\begin{tabular}{c}a\\\\b\\end{tabular}', '.82']])
+
+    assert '\\begin{tabular}{c}a' in place(nested, (FULL, TBP))
+
+
+def test_a_tabular_to_be_stretched_that_holds_another_is_refused():
+    nested = minimal(environment='tabular', body_rows=[['\\begin{tabular}{c}a\\end{tabular}', '.82']])
+
+    with pytest.raises(ValueError, match='nested'):
+        place(nested, (FULL, TBP))
+
+
+@pytest.mark.parametrize('placement', [(FULL, RIGHT), (WRAP, TBP), ('side', TBP), (FULL,), 'full'])
+def test_an_unknown_placement_is_refused(placement):
+    with pytest.raises(ValueError, match='unknown placement'):
+        place(minimal(), placement)
+
+
+def test_a_placement_is_returned_once_checked():
+    assert check_placement((WRAP, LEFT)) == ('wrap', 'L')
+
+
+def test_place_refuses_what_is_not_a_table_float():
+    with pytest.raises(ValueError, match='not a table float'):
+        place('\\begin{figure}\n\\end{figure}\n', (FULL, TBP))
+    with pytest.raises(ValueError, match='no tabular'):
+        place('\\begin{table}\n\\caption{x}\n\\end{table}\n', (FULL, TBP))
+
+
+# --- the wrapfig package -------------------------------------------------------------------------------------
+
+WRAPPED = r"""\documentclass{article}
+\usepackage{titlesec}
+\usepackage{wrapfig}
+\usepackage{rhwrapfig}
+\begin{document}
+\section{One}
+\begin{wraptable}{R}{0pt}\begin{tabular}{lr}a & 1\end{tabular}\caption{Pending at the next heading.}\label{tab:a}
+\end{wraptable}
+Text.
+\section{Two}
+Tables~\ref{tab:a}.
+\end{document}
+"""
+
+
+def test_the_wrapfig_package_is_shipped_and_names_itself():
+    assert '\\ProvidesPackage{rhwrapfig}' in packages()['rhwrapfig.sty']
+
+
+@pytest.mark.skipif(not shutil.which('xelatex'), reason='needs xelatex')
+def test_the_wrapfig_package_patches_wrapfig_and_titlesec_and_sets_a_pending_wrap(tmp_path):
+    (tmp_path / 'rhwrapfig.sty').write_text(packages()['rhwrapfig.sty'], encoding='utf-8')
+    (tmp_path / 'test.tex').write_text(WRAPPED, encoding='utf-8')
+
+    result = subprocess.run(
+        ['xelatex', '-interaction=nonstopmode', '-halt-on-error', 'test.tex'],
+        cwd=tmp_path,
+        capture_output=True,
+        check=False,
+    )
+
+    log = (tmp_path / 'test.log').read_text(encoding='utf-8', errors='replace')
+    assert result.returncode == 0, log[-2000:]
+    assert 'could not patch' not in log
+    assert '\\newlabel{tab:a}' in (tmp_path / 'test.aux').read_text(encoding='utf-8')

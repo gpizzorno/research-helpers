@@ -320,7 +320,16 @@ def test_a_failed_check_fails_under_dry_run_too(project, capsys):
 # --- sty and textmath ------------------------------------------------------------------------------
 
 
+def _loading(root, *names):
+    """Make the paper load the named packages."""
+    lines = ''.join(f'\\usepackage{{{name}}}\n' for name in names)
+    paper = root / 'tex' / 'paper.tex'
+    paper.write_text(PAPER.replace('\\begin{document}', lines + '\\begin{document}'), encoding='utf-8')
+
+
 def test_sty_copies_the_packages_beside_the_manuscript(project, capsys):
+    _loading(project, 'rhtextmath')
+
     assert main(['sty']) == 0
 
     installed = project / 'tex' / 'rhtextmath.sty'
@@ -329,6 +338,8 @@ def test_sty_copies_the_packages_beside_the_manuscript(project, capsys):
 
 
 def test_sty_check_reports_a_copy_that_is_missing_or_stale(project, capsys):
+    _loading(project, 'rhtextmath')
+
     assert main(['sty', '--check']) == 1
     assert 'missing  tex/rhtextmath.sty' in capsys.readouterr().out
 
@@ -341,6 +352,43 @@ def test_sty_check_reports_a_copy_that_is_missing_or_stale(project, capsys):
     output = capsys.readouterr()
     assert 'stale    tex/rhtextmath.sty' in output.out
     assert 'research-helpers sty --document paper' in output.err
+
+
+def test_sty_copies_only_the_packages_the_manuscript_loads(project, capsys):
+    _loading(project, 'graphicx, rhwrapfig')
+
+    assert main(['sty']) == 0
+
+    assert capsys.readouterr().out == 'written  tex/rhwrapfig.sty\n'
+    assert not (project / 'tex' / 'rhtextmath.sty').exists()
+
+
+def test_sty_ignores_a_package_loaded_in_a_comment(project, capsys):
+    _loading(project, 'rhtextmath')
+    paper = project / 'tex' / 'paper.tex'
+    paper.write_text(
+        paper.read_text(encoding='utf-8').replace('\\usepackage{rhtextmath}', '% \\usepackage{rhtextmath}'),
+        encoding='utf-8',
+    )
+
+    assert main(['sty']) == 0
+    assert 'nothing to copy' in capsys.readouterr().out
+
+
+def test_sty_copies_rhtextmath_wherever_text_math_is_set(project, capsys):
+    (project / 'pyproject.toml').write_text('[tool.research-helpers.latex]\ntext-math = true\n', encoding='utf-8')
+    _load.cache_clear()
+
+    assert main(['sty']) == 0
+    assert capsys.readouterr().out == 'written  tex/rhtextmath.sty\n'
+
+
+def test_sty_with_nothing_to_copy_says_so_and_writes_nothing(project, capsys):
+    assert main(['sty']) == 0
+    assert main(['sty', '--check']) == 0
+
+    assert capsys.readouterr().out.count('nothing to copy: the paper loads none of the packages') == 2
+    assert not list((project / 'tex').glob('*.sty'))
 
 
 def test_sty_needs_a_manuscript_to_copy_beside(project, capsys):
@@ -388,6 +436,8 @@ def _one_log(*args, cwd=None):
 
 
 def test_sty_check_prints_its_hint_after_the_copies_it_names(project):
+    _loading(project, 'rhtextmath')
+
     log = _one_log('sty', '--check', cwd=project)
 
     assert log.index('missing  tex/rhtextmath.sty') < log.index('to fix:'), log

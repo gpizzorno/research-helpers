@@ -12,6 +12,7 @@ results
 prose
 latex
 textmath
+floats
 display
 figures
 arxiv

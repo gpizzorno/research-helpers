@@ -5,6 +5,7 @@ from __future__ import annotations
 import pytest
 
 from research_helpers.build import FIGURES, TABLES, Document, Drift, Registry
+from research_helpers.latex import FULL, RIGHT, TBP, WRAP, table
 from research_helpers.project import PaperSettings, _load
 from research_helpers.prose import ProseNumber, ProseRegistry
 
@@ -773,3 +774,67 @@ def test_explicit_settings_without_a_manuscript_need_no_wiring(tables, tmp_path)
 
     assert document.install() == [], 'already where the paper reads them'
     assert document.drift() == {'tables': Drift(stale=[], missing=None, ungenerated=[])}
+
+
+# --- placement ---------------------------------------------------------------------------------------
+
+
+def _float(label: str) -> str:
+    """Return a two-column table float, like one written by 'table'."""
+    return table(spec='lr', header_rows=[['A', 'B']], body_rows=[['x', '1']], caption='C.', label=label)
+
+
+def test_a_placed_registry_re_sets_each_float_and_returns_the_emitter_unchanged():
+    tables = Registry(TABLES, placement={'tab:side': (WRAP, RIGHT)})
+
+    @tables.register('tab:side')
+    def side() -> str:
+        return _float('tab:side')
+
+    [artefact] = tables
+    placed = artefact.emitter()
+    assert isinstance(placed, str)
+    assert placed.startswith('\\begin{wraptable}{R}{0pt}\n')
+    assert side().startswith('\\begin{table}[H]\n')
+    assert getattr(artefact.emitter, '__name__', None) == 'side'
+
+
+def test_a_table_without_a_placement_is_refused_when_it_registers():
+    tables = Registry(TABLES, placement={'tab:side': (WRAP, RIGHT)})
+
+    with pytest.raises(ValueError, match='no placement'):
+        tables.register('tab:other')
+
+
+def test_figures_cannot_be_placed():
+    with pytest.raises(ValueError, match='cannot be placed'):
+        Registry(FIGURES, placement={'fig:curve': (FULL, TBP)})
+
+
+@pytest.mark.parametrize(
+    ('placement', 'message'),
+    [({'tab:side': (WRAP, TBP)}, 'unknown placement'), ({'side': (FULL, TBP)}, "must start with 'tab:'")],
+)
+def test_a_bad_placement_is_refused_when_the_registry_is_made(placement, message):
+    with pytest.raises(ValueError, match=message):
+        Registry(TABLES, placement=placement)
+
+
+def test_a_subclass_may_keep_its_own_placement_attribute():
+    """A project's own placing registry, written before 1.6.0, stores its mapping as 'placement'."""
+
+    class Placed(Registry):
+        def __init__(self, kind, placement):
+            super().__init__(kind)
+            self.placement = placement
+
+    assert Placed(TABLES, {'tab:side': (WRAP, RIGHT)}).placement == {'tab:side': (WRAP, RIGHT)}
+
+
+def test_a_placed_emitter_must_return_text():
+    tables = Registry(TABLES, placement={'tab:side': (WRAP, RIGHT)})
+    tables.register('tab:side')(lambda: b'bytes')
+
+    [artefact] = tables
+    with pytest.raises(TypeError, match='not a LaTeX float'):
+        artefact.emitter()

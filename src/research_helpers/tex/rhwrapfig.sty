@@ -1,0 +1,55 @@
+%% rhwrapfig.sty -- wrapped floats beside headings set by titlesec.
+%%
+%% Part of research-helpers <https://github.com/gpizzorno/research-helpers>, MIT licence.
+%% research_helpers.latex.place sets a table as a wraptable in a single-column layout. Copy the package beside a
+%% manuscript with `research-helpers sty`, which also reports a copy that has fallen behind the installed
+%% research-helpers. Load it after titlesec and wrapfig, with whatever options they take.
+%%
+%% Four corrections to wrapfig, for a document whose headings are set by titlesec:
+%%   - a wrap still pending when a heading starts is set as an ordinary float at [tbp]: placed in the heading's
+%%     title, it would be lost
+%%   - a heading among a wrap's narrow lines takes two lines off their count: wrapfig counts the narrow lines as
+%%     lines of text, so a heading with a line of space above it and below it kept the text narrow two lines past
+%%     the float
+%%   - a wrap's top is set level with the first line of its paragraph, rather than \intextsep below it
+%%   - the wrap is then lowered by \wrapdrop
+%%
+%% Tunable after \usepackage{rhwrapfig}, with \setlength:
+%%   \wrapdrop   how far a wrap is lowered from the first line of its paragraph   default 5pt
+\NeedsTeXFormat{LaTeX2e}
+\ProvidesPackage{rhwrapfig}[2026/12/03 research-helpers wrapped floats beside titlesec headings]
+\RequirePackage{etoolbox}
+\RequirePackage{titlesec}
+\RequirePackage{wrapfig}
+
+\newlength{\wrapdrop}
+\setlength{\wrapdrop}{5pt}
+
+\makeatletter
+% a wrap still pending at a heading is set as an ordinary float, like one from \begin{table} or \begin{figure},
+% with the box in a paragraph of its own, centred by \centering
+\newcommand{\WF@pendingtofloat}{%
+  \ifvoid\WF@box\else
+  \def\@tempa{wraptable }%
+  \ifx\WF@wfname\@tempa\def\WF@type{table}\else\def\WF@type{figure}\fi
+  \begingroup\@float{\WF@type}[tbp]\centering\noindent\box\WF@box\par\end@float\endgroup
+  \global\setbox\WF@box\box\voidb@x
+  \global\c@WF@wrappedlines\z@
+\fi}
+\pretocmd{\ttl@straight@i}{\WF@pendingtofloat}{}{\PackageError{rhwrapfig}{could not patch \string\ttl@straight@i}{}}
+% a heading among a wrap's narrow lines takes the two lines of its space above and below off their count
+\newcommand{\WF@headingskips}{%
+  \ifx\parshape\WF@fudgeparshape\ifnum\c@WF@wrappedlines>\@ne
+  \global\advance\c@WF@wrappedlines-\tw@
+\fi\fi}
+\pretocmd{\ttl@straight@i}{\WF@headingskips}{}{\PackageError{rhwrapfig}{could not patch \string\ttl@straight@i}{}}
+% a wrap starts a paragraph: its top is set level with that paragraph's first line
+\patchcmd{\WF@putfigmaybe}{\setbox\WF@box\hbox{\lower\intextsep\box\WF@box}}{\global\advance\WF@size-\intextsep}{}%
+{\PackageError{rhwrapfig}{could not patch \string\WF@putfigmaybe}{}}
+% then lowered by \wrapdrop
+\patchcmd{\WF@putfigmaybe}{\dp\WF@box\z@\box\WF@box}%
+{\setbox\WF@box\hbox{\lower\wrapdrop\box\WF@box}\global\advance\WF@size\wrapdrop\dp\WF@box\z@\box\WF@box}{}%
+{\PackageError{rhwrapfig}{could not patch \string\WF@putfigmaybe}{}}
+\makeatother
+
+\endinput
