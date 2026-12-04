@@ -347,9 +347,9 @@ def test_a_declaration_needs_the_prefix_and_a_label_of_its_own(tables, label):
 def test_a_label_is_declared_once_and_then_cannot_be_registered(tables):
     tables.by_hand('tab:drawn', reason='by hand')
 
-    with pytest.raises(ValueError, match='already declared made by hand'):
+    with pytest.raises(ValueError, match='already declared as made by hand'):
         tables.by_hand('tab:drawn', reason='again')
-    with pytest.raises(ValueError, match='already declared made by hand'):
+    with pytest.raises(ValueError, match='already declared as made by hand'):
         tables.register('tab:drawn')
 
 
