@@ -6,6 +6,7 @@
 generated-table
 prose
 documents
+results
 figures
 tables
 sweeps
