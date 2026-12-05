@@ -24,3 +24,12 @@ See [many sweeps through few arrays](../guide/queues.md).
 .. automodule:: research_helpers.sweep.queue
    :no-members:
 ```
+
+## `research_helpers.sweep.accounting`
+
+See [accounting](../guide/cluster.md#accounting).
+
+```{eval-rst}
+.. automodule:: research_helpers.sweep.accounting
+   :members:
+```

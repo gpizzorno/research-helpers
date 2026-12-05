@@ -68,3 +68,34 @@ sbatch --array=17,42 sweep.sbatch runs/my-sweep
 ```
 
 `status` prints that range already collapsed. See [status](sweeps.md#status).
+
+## Accounting
+
+`research-helpers sacct` reads the scheduler's accounting, for the compute a project has used and the memory its jobs need. On the cluster, `pull` writes the table, running `sacct` once a day, since an accounting database can refuse a wide range of dates. A job running across midnight is kept once, with its last row:
+
+```sh
+research-helpers sacct pull --start 2026-08-01
+```
+
+The table is written to `logs/sacct_usage.tsv`, beside the job logs. Copied back, `report` reads it:
+
+```text
+$ research-helpers sacct report --exclude 'other-.*'
+4 jobs, 14.0 core-hours (OUT_OF_MEMORY 8.7, TIMEOUT 4.0, COMPLETED 1.4)
+  job                8.7
+  sweep              5.4
+left out by name: 1 job, 6.0 core-hours, 1 job name
+
+table ids 61200345-61200402, logs 61200345-61200391, 4 logged jobs, 0 without a row
+
+memory per CPU, by job name (suggested: the worst job's peak times 1.5):
+  job name     jobs  requested      peak  suggested
+  job             1       256M      282M  --mem-per-cpu=500M
+  sweep           3       1.0G      701M  --mem-per-cpu=1100M
+```
+
+Core-hours are the cores times the elapsed time, by job name and by final state. A failed, cancelled, or timed-out job counts, since it held its cores. `--exclude` leaves out the jobs whose whole name matches, such as another project's under the same account, and repeats.
+
+The coverage compares the table with the job logs. It is complete only when the table spans the logs' job ids and every logged job has a row, and until then `report` exits with `1`, since a total from a partial table is not to be quoted. The logs are found by the names written by the templates, `sweep_%A_%a.out`, `queue_%A_%a.out`, and `job_%j.out`, and `--log` gives other names, once each. A task of an array logged by `%j` carries its own job id, where `sacct` writes `<array>_<task>`, so `pull` records that id as well, as `JobIDRaw`, and the task's log matches it.
+
+The memory table sets each job name's largest request beside the peak of its worst job, the largest `MaxRSS` among its steps, both per CPU. The suggested request follows the rule in [Memory](#what-the-templates-handle): the peak times 1.5, rounded up. `--json PATH` also writes the report as JSON, and {py:func}`~research_helpers.sweep.accounting.usage` returns the same result to a script.

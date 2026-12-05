@@ -3,16 +3,20 @@
 from __future__ import annotations
 
 import argparse
+import json
+import re
 import sys
-from typing import TYPE_CHECKING
+from datetime import date
+from pathlib import Path
 
 from research_helpers import arxiv as arxiv_module
 from research_helpers import floats as floats_module
 from research_helpers import latex, textmath
 from research_helpers.project import PAPER_DOCUMENT, UNITS_IN_INCHES, Project, ProjectRootNotFoundError, current_project
+from research_helpers.sweep import accounting
 
-if TYPE_CHECKING:
-    from pathlib import Path
+# location for 'sacct pull' to write the accounting table
+SACCT_TABLE = Path('logs/sacct_usage.tsv')
 
 # 'python -OO' strips docstrings, leaving __doc__ as None
 DESCRIPTION = __doc__.splitlines()[0] if __doc__ else 'Command line entry point.'
@@ -127,6 +131,37 @@ def textmath_command(args: argparse.Namespace) -> int:
     return 0
 
 
+def sacct_pull(args: argparse.Namespace) -> int:
+    """Write the scheduler's accounting table, running sacct once a day over a range of dates, on the cluster."""
+    try:
+        path = accounting.pull(args.start, args.end, out=args.table, user=args.user)
+    except (ValueError, RuntimeError) as error:
+        print(error, file=sys.stderr)
+        return 1
+    print(f'wrote {path}')
+    return 0
+
+
+def sacct_report(args: argparse.Namespace) -> int:
+    """Report the core-hours, the coverage of the job logs, and the memory per job name from an accounting table."""
+    try:
+        result = accounting.usage(
+            args.table,
+            logs_dir=args.logs_dir,
+            logs=tuple(args.log or accounting.DEFAULT_LOGS),
+            exclude=tuple(args.exclude or ()),
+        )
+    except (OSError, ValueError, re.error) as error:
+        print(error, file=sys.stderr)
+        return 1
+    print(result.report(), end='')
+    if args.json is not None:
+        args.json.parent.mkdir(parents=True, exist_ok=True)
+        args.json.write_text(json.dumps(result.as_dict(), indent=1) + '\n', encoding='utf-8')
+        print(f'wrote {args.json}')
+    return 0 if result.coverage_complete else 1
+
+
 def _relative(path: Path, root: Path) -> Path:
     """Return 'path' relative to the project root, if it lies inside it."""
     return path.relative_to(root) if path.is_relative_to(root) else path
@@ -199,8 +234,49 @@ def main(argv: list[str] | None = None) -> int:
     )
     maths.set_defaults(handler=textmath_command)
 
+    _add_sacct(subcommands)
+
     args = parser.parse_args(argv)
     return int(args.handler(args))
+
+
+def _add_sacct(subcommands: argparse._SubParsersAction) -> None:
+    """Register 'sacct pull' and 'sacct report'."""
+    accounts = subcommands.add_parser('sacct', help="the scheduler's accounting: pull it, then report from it")
+    actions = accounts.add_subparsers(dest='action', required=True)
+
+    pull = actions.add_parser('pull', help=sacct_pull.__doc__)
+    pull.add_argument('--start', required=True, type=date.fromisoformat, metavar='YYYY-MM-DD', help='the first day')
+    pull.add_argument(
+        '--end',
+        type=date.fromisoformat,
+        default=None,
+        metavar='YYYY-MM-DD',
+        help='the last day, included (default: today)',
+    )
+    pull.add_argument('--user', default=None, help='whose jobs (default: the current user)')
+    pull.add_argument('--table', type=Path, default=SACCT_TABLE, help=f'the table to write (default: {SACCT_TABLE})')
+    pull.set_defaults(handler=sacct_pull)
+
+    report = actions.add_parser('report', help=sacct_report.__doc__)
+    report.add_argument('--table', type=Path, default=SACCT_TABLE, help=f'the table to read (default: {SACCT_TABLE})')
+    report.add_argument('--logs-dir', type=Path, default=SACCT_TABLE.parent, help='the job logs (default: logs)')
+    report.add_argument(
+        '--log',
+        action='append',
+        default=None,
+        metavar='NAME',
+        help="a log name written like an --output line, with %%A, %%a, and %%j; repeat for several (default: the templates')",
+    )
+    report.add_argument(
+        '--exclude',
+        action='append',
+        default=None,
+        metavar='EXPRESSION',
+        help='leave out the jobs whose whole name matches; repeat for several',
+    )
+    report.add_argument('--json', type=Path, default=None, metavar='PATH', help='also write the report as JSON')
+    report.set_defaults(handler=sacct_report)
 
 
 if __name__ == '__main__':
