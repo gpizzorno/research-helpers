@@ -139,3 +139,41 @@ write_checksums([archive], 'build/SHA256SUMS')
 ```
 
 {py:func}`~research_helpers.archive.digest` always gives the same answer for the same content.
+
+An archive is written beside its target and renamed over it, so a hard link to the old archive, such as one in the upload folder, keeps the old bytes rather than taking half-written ones. `verify=True` reads every member back and compares it with its source before the rename.
+
+### Assembling the Upload
+
+{py:func}`~research_helpers.archive.dist` puts a deposit's files in one folder under their public names, hard-linked or, across file systems, copied, and writes one `SHA256SUMS` over them all. It prints each file's MD5, which Zenodo shows beside each file of a record, and with `verify=True` reads every file back against `SHA256SUMS`:
+
+```python
+from research_helpers.archive import archive_directory, dist
+
+models = archive_directory('build/models-2026-12-05.tar.gz', 'build/models', verify=True)
+suites = archive_directory('build/suites-2026-12-05.tar.gz', 'build/suites', verify=True)
+dist('dist', {'models.tar.gz': models, 'suites.tar.gz': suites, 'README.md': 'README.md'}, verify=True)
+```
+
+```text
+dist: 3 files and SHA256SUMS. MD5, to compare with the record on Zenodo:
+  README.md      b971f9a36990967bdeb3cd509cfd96a6
+  models.tar.gz  320afaedbb8747e9ea76b2452d652791
+  suites.tar.gz  76a3d5971e59b2b6c4f3317d223f81fa
+dist: every file verified against SHA256SUMS
+```
+
+A file rebuilt since the last `dist` is linked again. A file in the folder that is not in the deposit is refused, since it would be uploaded with it, and so is a public name with a folder in it.
+
+### Checking and Unpacking a Deposit
+
+{py:func}`~research_helpers.archive.member_checksums` writes a checksum file of an archive's members, named as inside the archive. Published beside the archive, it lets a reader check the files already present with {py:func}`~research_helpers.archive.verify_checksums`, which reports those missing and those with other bytes, and complete a partial set without downloading the archive again.
+
+{py:func}`~research_helpers.archive.unpack` places an archive's files. Every member must lie inside the destination, and inside `root` if one is given, and be a regular file or a directory. With `checksums`, every file must be listed and match its digest. The files are written to a staging folder and moved into place only once the whole archive has been read, so a refused archive leaves the destination as it was:
+
+```python
+from research_helpers.archive import read_checksums, unpack, verify_checksums
+
+checksums = read_checksums('suites.sha256')
+found = verify_checksums(checksums, 'data')
+unpack('suites.tar.gz', 'data', checksums=checksums, wanted=found.missing + found.differing)
+```
