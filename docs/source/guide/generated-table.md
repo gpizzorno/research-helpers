@@ -43,7 +43,7 @@ DATA = Path(__file__).resolve().parents[2] / 'data' / 'scores.json'
 
 @tables.register('tab:scores')
 def scores() -> str:
-    """Accuracy and F1 for the baseline and our system."""
+    """Accuracy and F1 for each system in the data."""
     data = json.loads(DATA.read_text())
     rows = [
         [name.title(), half_up(values['accuracy'] * 100), half_up(values['f1'] * 100)]
@@ -88,7 +88,7 @@ Our system improves over the baseline (Table~\ref{tab:scores}).
 
 ```bash
 $ python -m paperdemo.tables --list
-  tab:scores  Accuracy and F1 for the baseline and our system.
+  tab:scores  Accuracy and F1 for each system in the data.
 
 $ python -m paperdemo.tables
 wrote build/tables/scores.tex
@@ -178,7 +178,7 @@ tables.by_hand('tab:corpus', reason='a description of the corpus, typed in the p
 
 ```bash
 $ python -m paperdemo.tables --list
-  tab:scores  Accuracy and F1 for the baseline and our system.
+  tab:scores  Accuracy and F1 for each system in the data.
   tab:corpus  made by hand: a description of the corpus, typed in the paper
 $ python -m paperdemo.tables --check
 OK: the one table in the paper is current
