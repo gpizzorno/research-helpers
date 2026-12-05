@@ -190,9 +190,9 @@ def _refused_by_parquet(values: list[Any]) -> bool:
 def missing_task_indices(run_dir: Path | str, *, manifest_class: type[SweepManifest] = Manifest) -> list[int]:
     """Return the one-based array indices of the slices still holding unfinished combinations.
 
-    Slices come from the manifest, not from the width of the array that was submitted, so an
-    array narrower than the manifest plans leaves the tail simply unrun—nothing fails anywhere,
-    the sweep stops short.
+    Slices come from the manifest, not from the width of the array submitted, so an array
+    narrower than the manifest's width leaves the tail unrun: nothing fails anywhere, and the
+    sweep stops short.
 
     Arguments:
         run_dir: the run directory.
