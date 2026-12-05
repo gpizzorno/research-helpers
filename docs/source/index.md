@@ -4,7 +4,7 @@
 [![Python](https://img.shields.io/badge/Language-Python-blue.svg)](https://www.python.org)
 [![Tests](https://github.com/gpizzorno/research-helpers/actions/workflows/tests.yml/badge.svg)](https://github.com/gpizzorno/research-helpers/actions/workflows/tests.yml)
 
-Research Helpers is a set of utilities for managing code-intensive research projects and their accompanying papers. The package includes shared figure styling, LaTeX table generation and rendering, a build pipeline that keeps a paper's generated tables and figures from drifting out of date, submission packaging for [arXiv](https://arxiv.org) and [Zenodo](https://zenodo.org), structured logging, and a parameter-sweep engine for [scheduler](https://slurm.schedmd.com/overview.html) job arrays.
+Research Helpers is a set of utilities for managing code-intensive research projects and their accompanying papers. The package includes shared figure styling, LaTeX table generation and rendering, a build pipeline that keeps a paper's generated tables, figures, and stated numbers from drifting out of date, the placement of floats in a single-column layout, submission packaging for [arXiv](https://arxiv.org) and [Zenodo](https://zenodo.org), structured logging, a parameter-sweep engine for [scheduler](https://slurm.schedmd.com/overview.html) job arrays, and the accounting of their core-hours and memory.
 
 ## Installation
 
@@ -17,7 +17,7 @@ pip install research-helpers[log]       # structlog, colorama, tqdm
 pip install research-helpers[sweep]     # pandas, pyarrow (planning, running, and intervals need neither)
 ```
 
-Requires Python 3.11 or newer ({py:mod}`tomllib` is needed to read the project's wiring).
+Research Helpers requires Python 3.11 or newer ({py:mod}`tomllib` is needed to read the project's wiring).
 
 ## Starting Points
 
