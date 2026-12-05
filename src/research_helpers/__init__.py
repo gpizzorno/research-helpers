@@ -1,8 +1,9 @@
 """Helpers for managing a code-intensive research project and its accompanying paper.
 
-Submodules are deliberately not imported here. Most of them carry optional dependencies
-(matplotlib and seaborn for figures, structlog for logging), so importing this package must
-stay free of them.
+This '__init__' deliberately imports no submodule. Three of the 15 use optional dependencies: 'figures'
+imports matplotlib and seaborn when loaded; 'log' imports structlog, colorama, and tqdm when loaded;
+and 'sweep' imports pandas only in the functions needing it. Importing this package must stay free
+of those dependencies.
 """
 
 from __future__ import annotations

@@ -8,15 +8,15 @@
 #SBATCH --error=logs/diagnose_%j.out
 
 # ---------------------------------------------------------------------------
-# Throwaway diagnostic for the most commonest way jobs fail: 'python' resolves to
+# A throwaway diagnostic for one failure of a batch job: 'python' resolves to
 # the base install inside a batch job but not interactively, so the job fails
 # at its first third-party import while the same commands work by hand on a
 # login node.
 #
-# The cause is usually inheritance rather than a broken environment. 'sbatch'
+# The cause can be inheritance rather than a broken environment. 'sbatch'
 # defaults to --export=ALL, which copies the submitting shell's CONDA_* into
-# the job, so CONDA_PREFIX can already name an environment this node never
-# activated, and 'conda activate' does nothing. This captures the
+# the job, so CONDA_PREFIX can already point to an environment never activated
+# on this node, and 'conda activate' does nothing. This captures the
 # environment before and after activation.
 #
 #   mkdir -p logs
@@ -36,7 +36,7 @@ echo "PATH[1:3]         = $(echo "$PATH" | tr ':' '\n' | head -3 | tr '\n' ' ')"
 
 echo
 echo "=== after module load ==="
-# EDIT: the module your cluster provides. The suffix changes between installs,
+# EDIT: the module provided by your cluster. The suffix changes between installs,
 # so check it with 'module avail python' rather than assuming this one.
 # module load python/3.12.5-fasrc01
 echo "which python      = $(command -v python || echo none)"
@@ -74,5 +74,5 @@ echo "=== reading the result ==="
 echo "  Absolute path works, 'which python' wrong  -> inheritance. Keep calling the"
 echo "    interpreter by absolute path, or resubmit with --export=NONE."
 echo "  Absolute path ALSO fails                   -> the environment is genuinely"
-echo "    incomplete. Reproduce it interactively before rebuilding:"
+echo "    incomplete. Reproduce the failure interactively before rebuilding:"
 echo "      salloc -p test -t 0-00:10 -c 1 --mem 4G"

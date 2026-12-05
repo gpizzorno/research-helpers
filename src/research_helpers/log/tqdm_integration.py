@@ -19,7 +19,7 @@ class LoggingTqdm(tqdm_auto):  # ty: ignore[unsupported-base]
     """A tqdm writing to stdout and sizing itself to the terminal."""
 
     def __init__(self, *args: Any, **kwargs: Any) -> None:
-        """Create a progress bar, defaulting to stdout so it shares a stream with log output."""
+        """Create a progress bar writing to stdout by default, so that the bar shares a stream with log output."""
         kwargs.setdefault('file', sys.stdout)
         kwargs.setdefault('dynamic_ncols', True)
         super().__init__(*args, **kwargs)

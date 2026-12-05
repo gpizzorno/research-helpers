@@ -11,12 +11,13 @@
 # --no-requeue: when a node stops answering, a re-queue can start a second copy
 # of an element while the first is still running. Both then append to the same
 # part files from two nodes, which on network storage leaves NUL bytes and
-# spliced lines that no resume repairs. A failed element is re-queued again with
-# 'queue --pending' instead; 'quarantine' sets aside what a duplicate damaged.
+# spliced lines that no resume repairs. A failed element is queued again with
+# 'queue --pending' instead, and 'quarantine' sets aside the results damaged by
+# a duplicate.
 # --mem-per-cpu=1G is a low default, not a sizing. An element that needs more
-# fails with OUT_OF_MEMORY, where a high default would hold memory left unused. 
-# Size each submission from the MaxRSS of a worst-case element, times about
-# 1.5, and pass it on the sbatch line. sacct reports the MaxRSS:
+# fails with OUT_OF_MEMORY, where a high default would hold memory left unused.
+# Size each submission from the MaxRSS of a worst-case element divided by its
+# CPUs, times 1.5, and pass the result as --mem-per-cpu. sacct reports the MaxRSS:
 #   sacct -j <jobid> --format=JobID,State,Elapsed,MaxRSS
 
 # ---------------------------------------------------------------------------
@@ -24,23 +25,23 @@
 # of one sweep per line of a queue file, one after another.
 #
 # All #SBATCH lines must stay together at the top, before any other command:
-# SLURM stops parsing them at the first non-comment line.
+# Slurm stops parsing them at the first non-comment line.
 #
 # Write the queue files with 'queue', which prints the exact lines to submit:
 #   python -m my_project.sweep queue --run-dir 'runs/campaign/*' \
 #       --out queues/campaign --per-task 20
 #   sbatch --array=1-37 queue.sbatch queues/campaign.01.units 20
 #
-# The per-task number is part of the queue: element i runs lines
+# The per-task number, K, is part of the queue: element i runs lines
 # (i-1)*K+1 .. i*K, so submitting with a different K than the queue was
-# written for runs the wrong blocks. Pass the number 'queue' printed.
+# written for runs the wrong blocks. Pass the number printed by 'queue'.
 #
 # Throttle a large array so it does not take a whole partition:
 #   sbatch --array=1-1000%200 queue.sbatch queues/campaign.01.units 20
 #
 # After a partial run, write the unfinished slices to a NEW stem, and only
 # once the old array has finished: an element reads its block when it starts,
-# so rewriting a file that pending elements will read hands them wrong blocks.
+# so rewriting a file still to be read by pending elements hands them wrong blocks.
 #   python -m my_project.sweep queue --run-dir 'runs/campaign/*' \
 #       --out queues/campaign_r1 --per-task 20 --pending
 #
@@ -65,9 +66,11 @@ SWEEP_MODULE="my_project.sweep"     # the module holding your Sweep object
 # ===========================================================================
 
 # Call the interpreter by absolute path rather than trusting PATH. Activation
-# can "succeed" while leaving PATH wrong: if $CONDA_PREFIX/bin holds no python
-# (an interrupted env creation leaves exactly that), 'python' falls through to
-# the base install and the job dies later at the first third-party import.
+# can "succeed" while leaving PATH wrong, and 'python' then falls through to the
+# base install, so the job dies later at the first third-party import. If
+# $CONDA_PREFIX/bin holds no python (an interrupted creation of the environment
+# leaves exactly that), the fallback below takes 'python' from PATH, which can still be the
+# base install.
 PYTHON="${CONDA_PREFIX:-}/bin/python"
 [[ -x "$PYTHON" ]] || PYTHON="$(command -v python)"
 
@@ -75,23 +78,24 @@ if [[ ! -x "$PYTHON" ]]; then
   echo "FATAL: no interpreter found (on $(hostname))." >&2
   echo "  Two potential causes, check them in this order:" >&2
   echo "  1. INHERITED ENVIRONMENT. sbatch --export=ALL copies the submitting" >&2
-  echo "     shell's CONDA_* vars into the job, so CONDA_PREFIX can name an" >&2
-  echo "     environment this node never activated, and activation then no-ops." >&2
+  echo "     shell's CONDA_* variables into the job, so CONDA_PREFIX can point to an" >&2
+  echo "     environment never activated on this node, and activation then no-ops." >&2
   echo "     Verify by running the same commands interactively:" >&2
   echo "       salloc -p test -t 0-00:10 -c 1 --mem 4G" >&2
   echo "       source \"\$(conda info --base)/etc/profile.d/conda.sh\"" >&2
   echo "       conda activate <env> && ls \"\$CONDA_PREFIX/bin/python\"" >&2
   echo "     If that works the environment is FINE and this is inheritance:" >&2
-  echo "     resubmit with --export=NONE, or keep the absolute path above." >&2
+  echo "     resubmit with --export=NONE." >&2
   echo "  2. Only if the interactive check ALSO fails is the environment itself" >&2
   echo "     incomplete, and worth rebuilding." >&2
   echo "  diagnose-env.sbatch captures both states and tells them apart." >&2
   exit 1
 fi
 
-# Each task owns ONE core, but BLAS defaults to one thread per core on the whole
-# node. Without this, dozens of single-core tasks each spawn dozens of threads,
-# oversubscribe the node, and the array runs slower than working serially.
+# Each task owns its --cpus-per-task cores, but BLAS defaults to one thread per
+# core of the whole node. Without these exports, the tasks sharing a node each
+# spawn a thread per core and oversubscribe the node, and the array runs slower
+# than the same tasks run one after another.
 export OMP_NUM_THREADS="${SLURM_CPUS_PER_TASK:-1}"
 export OPENBLAS_NUM_THREADS="${SLURM_CPUS_PER_TASK:-1}"
 export MKL_NUM_THREADS="${SLURM_CPUS_PER_TASK:-1}"
@@ -100,9 +104,9 @@ export NUMEXPR_NUM_THREADS="${SLURM_CPUS_PER_TASK:-1}"
 echo "python=$PYTHON"
 echo "host=$(hostname) queue=$UNITS element=${SLURM_ARRAY_TASK_ID:-1} per_task=$PER_TASK started=$(date -Is)"
 
-# The element comes from SLURM_ARRAY_TASK_ID. A unit that fails is reported and
-# the rest of the block still runs; the element then exits non-zero, which
-# sacct shows as FAILED, and 'queue --pending' finds the slice again.
+# The element's index comes from SLURM_ARRAY_TASK_ID. A unit that fails is
+# reported, and the rest of the block still runs. The element then exits
+# non-zero, shown by sacct as FAILED, and 'queue --pending' finds the slice again.
 "$PYTHON" -u -m "$SWEEP_MODULE" run-units \
   --units "$UNITS" \
   --per-task "$PER_TASK" \

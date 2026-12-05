@@ -117,9 +117,9 @@ def test_the_report_marks_each_failing_float_and_lists_the_failures(tmp_path):
     )
 
     assert result.report(tmp_path).splitlines() == [
-        'float       environment   no.  cited  printed  pages',
-        'tab:scores  table           1      1        1     +0',
-        'fig:far     figure          1      2        9     +7  <--',
+        'float       environment   no.  cited  printed  distance',
+        'tab:scores  table           1      1        1        +0',
+        'fig:far     figure          1      2        9        +7  <--',
         '',
         '9 pages, built in build/floats',
         'FAIL fig:far: cited on p. 2, printed on p. 9',

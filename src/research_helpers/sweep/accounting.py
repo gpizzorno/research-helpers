@@ -1,7 +1,7 @@
 """Read the scheduler's accounting: core-hours by job name and state, coverage, and memory against the request.
 
 'pull' runs 'sacct' on the cluster a day at a time and writes one table, since an accounting database can refuse a
-wide date range. A job running across midnight appears in two days' output, and the table keeps its last row.
+wide date range. A job running across midnight appears in two days' output, and the table keeps the job's last row.
 
 'usage' reads that table. It keeps the allocation rows, since a step such as '.batch' repeats its job's elapsed
 time, and totals the cores times the elapsed time as core-hours. Failed, cancelled, and timed-out jobs count, since
@@ -43,7 +43,7 @@ COLUMNS = ('JobID', 'JobIDRaw', 'JobName', 'ReqMem', 'MaxRSS', 'NCPUS', 'Elapsed
 # the columns of a table pulled without the raw ids, also read
 WITHOUT_RAW_IDS = tuple(column for column in COLUMNS if column != 'JobIDRaw')
 
-# the log names set by the '--output' lines of the package's templates
+# the log names set by the '--output' lines of the job, sweep, and queue templates
 DEFAULT_LOGS = ('sweep_%A_%a.out', 'queue_%A_%a.out', 'job_%j.out')
 
 # the request suggested for a job name is its worst job's peak times this
@@ -104,8 +104,8 @@ class Job:
     cpus: int
     hours: float  # elapsed
     state: str  # the first word, so that 'CANCELLED by 1234' is 'CANCELLED'
-    requested: int | None  # bytes, for the whole job
-    peak: int | None  # bytes, the largest 'MaxRSS' among its steps, None if no step recorded one
+    requested: int | None  # bytes, for the whole job, as is an older Slurm's per-CPU 'ReqMem' ('4000Mc')
+    peak: int | None  # bytes, the largest 'MaxRSS' amongst its steps, None if no step recorded one
     raw_id: str | None = None  # 'JobIDRaw': a task's own id, the job's for any other, None if the table has none
 
     @property
@@ -123,7 +123,7 @@ class Job:
         """
         match = re.match(r'\d+', self.job_id)
         if match is None:
-            msg = f'a job id that does not start with a number: {self.job_id!r}'
+            msg = f"a job id that does not start with a number: {self.job_id!r}. Pull the table again with 'sacct pull'"
             raise ValueError(msg)
         return int(match[0])
 
@@ -143,7 +143,7 @@ def read_table(path: Path | str) -> list[Job]:
         FileNotFoundError: if there is no table.
         ValueError: if the header is neither 'COLUMNS' nor those without 'JobIDRaw', if a row has another number of
             fields, or if two allocation rows share an id, as in a concatenation of daily pulls without its
-            deduplication.
+            deduplication, or if a value cannot be read.
 
     """
     source = Path(path)
@@ -161,7 +161,7 @@ def read_table(path: Path | str) -> list[Job]:
     for number, line in enumerate(lines[1:], start=2):
         fields = line.split('|')
         if len(fields) != len(header):
-            msg = f'{source}:{number}: {len(fields)} fields, not {len(header)}'
+            msg = f"{source}:{number}: {len(fields)} fields, not {len(header)}. Pull the table again with 'sacct pull'"
             raise ValueError(msg)
         row = dict(zip(header, fields, strict=True))
         job_id = row['JobID']
@@ -191,7 +191,7 @@ def read_table(path: Path | str) -> list[Job]:
 
 
 def _log_pattern(pattern: str) -> re.Pattern[str]:
-    """Return the expression matching the log names written by an 'sbatch --output' name.
+    """Return the expression matching the log names produced from an 'sbatch --output' name.
 
     Raises:
         ValueError: if the name has a placeholder other than '%A', '%a', and '%j', or neither '%j' nor '%A'.
@@ -203,7 +203,7 @@ def _log_pattern(pattern: str) -> re.Pattern[str]:
         msg = f'{pattern!r}: only %A, %a, and %j are read, not {", ".join(unknown)}'
         raise ValueError(msg)
     if '%j' not in parts and '%A' not in parts:
-        msg = f'{pattern!r} has neither %j nor %A, so no job id can be read from it'
+        msg = f'{pattern!r} has neither %j nor %A, so no job id can be read from it. Give a log name with %j, or with %A and %a'
         raise ValueError(msg)
     return re.compile(''.join(PLACEHOLDERS.get(part, re.escape(part)) for part in parts))
 
@@ -228,13 +228,13 @@ def _logged(logs_dir: Path, patterns: tuple[str, ...]) -> dict[str, int]:
 
 @dataclass
 class Usage:
-    """The jobs of an accounting table, what was left out, and the coverage of the logs."""
+    """The jobs of an accounting table, the jobs left out, and the coverage of the logs."""
 
     jobs: list[Job]  # counted
     excluded: list[Job] = field(default_factory=list)  # left out by name
     table_range: tuple[int, int] | None = None  # every allocation row's leading id and raw id, excluded rows included
     logs_range: tuple[int, int] | None = None
-    logged: int = 0  # the logged jobs
+    logged: int = 0  # the number of logged jobs
     missing: list[str] = field(default_factory=list)  # logged jobs without a row
 
     @property
@@ -261,11 +261,11 @@ class Usage:
         return spans and not self.missing
 
     def memory(self) -> list[dict[str, Any]]:
-        """Return, for each job name with a recorded peak, the request and peak per CPU of its worst job.
+        """Return, for each job name with a recorded peak, its largest request per CPU and the peak per CPU of its worst job.
 
         Returns:
             One entry per job name, by name: the number of jobs with a peak, the largest request per CPU, the
-            largest peak per CPU and its job, and the suggested '--mem-per-cpu', all in bytes but the last.
+            largest peak per CPU and its job, and the suggested '--mem-per-cpu', the request and the peak in bytes.
 
         """
         worst: dict[str, tuple[int, Job]] = {}
@@ -297,7 +297,7 @@ class Usage:
         return rows
 
     def as_dict(self) -> dict[str, Any]:
-        """Return the totals, the coverage, the memory, and what was left out, for writing as JSON."""
+        """Return the totals, the coverage, the memory, and the jobs left out, for writing as JSON."""
         return {
             'jobs': len(self.jobs),
             'core_hours_total': self.core_hours,
@@ -317,7 +317,7 @@ class Usage:
         }
 
     def report(self) -> str:
-        """Return the command's output: the totals, the coverage, what was left out, and the memory."""
+        """Return the command's output: the totals, the coverage, the jobs left out, and the memory."""
         states = ', '.join(f'{state} {hours:,.1f}' for state, hours in self.by_state.items())
         lines = [f'{_count(len(self.jobs), "job")}, {self.core_hours:,.1f} core-hours ({states})']
         width = max([len(name) for name in self.by_name] + [len('job name')])
@@ -331,16 +331,19 @@ class Usage:
             )
 
         table = f'{self.table_range[0]}-{self.table_range[1]}' if self.table_range else 'none'
-        logs = f'{self.logs_range[0]}-{self.logs_range[1]}' if self.logs_range else 'no logs found'
+        logs = f'{self.logs_range[0]}-{self.logs_range[1]}' if self.logs_range else 'none'
         lines.append(
             f'\ntable ids {table}, logs {logs}, {_count(self.logged, "logged job")}, {len(self.missing):,} without a row',
         )
         if self.missing:
             lines.append(f'  first without a row: {", ".join(self.missing[:5])}')
         if not self.coverage_complete:
-            lines.append(
-                'coverage incomplete: pull the table again over the dates of the logs before quoting the total',
+            fix = (
+                'pull the table again over the dates of the logs before quoting the total'
+                if self.logs_range
+                else 'no job logs read. Pass the directory of the job logs with --logs-dir'
             )
+            lines.append(f'coverage incomplete: {fix}')
 
         memory = self.memory()
         if memory:
@@ -409,7 +412,9 @@ def usage(
         The jobs counted, those left out, and the coverage.
 
     Raises:
-        ValueError: if the table cannot be read (see 'read_table'), or a log name has another placeholder.
+        FileNotFoundError: if there is no table.
+        ValueError: if the table cannot be read (see 'read_table'), or a log name has a placeholder other than
+            '%A', '%a', and '%j', or neither '%j' nor '%A'.
 
     """
     jobs = read_table(table)
@@ -439,7 +444,7 @@ def pull(
     out: Path | str,
     user: str | None = None,
 ) -> Path:
-    """Write an accounting table, running 'sacct' once a day from 'start' to 'end'.
+    """Write an accounting table, running 'sacct' once for each day from 'start' to 'end'.
 
     Run on the cluster. The rows of every day are joined, and a job appearing on several days keeps its last row.
 
@@ -447,7 +452,7 @@ def pull(
         start: the first day.
         end: the last day, included. Defaults to today.
         out: the table to write.
-        user: whose jobs. Defaults to the current user.
+        user: the owner of the jobs pulled. Defaults to the current user.
 
     Returns:
         The table written.
@@ -459,7 +464,7 @@ def pull(
     """
     last = end or date.today()  # noqa: DTZ011 -- the scheduler's dates are local
     if last < start:
-        msg = f'the end, {last}, is before the start, {start}'
+        msg = f'the end, {last}, is before the start, {start}. Give an end on or after the start'
         raise ValueError(msg)
     who = user or os.environ.get('USER') or getpass.getuser()
 
@@ -483,7 +488,7 @@ def pull(
         try:
             result = subprocess.run(command, capture_output=True, text=True, check=False)
         except FileNotFoundError as error:
-            msg = 'sacct cannot be run here. Pull the table on the cluster, and copy it back'
+            msg = 'sacct cannot be run on this machine. Pull the table on the cluster, and copy it back'
             raise RuntimeError(msg) from error
         if result.returncode != 0:
             msg = f'sacct failed for {day}: {result.stderr.strip()}'

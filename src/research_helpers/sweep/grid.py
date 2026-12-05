@@ -1,4 +1,4 @@
-"""Expand a parameter grid and the manifest that records a planned sweep."""
+"""Expand a parameter grid, and define the manifest recording a planned sweep."""
 
 from __future__ import annotations
 
@@ -37,7 +37,7 @@ def _canonical(params: dict[str, Any]) -> str:
 def combination_id(params: dict[str, Any]) -> str:
     """Return a short, stable id for a parameter combination.
 
-    Derived from the values alone, so the same combination keeps the same id however the grid was
+    Derived from the names and values alone, so the same combination keeps the same id however the grid was
     expanded and on whichever machine.
 
     Arguments:
@@ -51,16 +51,16 @@ def combination_id(params: dict[str, Any]) -> str:
 
 
 def restore_tuples(params: dict[str, Any], tuple_params: Iterable[str]) -> dict[str, Any]:
-    """Convert the named list-valued parameters back into tuples, in place.
+    """Convert the list-valued parameters listed in 'tuple_params' back into tuples, in place.
 
-    JSON has no tuple, so a parameter whose value must be a tuple arrives back from the
+    JSON has no tuple, so a parameter requiring a tuple as its value arrives back from the
     manifest as a list. Identity is unaffected, so this is safe to apply at any point:
     'json.dumps' renders a tuple and a list to the same array, so a combination hashes
     the same either way.
 
     Arguments:
         params: one combination, modified in place.
-        tuple_params: the parameter names whose values are tuples.
+        tuple_params: the names of the parameters taking tuples as values.
 
     Returns:
         The same dict, for chaining.
@@ -84,7 +84,7 @@ def expand_grid(
         grid: parameter name to the list of values to sweep.
         constants: fixed values added to every combination before it is hashed, e.g. the label of
             the dataset being swept. Part of the identity, so two datasets do not collide.
-        tuple_params: parameter names whose values are tuples rather than lists.
+        tuple_params: the names of the parameters taking tuples as values, rather than lists.
 
     Returns:
         One dict per combination, each carrying the constants and a 'combination_id'. Ordering is
@@ -95,7 +95,7 @@ def expand_grid(
 
     """
     if not grid:
-        msg = 'the parameter grid is empty'
+        msg = "the parameter grid is empty. Give at least one parameter under 'grid'"
         raise ValueError(msg)
 
     names = sorted(grid)
@@ -110,12 +110,12 @@ def expand_grid(
 
 
 def slice_bounds(n_items: int, n_tasks: int, task_index: int) -> tuple[int, int]:
-    """Return the [start, end) slice of items belonging to a 1-based array task.
+    """Return the [start, end) slice of items belonging to a one-based array task.
 
     Arguments:
         n_items: total number of combinations.
         n_tasks: number of array tasks the sweep was planned for.
-        task_index: 1-based task index.
+        task_index: one-based task index.
 
     Returns:
         Start and end indices into the combination list.
@@ -125,7 +125,7 @@ def slice_bounds(n_items: int, n_tasks: int, task_index: int) -> tuple[int, int]
 
     """
     if not 1 <= task_index <= n_tasks:
-        msg = f'task index {task_index} is outside 1..{n_tasks}'
+        msg = f'task index {task_index} is outside 1..{n_tasks}. Submit the array with --array=1-{n_tasks}'
         raise ValueError(msg)
 
     base, remainder = divmod(n_items, n_tasks)
@@ -138,8 +138,8 @@ def slice_bounds(n_items: int, n_tasks: int, task_index: int) -> tuple[int, int]
 class SweepManifest(Protocol):
     """The part of a manifest read by the orchestration: the combinations and their slicing.
 
-    'Manifest' is one. A project whose manifests record other fields, or record them under other
-    names, passes its own class wherever a function takes 'manifest_class', and 'Sweep' takes it
+    'Manifest' is one. A project with manifests holding fields absent from 'Manifest', or holding its
+    fields under names of their own, passes its own class wherever a function takes 'manifest_class', and 'Sweep' takes it
     too. Such a class may also carry 'grid', 'constants', 'metadata', and 'artefact_key', which are
     read where present.
     """
@@ -168,12 +168,12 @@ class Manifest:
     metadata: dict[str, Any] = field(default_factory=dict)  # e.g. a dataset name, a seed count, options
     notes: str = ''
     constants: dict[str, Any] = field(default_factory=dict)  # the fixed values folded into every combination
-    tuple_params: list[str] = field(default_factory=list)  # parameters whose values are tuples, not lists
+    tuple_params: list[str] = field(default_factory=list)  # parameters taking tuples as values, not lists
     artefact_key: str | None = None
 
     @property
     def n_combinations(self) -> int:
-        """Return how many parameter combinations the sweep covers."""
+        """Return the number of parameter combinations covered by the sweep."""
         return len(self.combinations)
 
     def save(self, run_dir: Path | str) -> Path:

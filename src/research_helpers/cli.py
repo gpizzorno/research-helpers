@@ -23,7 +23,7 @@ DESCRIPTION = __doc__.splitlines()[0] if __doc__ else 'Command line entry point.
 
 
 def doctor(args: argparse.Namespace) -> int:
-    """Print every resolved setting, where it came from, and any path that is missing."""
+    """Print every resolved setting with its source, and any missing path."""
     try:
         project = Project.from_pyproject(args.directory)
     except ProjectRootNotFoundError as error:
@@ -34,7 +34,7 @@ def doctor(args: argparse.Namespace) -> int:
 
 
 def arxiv(args: argparse.Namespace) -> int:
-    """Assemble the arXiv submission or report what would go into it."""
+    """Assemble the arXiv submission, or report its contents."""
     try:
         document = current_project().document(args.document)
     except KeyError as error:
@@ -80,7 +80,7 @@ def _arxiv_form(args: argparse.Namespace) -> int:
 
 
 def sty(args: argparse.Namespace) -> int:
-    """Copy the LaTeX packages needed by the manuscript beside it, or check the copies there."""
+    """Copy beside the manuscript the LaTeX packages it needs, or check the copies there."""
     project = current_project()
     try:
         document = project.document(args.document)
@@ -89,7 +89,8 @@ def sty(args: argparse.Namespace) -> int:
         return 1
     if not document.manuscript:
         print(
-            f'the {args.document} is configured without a manuscript, so there is nowhere to copy to',
+            f'the {args.document} is configured without a manuscript, so there is nowhere to copy to. '
+            f"Run this command in the repository holding the {args.document}'s source",
             file=sys.stderr,
         )
         return 1
@@ -146,7 +147,7 @@ def textmath_command(args: argparse.Namespace) -> int:
 
 
 def sacct_pull(args: argparse.Namespace) -> int:
-    """Write the scheduler's accounting table, running sacct once a day over a range of dates, on the cluster."""
+    """Write the scheduler's accounting table on the cluster, running sacct once for each day in a range of dates."""
     try:
         path = accounting.pull(args.start, args.end, out=args.table, user=args.user)
     except (ValueError, RuntimeError) as error:
@@ -206,7 +207,7 @@ def zenodo_list(args: argparse.Namespace) -> int:
 
 
 def _relative(path: Path, root: Path) -> Path:
-    """Return 'path' relative to the project root, if it lies inside it."""
+    """Return 'path' relative to 'root', or 'path' unchanged when outside 'root'."""
     return path.relative_to(root) if path.is_relative_to(root) else path
 
 
@@ -229,11 +230,11 @@ def main(argv: list[str] | None = None) -> int:
         '--document',
         default=PAPER_DOCUMENT,
         metavar='NAME',
-        help=f'the document to submit, configured under [tool.research-helpers.documents] (default: {PAPER_DOCUMENT})',
+        help=f"the document to submit, either 'paper' or one under [tool.research-helpers.documents] (default: {PAPER_DOCUMENT})",
     )
     submission.add_argument('--dry-run', action='store_true', help='inventory and check without writing')
     submission.add_argument('--tar', action='store_true', help='also pack the submission as a tarball')
-    submission.add_argument('--preview', action='store_true', help='also compile it with the engine arXiv will use')
+    submission.add_argument('--preview', action='store_true', help='also compile it with the engine used by arXiv')
     submission.add_argument(
         '--form',
         action='store_true',
@@ -253,7 +254,7 @@ def main(argv: list[str] | None = None) -> int:
         '--document',
         default=PAPER_DOCUMENT,
         metavar='NAME',
-        help=f'the document whose manuscript directory receives them (default: {PAPER_DOCUMENT})',
+        help=f'the document receiving the packages beside its manuscript (default: {PAPER_DOCUMENT})',
     )
     packages.add_argument('--check', action='store_true', help='report copies that are missing or stale, write nothing')
     packages.set_defaults(handler=sty)
@@ -263,7 +264,7 @@ def main(argv: list[str] | None = None) -> int:
         '--document',
         default=PAPER_DOCUMENT,
         metavar='NAME',
-        help=f'the document to build, configured under [tool.research-helpers.documents] (default: {PAPER_DOCUMENT})',
+        help=f"the document to build, either 'paper' or one under [tool.research-helpers.documents] (default: {PAPER_DOCUMENT})",
     )
     audit.add_argument(
         '--reach',
@@ -310,7 +311,7 @@ def _add_sacct(subcommands: argparse._SubParsersAction) -> None:
         metavar='YYYY-MM-DD',
         help='the last day, included (default: today)',
     )
-    pull.add_argument('--user', default=None, help='whose jobs (default: the current user)')
+    pull.add_argument('--user', default=None, help='the user owning the jobs (default: the current user)')
     pull.add_argument('--table', type=Path, default=SACCT_TABLE, help=f'the table to write (default: {SACCT_TABLE})')
     pull.set_defaults(handler=sacct_pull)
 
@@ -322,14 +323,14 @@ def _add_sacct(subcommands: argparse._SubParsersAction) -> None:
         action='append',
         default=None,
         metavar='NAME',
-        help="a log name written like an --output line, with %%A, %%a, and %%j; repeat for several (default: the templates')",
+        help="a log name written like an --output line, with %%A, %%a, and %%j, repeatable for several (default: the templates')",
     )
     report.add_argument(
         '--exclude',
         action='append',
         default=None,
         metavar='EXPRESSION',
-        help='leave out the jobs whose whole name matches; repeat for several',
+        help='leave out the jobs with a whole name matching EXPRESSION, repeatable for several',
     )
     report.add_argument('--json', type=Path, default=None, metavar='PATH', help='also write the report as JSON')
     report.set_defaults(handler=sacct_report)
@@ -337,18 +338,23 @@ def _add_sacct(subcommands: argparse._SubParsersAction) -> None:
 
 def _add_zenodo(subcommands: argparse._SubParsersAction) -> None:
     """Register 'zenodo fetch' and 'zenodo list'."""
-    records = subcommands.add_parser('zenodo', help='fetch the files of a Zenodo record, each checked')
+    records = subcommands.add_parser('zenodo', help='fetch or list the files of a Zenodo record')
     actions = records.add_subparsers(dest='action', required=True)
 
     fetch = actions.add_parser('fetch', help=zenodo_fetch.__doc__)
-    fetch.add_argument('doi', help='a DOI, a record URL, or a record id; a concept DOI gives the latest version')
-    fetch.add_argument('--into', type=Path, default=Path(), help='the folder for the files (default: here)')
+    fetch.add_argument('doi', help='a DOI, a record URL, or a record id (a concept DOI gives the latest version)')
+    fetch.add_argument(
+        '--into',
+        type=Path,
+        default=Path(),
+        help='the directory for the files (default: the current directory)',
+    )
     fetch.add_argument(
         '--file',
         action='append',
         default=None,
         metavar='NAME',
-        help='a file to fetch, by its name in the record; repeat for several (default: every file)',
+        help='a file to fetch, by its name in the record, repeatable for several (default: every file)',
     )
     fetch.add_argument('--force', action='store_true', help='download a file again even if it is present')
     fetch.set_defaults(handler=zenodo_fetch)

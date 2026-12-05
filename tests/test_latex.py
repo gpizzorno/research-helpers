@@ -443,7 +443,7 @@ def test_a_tabular_nested_in_a_table_with_a_width_is_left_alone():
 def test_a_tabular_to_be_stretched_that_holds_another_is_refused():
     nested = minimal(environment='tabular', body_rows=[['\\begin{tabular}{c}a\\end{tabular}', '.82']])
 
-    with pytest.raises(ValueError, match='nested'):
+    with pytest.raises(ValueError, match='cannot be told apart'):
         place(nested, (FULL, TBP))
 
 

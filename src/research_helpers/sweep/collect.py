@@ -21,12 +21,12 @@ __all__ = ['array_spec', 'collect_results', 'missing_task_indices', 'read_parts'
 
 RESULTS_STEM = 'results'
 
-# engines pandas can use to write Parquet
+# the Parquet engines usable by pandas
 PARQUET_ENGINES = ('pyarrow', 'fastparquet')
 
 
 def read_parts(run_dir: Path | str) -> list[dict[str, Any]]:
-    """Read every result recorded by this run's tasks.
+    """Read every result recorded by the run's tasks.
 
     Arguments:
         run_dir: the run directory.
@@ -41,7 +41,7 @@ def read_parts(run_dir: Path | str) -> list[dict[str, Any]]:
     """
     parts = Path(run_dir) / PARTS_DIR
     if not parts.exists():
-        msg = f'no parts directory at {parts}. Has the array run yet?'
+        msg = f'no parts directory at {parts}. Submit the array first, or check the run directory'
         raise FileNotFoundError(msg)
 
     records, malformed = [], 0
@@ -88,16 +88,16 @@ def collect_results(
     sort_by: Iterable[str] | None = None,
     manifest_class: type[SweepManifest] = Manifest,
 ) -> pd.DataFrame:
-    """Merge the part files into a table de-duplicating by combination id.
+    """Merge the part files into one table, deduplicating by 'combination_id'.
 
-    Duplicates are legitimate: a re-queued task can recompute a combination whose result was
+    Duplicates are legitimate: a re-queued task can recompute a combination with its result
     already flushed. The last record written wins.
 
     Arguments:
         run_dir: the run directory.
         write: also write 'results.csv', and 'results.parquet' where an engine is installed.
         leading: columns to move to the front, so the table reads configuration first and
-            measurements second. Defaults to the run's own parameters, taken from the manifest.
+            measurements second. Defaults to the id, the constants, and the swept parameters, read from the manifest.
             Pass an explicit sequence to override it, or an empty one to leave the order alone.
         sort_by: columns to sort the rows by, in order. Defaults to the leading columns other than
             'combination_id'. Pass an empty sequence to keep the rows in task order. A column missing
@@ -147,7 +147,8 @@ def write_parquet(frame: pd.DataFrame, run_dir: Path | str) -> bool:
     """Write a results table to 'results.parquet' in a run directory, if a Parquet engine is installed.
 
     Parquet is a convenience beside the CSV, so a missing engine is not reported. A column of lists
-    is written as text.
+    is written as Parquet lists, or as text where pyarrow refuses it (lists of mixed types, or lists
+    beside other values) or where the engine is fastparquet.
 
     Arguments:
         frame: the results table, such as the one returned by 'collect_results'.
@@ -160,21 +161,34 @@ def write_parquet(frame: pd.DataFrame, run_dir: Path | str) -> bool:
     if not any(importlib.util.find_spec(engine) for engine in PARQUET_ENGINES):
         return False
 
-    # a column of lists has no Parquet representation; record it as text rather than fail
     parquet = frame.copy()
     for column in parquet.columns:
-        if parquet[column].map(lambda value: isinstance(value, list)).any():
+        values = parquet[column].tolist()
+        if any(isinstance(value, list) for value in values) and _refused_by_parquet(values):
             parquet[column] = parquet[column].astype(str)
     try:
         parquet.to_parquet(Path(run_dir) / f'{RESULTS_STEM}.parquet', index=False)
     except (ImportError, ValueError) as error:  # an engine is installed but cannot take this frame
-        print(f'note: parquet skipped ({error}), the CSV was still written')
+        print(f'note: Parquet skipped ({error})')
         return False
     return True
 
 
+def _refused_by_parquet(values: list[Any]) -> bool:
+    """Report whether a column must be written as text: refused by pyarrow, or with no pyarrow to write lists."""
+    try:
+        import pyarrow as pa  # noqa: PLC0415
+    except ImportError:
+        return True
+    try:
+        pa.array(values)
+    except (pa.ArrowInvalid, pa.ArrowTypeError, TypeError):
+        return True
+    return False
+
+
 def missing_task_indices(run_dir: Path | str, *, manifest_class: type[SweepManifest] = Manifest) -> list[int]:
-    """Return the 1-based array indices whose slices still hold unfinished combinations.
+    """Return the one-based array indices of the slices still holding unfinished combinations.
 
     Slices come from the manifest, not from the width of the array that was submitted, so an
     array narrower than the manifest plans leaves the tail simply unrun—nothing fails anywhere,
@@ -202,7 +216,7 @@ def missing_task_indices(run_dir: Path | str, *, manifest_class: type[SweepManif
 
 
 def array_spec(indices: Iterable[int]) -> str:
-    """Render task indices the way '--array' takes them, collapsing runs into ranges.
+    """Render task indices in '--array''s syntax, collapsing consecutive indices into ranges.
 
     Arguments:
         indices: task indices, ascending.
@@ -227,14 +241,14 @@ def array_spec(indices: Iterable[int]) -> str:
 
 
 def run_status(run_dir: Path | str, *, manifest_class: type[SweepManifest] = Manifest) -> dict[str, float | int | str]:
-    """Report how much of a planned sweep has finished.
+    """Report the progress of a planned sweep.
 
     Arguments:
         run_dir: the run directory.
         manifest_class: the class of the run's manifest, for a project with its own ('SweepManifest').
 
     Returns:
-        Counts, percentage complete, and the runtime seen so far. An unfinished run also carries
+        The counts, the percentage complete, and the mean and total runtimes seen so far. An unfinished run also carries
         the array width it was planned at and the indices to resubmit.
 
     """

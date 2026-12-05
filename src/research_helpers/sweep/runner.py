@@ -29,22 +29,22 @@ __all__ = [
 PARTS_DIR = 'parts'
 ARTEFACTS_DIR = 'artefacts'
 
-# the environment variables a scheduler uses to tell a task which one it is, in the order tried
+# the environment variables used by a scheduler to give a task its index, in the order tried
 TASK_INDEX_VARS = ('SLURM_ARRAY_TASK_ID', 'SGE_TASK_ID', 'PBS_ARRAYID', 'LSB_JOBINDEX')
 
 
 def jsonable(value: Any) -> Any:
-    """Convert result values into JSON-serialisable equivalents.
+    """Convert result values into JSON-serializable equivalents.
 
     Arguments:
         value: any result value, including nested containers.
 
     Returns:
-        The same value with numpy scalars unwrapped and tuples and sets rendered as lists.
+        The same value with NumPy scalars unwrapped, and NumPy arrays, tuples, and sets rendered as lists.
 
     """
-    if hasattr(value, 'item') and hasattr(value, 'dtype'):  # a numpy scalar
-        return value.item()
+    if hasattr(value, 'item') and hasattr(value, 'dtype'):  # a NumPy scalar or array
+        return value.tolist() if getattr(value, 'ndim', 0) else value.item()
     if isinstance(value, tuple | set):
         return [jsonable(item) for item in value]
     if isinstance(value, dict):
@@ -61,7 +61,7 @@ def task_index_from_env(explicit: int | None = None) -> int:
         explicit: an index given on the command line, which wins.
 
     Returns:
-        The 1-based task index.
+        The one-based task index.
 
     """
     if explicit is not None:
@@ -74,7 +74,7 @@ def task_index_from_env(explicit: int | None = None) -> int:
 
 
 def completed_ids(run_dir: Path | str) -> set[str]:
-    """Return the combination ids already recorded in this run's parts.
+    """Return the combination ids already recorded in the run's part files.
 
     A task killed mid-write leaves a partial final line, which is skipped rather than
     treated as corruption.
@@ -103,7 +103,7 @@ def completed_ids(run_dir: Path | str) -> set[str]:
 
 
 def artefact_path(run_dir: Path | str, combination_id: str, *, artefacts_dir: str = ARTEFACTS_DIR) -> Path:
-    """Return the location where a combination's artefact is written.
+    """Return the path of a combination's artefact.
 
     Arguments:
         run_dir: the run directory.
@@ -118,7 +118,7 @@ def artefact_path(run_dir: Path | str, combination_id: str, *, artefacts_dir: st
 
 
 def read_artefact(run_dir: Path | str, combination_id: str, *, artefacts_dir: str = ARTEFACTS_DIR) -> Any:
-    """Read back what a combination put aside.
+    """Read back the artefact recorded for a combination.
 
     Arguments:
         run_dir: the run directory.
@@ -126,7 +126,7 @@ def read_artefact(run_dir: Path | str, combination_id: str, *, artefacts_dir: st
         artefacts_dir: the run directory's subdirectory holding per-combination artefacts.
 
     Returns:
-        Whatever the evaluation returned under the manifest's 'artefact_key'.
+        The value returned by the evaluation under the artefact key in use.
 
     Raises:
         FileNotFoundError: if this combination recorded no artefact.
@@ -134,7 +134,7 @@ def read_artefact(run_dir: Path | str, combination_id: str, *, artefacts_dir: st
     """
     path = artefact_path(run_dir, combination_id, artefacts_dir=artefacts_dir)
     if not path.exists():
-        msg = f'no artefact at {path}. Was the sweep planned with an artefact key?'
+        msg = f'no artefact at {path}. Plan the sweep with an artefact key, or run this combination first'
         raise FileNotFoundError(msg)
     return json.loads(path.read_text(encoding='utf-8'))
 
@@ -152,18 +152,18 @@ def run_slice(  # noqa: PLR0913
     artefacts_dir: str = ARTEFACTS_DIR,
     manifest_class: type[SweepManifest] = Manifest,
 ) -> Path:
-    """Run this task's slice of the sweep, appending each result to its own part file.
+    """Run this task's slice of the sweep, appending each result to the task's part file.
 
     Arguments:
         run_dir: the run directory, holding the manifest.
         evaluate: called as 'evaluate(params, context)' for each combination, returning the
             measurements to record. The parameters are recorded alongside them automatically.
-        task_index: 1-based array task index.
+        task_index: one-based array task index.
         n_tasks: total array tasks. Defaults to the manifest's value.
-        context: whatever the evaluation needs, built once for the task.
+        context: the object passed to every evaluation, built once for the task.
         resume: skip combinations already recorded in this run.
         quiet: suppress per-combination progress.
-        artefact_key: the key under which the evaluation returns output too bulky for a results row.
+        artefact_key: the key of the evaluation's output too bulky for a results row.
             Defaults to the manifest's 'artefact_key', if it has one.
         artefacts_dir: the run directory's subdirectory for those artefacts.
         manifest_class: the class of the run's manifest, for a project with its own ('SweepManifest').

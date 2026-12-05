@@ -15,7 +15,7 @@ from research_helpers.latex import check_placement, place
 from research_helpers.project import DOCUMENTS_TABLE, PAPER_DOCUMENT, TOOL_TABLE, current_project
 from research_helpers.prose import COMMENT
 
-# The decorator hands the emitter back untouched, so it must hand back the *same* type
+# the decorator hands the emitter back untouched, so it must hand back the *same* type
 EmitterT = TypeVar('EmitterT', bound='Callable[[], str | bytes]')
 
 if TYPE_CHECKING:
@@ -62,32 +62,34 @@ def _float_block(environment: str) -> re.Pattern[str]:
 
 @dataclass(frozen=True)
 class Kind:
-    """A class of generated artefact (and how the paper refers to it)."""
+    """A kind of generated artefact, and the paper's way of referring to it."""
 
-    name: str  # plural, as it appears in messages, e.g. 'tables'
+    name: str  # plural, for messages, e.g. 'tables'
     suffix: str  # file extension including the dot, e.g. '.tex'
-    directory: str  # directory name as the paper writes it, e.g. 'tables' in '\\input{tables/scores}'
+    directory: (
+        str  # directory name in the paper's '\input' or '\includegraphics', e.g. 'tables' in '\input{tables/scores}'
+    )
     label_prefix: str  # required start of every label of this kind, e.g. 'tab:'
     setting: str  # name of the '~research_helpers.project.PaperSettings' field holding the install directory
     reference: re.Pattern[str]  # matches how the paper pulls one in, capturing the basename
     block: re.Pattern[str]  # matches a whole float of the corresponding environment
-    float_is_generated: bool  # whether the emitter produces the float itself, or only what goes inside one
+    float_is_generated: bool  # whether the emitter produces the float itself, or only the contents of one
     binary: bool = False  # compare and write bytes rather than text
 
     def stem(self, label: str) -> str:
-        """Return the filename that 'label' is written to (without extension)."""
+        """Return the name of the file written for 'label', without its extension."""
         return label.removeprefix(self.label_prefix)
 
     def filename(self, label: str) -> str:
-        """Return the filename that 'label' is written to."""
+        """Return the name of the file written for 'label'."""
         return f'{self.stem(label)}{self.suffix}'
 
     def referenced(self, paper: str) -> set[str]:
-        """Return the stems the paper pulls in with any extension removed."""
+        """Return the stems of the files pulled in by the paper, with the kind's suffix removed."""
         return {name.removesuffix(self.suffix) for name in self.reference.findall(paper)}
 
     def hand_written(self, paper: str) -> dict[str, str]:
-        """Return the floats the paper carries with no emitter behind them, keyed by label.
+        """Return the floats carried by the paper with no emitter behind them, keyed by label.
 
         Where the emitter produces the float itself, any literal float is hand-written. Where it
         produces only the contents, a float counts as hand-written when nothing inside it is
@@ -151,16 +153,17 @@ class Artefact:
 
 
 class Drift(NamedTuple):
-    """The three ways a paper and its emitters can disagree.
+    """The three disagreements possible between a paper and its emitters.
 
-    Checked without a manuscript, in a repository that publishes a document's floats but not its
-    source, 'missing' is None.
+    'missing' is None for a check without a manuscript, made in a repository publishing a document's
+    floats but not its source.
     """
 
-    stale: list[str]  # installed, but no longer what the emitter produces
-    # None: no manuscript
+    stale: list[str]  # not installed, or installed but no longer matching the emitter's output
+    # registered or declared by hand but absent from the paper, or None without a manuscript
     missing: list[str] | None
-    # carried by the paper with no emitter behind it and not declared as made by hand
+    # carried by the paper, or installed when there is no manuscript, with no emitter behind it and not
+    # declared as made by hand
     ungenerated: list[str]
 
     def __bool__(self) -> bool:
@@ -181,8 +184,8 @@ class Registry:
                 'latex.place', and the emitters themselves are unchanged. Every table registered needs an entry.
 
         Raises:
-            ValueError: if a placement is given for a kind whose floats are written in the paper, such as figures, or if
-                an entry is not a class and one of its positions.
+            ValueError: if a placement is given for figures or another kind with its floats written in the paper, if
+                an entry is not a class and one of its positions, or if an entry's label lacks the kind's prefix.
 
         """
         self.kind = kind
@@ -191,7 +194,10 @@ class Registry:
         self._placement: dict[str, tuple[str, str]] | None = None
         if placement is not None:
             if not kind.float_is_generated:
-                msg = f'{kind.name} cannot be placed: their floats are written in the paper, and only the content is generated'
+                msg = (
+                    f'{kind.name} cannot be placed, since their floats are written in the paper and only the content '
+                    'is generated. Create the registry without a placement'
+                )
                 raise ValueError(msg)
             for label, where in placement.items():
                 check_placement(where)
@@ -210,10 +216,10 @@ class Registry:
         r"""Register the decorated function as the emitter for 'label'.
 
         Arguments:
-            label: the '\\label' the paper cites this artefact as, e.g. 'tab:scores'. Must carry
+            label: the '\\label' cited by the paper for this artefact, e.g. 'tab:scores'. Must carry
                 the kind's prefix, since the filename is the label without it.
             description: one line, shown by '--list'.
-            **metadata: kept on the 'artefact' for a project's own use.
+            **metadata: kept in 'Artefact.metadata', for a project's own use.
 
         Returns:
             The decorator, which returns the emitter unchanged so it stays directly callable.
@@ -253,12 +259,13 @@ class Registry:
         return decorator
 
     def by_hand(self, label: str, *, reason: str) -> None:
-        r"""Declare a float that the paper carries on purpose with no emitter behind it.
+        r"""Declare a float carried by the paper on purpose, with no emitter behind it.
 
-        The check reports neither the float nor the file.
+        'drift' then reports neither the float nor the file as ungenerated, but reports the declaration
+        once the paper carries neither.
 
         Arguments:
-            label: a float written into the paper, by its '\\label', or a file the paper reads,
+            label: a float written into the paper, by its '\\label', or a file read by the paper,
                 by the label that points to the file.
             reason: explanation for the lack of an emitter, e.g. 'drawn by hand', shown by '--list'.
 
@@ -275,9 +282,12 @@ class Registry:
         return dict(self._hand_made)
 
     def _check_unclaimed(self, label: str) -> None:
-        """Refuse a label without the kind's prefix."""
+        """Refuse a label lacking the kind's prefix, or already registered or declared."""
         if not label.startswith(self.kind.label_prefix):
-            msg = f'{label!r} must start with {self.kind.label_prefix!r}, which indicated the destination file'
+            msg = (
+                f'{label!r} must start with {self.kind.label_prefix!r}, since its file is named after the label '
+                'without the prefix'
+            )
             raise ValueError(msg)
         if label in self._artefacts:
             existing = getattr(self._artefacts[label].emitter, '__qualname__', 'another emitter')
@@ -288,7 +298,7 @@ class Registry:
             raise ValueError(msg)
 
     def __len__(self) -> int:
-        """Return how many artefacts are registered."""
+        """Return the number of artefacts registered."""
         return len(self._artefacts)
 
     def __iter__(self) -> Iterator[Artefact]:
@@ -309,13 +319,13 @@ class Registry:
         return list(self._artefacts)
 
     def build_dir(self, directory: Path | str | None = None) -> Path:
-        """Return where artefacts are built, defaulting to the project's build directory."""
+        """Return the build directory, defaulting to the project's."""
         if directory is not None:
             return Path(directory)
         return current_project().paper.build_dir / self.kind.directory
 
     def install_dir(self, destination: Path | str | None = None) -> Path:
-        """Return where the paper reads artefacts from, defaulting to the project's setting."""
+        """Return the directory read by the paper for artefacts, defaulting to the project's setting."""
         if destination is not None:
             return Path(destination)
         return Path(getattr(current_project().paper, self.kind.setting))
@@ -335,11 +345,11 @@ class Registry:
         destination: Path | str | None = None,
         source: Path | str | None = None,
     ) -> list[Path]:
-        """Copy built artefacts to where the paper reads them.
+        """Copy built artefacts to the directory read by the paper.
 
         Arguments:
-            destination: where the paper reads from. Defaults to the project's setting.
-            source: where the artefacts were built. Defaults to the project's build directory.
+            destination: the directory read by the paper. Defaults to the project's setting.
+            source: the build directory. Defaults to the project's.
 
         Returns:
             The paths written.
@@ -360,7 +370,7 @@ class Registry:
                 raise FileNotFoundError(msg)
             path = target / origin.name
             if path.resolve() == origin.resolve():
-                continue  # already where the paper reads it
+                continue  # already in the directory read by the paper
             shutil.copyfile(origin, path)
             copied.append(path)
         return copied
@@ -372,20 +382,20 @@ class Registry:
         *,
         manuscript: bool | None = None,
     ) -> Drift:
-        """Compare what the paper carries against what the emitters produce.
+        """Compare the artefacts carried by the paper with those produced by the emitters.
 
         Arguments:
             paper: the manuscript. Defaults to the project's 'paper.main'.
-            destination: where the paper reads artefacts from. Defaults to the project's setting.
-            manuscript: whether there is a manuscript to read. Defaults to true if 'paper' is given,
+            destination: the directory read by the paper. Defaults to the project's setting.
+            manuscript: whether there is a manuscript to read. Defaults to True if 'paper' is given,
                 and otherwise to the project's 'paper.manuscript'.
 
         Returns:
-            The three ways they disagree; falsy when they do not.
+            The three ways they disagree, falsy when they agree.
 
         Raises:
             FileNotFoundError: if a manuscript is expected and is not there.
-            ValueError: if 'paper' is given while 'manuscript' is false.
+            ValueError: if 'paper' is given while 'manuscript' is False.
 
         """
         if manuscript is None:
@@ -435,7 +445,7 @@ class Registry:
             if not installed.exists() or self.kind.read(installed) != artefact.emitter():
                 stale.append(artefact.label)
 
-        # 'write_all' never removes a file whose emitter has gone, and nothing re-renders one
+        # 'write_all' never removes a file left without an emitter, and nothing re-renders one
         files = sorted(target.glob(f'*{self.kind.suffix}')) if target.is_dir() else []
         installed_labels = [
             self.kind.label_prefix + path.name.removesuffix(self.kind.suffix)
@@ -452,11 +462,11 @@ class Registry:
         *,
         destination: Path | str | None = None,
     ) -> str:
-        """Return a description of what drifted.
+        """Return a description of the drift found.
 
         Arguments:
-            found: what 'drift' returned.
-            document: what to call the manuscript in the message.
+            found: the result of 'drift'.
+            document: the document's name, used in the message.
             destination: the directory of the installed copies, included in the message if there
                 is no manuscript to check against.
 
@@ -473,7 +483,7 @@ class Registry:
             argv: command line arguments, or None to read 'sys.argv'.
 
         Returns:
-            A process exit status: 0 on success, 1 if '--check' found drift.
+            A process exit status: 0 on success, 1 if '--check' found drift or could not read the manuscript.
 
         """
         parser = argparse.ArgumentParser(description=f"Generate the paper's {self.kind.name}.")
@@ -482,14 +492,14 @@ class Registry:
             nargs='?',
             const='',
             metavar='DIR',
-            help='after building, copy into DIR (default: where the paper reads them)',
+            help='after building, copy into DIR (default: the directory read by the paper)',
         )
         parser.add_argument(
             '--check',
             action='store_true',
             help='do not rebuild, report whether the paper is current',
         )
-        parser.add_argument('--list', action='store_true', help='list what is registered')
+        parser.add_argument('--list', action='store_true', help='list the registered artefacts')
         args = parser.parse_args(argv)
 
         if args.list:
@@ -523,22 +533,26 @@ class Registry:
 
 
 def _findings(registry: Registry, found: Drift, document: str, destination: Path | str | None) -> list[str]:
-    """Describe what drifted in a registry, a line for each kind of drift and one for the remedies.
+    """Describe the drift found in a registry, a line for each type of drift and one for the remedies.
 
-    Checked without a manuscript ('found.missing' is None), the lines refer to the installed copies,
+    For a check without a manuscript ('found.missing' is None), the lines refer to the installed copies,
     in 'destination' if it is given.
     """
     kind = registry.kind
     no_manuscript = found.missing is None
     if destination is not None:
         copies, behind, extra = f'their copies in {destination}', f'{destination} is', f'in {destination}'
+        copy = f'its copy in {destination}'
     else:
         copies, behind, extra = 'their installed copies', 'the installed copies are', 'installed'
+        copy = 'its installed copy'
 
     if not found:
+        one = len(registry) == 1
+        subject = f'the one {kind.name.removesuffix("s")}' if one else f'all {len(registry)} {kind.name}'
         if no_manuscript:
-            return [f'OK: all {len(registry)} {kind.name} match {copies}']
-        return [f'OK: all {len(registry)} {kind.name} in the {document} are current']
+            return [f'OK: {subject} matches {copy}' if one else f'OK: {subject} match {copies}']
+        return [f'OK: {subject} in the {document} {"is" if one else "are"} current']
 
     declared = [label for label in found.missing or [] if label in registry.hand_made]
     emitted = [label for label in found.missing or [] if label not in registry.hand_made]
@@ -558,7 +572,7 @@ def _findings(registry: Registry, found: Drift, document: str, destination: Path
 
 
 def _remedies(kind: Kind, found: Drift, document: str, *, emitted: list[str], declared: list[str]) -> list[str]:
-    """Suggest a remedy for each kind of drift found, and for none that was not."""
+    """Suggest a remedy for each type of drift found, and none for a type not found."""
     remedies = []
     if found.stale:
         remedies.append(f'rebuild and install the {kind.name}')
@@ -569,20 +583,20 @@ def _remedies(kind: Kind, found: Drift, document: str, *, emitted: list[str], de
     elif emitted:
         remedies.append(f'edit the {document}')
     if declared:
-        remedies.append(f'drop the declarations the {document} no longer needs')
+        remedies.append(f'drop the declarations no longer needed by the {document}')
     return remedies
 
 
 def _unchecked(document: str, *, prose: bool = False) -> str:
-    """List of items that require a manuscript to be present."""
-    unanswered = [f'whether the {document} uses each one', 'whether it carries any written in by hand']
+    """Return the line listing the checks skipped without a manuscript."""
+    unanswered = [f'whether the {document} uses each artefact', 'whether it carries any float written in by hand']
     if prose:
-        unanswered.append('the numbers its prose states')
+        unanswered.append('the numbers stated in its prose')
     return 'not checked without the manuscript: ' + _series(unanswered)
 
 
 def _series(items: list[str]) -> str:
-    """Join items as a sentence."""
+    """Join items as a series, with the serial comma."""
     *head, last = items
     if len(head) > 1:
         return ', '.join(head) + ', and ' + last
@@ -597,18 +611,18 @@ def _setting(name: str, key: str) -> str:
 
 
 class Document:
-    """One manuscript, the registries of what it carries, and the checks over them.
+    """One document, the registries of its artefacts, and the checks over them.
 
     A project with one paper can use its registries directly. A project with a second document (a
-    technical note, a supplement, the second half of a split paper) gives each document its own
-    registries and a 'Document' class, so that each is built into its own directories and
+    technical note, a supplement, or the second half of a split paper) gives each document its own
+    registries and a 'Document' instance, so that each is built into its own directories and
     checked against its own manuscript:
 
         paper = Document('paper', tables, figures, prose=prose)
         note = Document('note', note_tables, note_figures, prose=prose)
 
-    A float both documents carry is registered in both documents' registries. The decorator returns
-    the emitter unchanged, so it stacks. A prose registry may be shared, since each document checks
+    A float carried by both documents is registered in the registries of each. The decorator returns
+    the emitter unchanged, so the decorators stack. A prose registry may be shared, since each document checks
     only the entries it prints.
     """
 
@@ -625,7 +639,7 @@ class Document:
             name: the document's name: 'paper', or a name under '[tool.research-helpers.documents]'.
             *registries: its artefact registries, at most one of each kind.
             prose: the registry of numbers stated in prose, if any.
-            settings: where the document lives, overriding the project's wiring.
+            settings: the document's paths and geometry, overriding the project's wiring.
 
         Raises:
             ValueError: if two registries are of the same kind.
@@ -634,7 +648,10 @@ class Document:
         kinds = [registry.kind.name for registry in registries]
         repeated = sorted({kind for kind in kinds if kinds.count(kind) > 1})
         if repeated:
-            msg = f'the {name} has more than one registry of {", ".join(repeated)}. Each kind is one directory'
+            msg = (
+                f'the {name} has more than one registry of {", ".join(repeated)}. Pass one registry of each kind, '
+                'since each kind has one directory'
+            )
             raise ValueError(msg)
         self.name = name
         self.registries = tuple(registries)
@@ -643,15 +660,15 @@ class Document:
 
     @property
     def settings(self) -> PaperSettings:
-        """Return where the document lives."""
+        """Return the document's paths and geometry."""
         return self._settings if self._settings is not None else current_project().document(self.name)
 
     def build_dir(self, registry: Registry) -> Path:
-        """Return where a registry's artefacts are built."""
+        """Return the build directory of a registry's artefacts."""
         return self.settings.build_dir / registry.kind.directory
 
     def install_dir(self, registry: Registry) -> Path:
-        """Return where a registry's artefacts are read from."""
+        """Return the directory read by the document for a registry's artefacts."""
         return Path(getattr(self.settings, registry.kind.setting))
 
     def write_all(self) -> list[Path]:
@@ -659,7 +676,7 @@ class Document:
         return [path for registry in self.registries for path in registry.write_all(self.build_dir(registry))]
 
     def install(self) -> list[Path]:
-        """Copy every built artefact to where the document reads it, and return the paths."""
+        """Copy every built artefact to the directory read by the document, and return the paths."""
         return [
             path
             for registry in self.registries
@@ -677,7 +694,8 @@ class Document:
         if not settings.manuscript:
             msg = (
                 f'the {self.name} is configured without a manuscript '
-                f'({_setting(self.name, "manuscript")} is false), so there is none to read'
+                f'({_setting(self.name, "manuscript")} is false), so there is none to read. If the source is in this '
+                f'repository, set {_setting(self.name, "manuscript")} to true and {_setting(self.name, "main")} to its path'
             )
             raise FileNotFoundError(msg)
         main = settings.main
@@ -705,10 +723,10 @@ class Document:
         return {registry.kind.name: registry.drift(main, self.install_dir(registry)) for registry in self.registries}
 
     def check_prose(self) -> ProseCheck | None:
-        """Check the numbers this document states in prose.
+        """Check the numbers stated in this document's prose.
 
         Returns:
-            What the check found, or None if the document has no prose registry or no manuscript.
+            The check's findings, or None if the document has no prose registry or no manuscript.
 
         """
         if self.prose is None or not self.settings.manuscript:
@@ -743,17 +761,21 @@ class Document:
             argv: command line arguments, or None to read 'sys.argv'.
 
         Returns:
-            A process exit status: 0 on success, 1 if '--check' found anything.
+            A process exit status: 0 on success, 1 if '--check' found anything or could not read the manuscript.
 
         """
-        parser = argparse.ArgumentParser(description=f'Generate and check what the {self.name} carries.')
-        parser.add_argument('--install', action='store_true', help=f'after building, copy where the {self.name} reads')
+        parser = argparse.ArgumentParser(description=f'Generate and check the artefacts carried by the {self.name}.')
+        parser.add_argument(
+            '--install',
+            action='store_true',
+            help=f'after building, copy to the directory read by the {self.name}',
+        )
         parser.add_argument(
             '--check',
             action='store_true',
             help=f'do not rebuild, report whether the {self.name} is current',
         )
-        parser.add_argument('--list', action='store_true', help='list what is registered')
+        parser.add_argument('--list', action='store_true', help='list the registered artefacts')
         args = parser.parse_args(argv)
 
         if args.list:
@@ -778,11 +800,11 @@ class Document:
             for path in installed:
                 print(f'installed {_relative(path, root)}')
             if not installed and any(len(registry) for registry in self.registries):
-                print(f'nothing to install: the {self.name} reads its floats from where they are built')
+                print(f'nothing to install: the {self.name} reads its artefacts from where they are built')
         return 0
 
     def _list(self) -> None:
-        """Print what is registered, by kind."""
+        """Print the registered artefacts, by kind."""
         entries = [entry for entry in self.prose or () if entry.document == self.name]
         labels = [artefact.label for registry in self.registries for artefact in registry]
         width = max((len(label) for label in labels + [entry.key for entry in entries]), default=0)

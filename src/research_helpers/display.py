@@ -35,14 +35,14 @@ BREAKING = re.compile(r'\\midrule|\\bottomrule')
 
 # size and font commands, dropped along with their effect
 SIZES = re.compile(r'\\(?:scriptsize|footnotesize|normalsize|small|sffamily|rmfamily|centering)')
-# wrappers whose braced argument is kept
+# wrappers dropped, with their braced argument kept
 WRAPPERS = re.compile(r'\\(?:textbf|emph|textit|texttt|normalsize|small)\{([^{}]*)\}')
 SUBSCRIPT = re.compile(r'\$s_\{(\d+)\}\$')
 SETLENGTH = re.compile(r'\\setlength\{[^}]*\}\{[^}]*\}')
 REF = re.compile(r'\\ref\{(?:tab|sec|fig|eq):([^}]*)\}')
 MATH = re.compile(r'\$([^$]*)\$')
 
-# how many times to unwrap nested \textbf{\emph{...}} before giving up
+# the number of times to unwrap nested \textbf{\emph{...}} before giving up
 UNWRAP_PASSES = 3
 
 SYMBOLS: Mapping[str, str] = {
@@ -101,8 +101,16 @@ def _clean(cell: str, symbols: Mapping[str, str], strip: Iterable[re.Pattern[str
 
 
 def _alignments(spec: str) -> list[str]:
-    """Map a tabular column spec onto CSS classes."""
-    return [ALIGNMENTS[char] for char in spec if char in ALIGNMENTS]
+    r"""Map a tabular column specification onto CSS classes, skipping the arguments in braces, such as '@{\hspace{4pt}}'."""
+    alignments, depth = [], 0
+    for char in spec:
+        if char == '{':
+            depth += 1
+        elif char == '}':
+            depth = max(depth - 1, 0)
+        elif depth == 0 and char in ALIGNMENTS:
+            alignments.append(ALIGNMENTS[char])
+    return alignments
 
 
 @dataclass
@@ -210,18 +218,19 @@ def parse(
     Arguments:
         latex: a float or bare tabular environment ('tabulary', 'tabularx', 'tabular*', 'tabular', or 'longtable').
         symbols: replacements merged over 'SYMBOLS', for a project's own macros.
-        strip: extra regular expressions removed from every cell before anything else.
+        strip: extra regular expressions, with their matches removed from every cell and the caption, after
+            the rules and before any other cleaning.
 
     Returns:
         The parsed table.
 
     Raises:
-        ValueError: if no recognised tabular environment is present.
+        ValueError: if no recognized tabular environment is present.
 
     """
     found = SIZED.search(latex) or PLAIN.search(latex)
     if not found:
-        msg = 'no tabulary, tabularx, tabular*, tabular, or longtable environment found.'
+        msg = 'no tabulary, tabularx, tabular*, tabular, or longtable environment found: pass the float or its tabular'
         raise ValueError(msg)
 
     spec, body = found.group(2), found.group(3)
@@ -278,5 +287,5 @@ def show(
     symbols: Mapping[str, str] | None = None,
     strip: Iterable[str] | None = None,
 ) -> Table:
-    """Return a table in a form Jupyter renders and 'print' formats."""
+    """Return a table, rendered by Jupyter and formatted by 'print'."""
     return parse(latex, symbols=symbols, strip=strip)

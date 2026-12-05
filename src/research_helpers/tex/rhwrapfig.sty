@@ -1,21 +1,21 @@
 %% rhwrapfig.sty -- wrapped floats beside headings set by titlesec.
 %%
-%% Part of research-helpers <https://github.com/gpizzorno/research-helpers>, MIT licence.
+%% Part of research-helpers <https://github.com/gpizzorno/research-helpers>, MIT License.
 %% research_helpers.latex.place sets a table as a wraptable in a single-column layout. Copy the package beside a
-%% manuscript with `research-helpers sty`, which also reports a copy that has fallen behind the installed
-%% research-helpers. Load it after titlesec and wrapfig, with whatever options they take.
+%% manuscript with `research-helpers sty`, which replaces a copy that differs from the installed research-helpers,
+%% and with `--check` reports such a copy instead. Load the package after titlesec and wrapfig, with whatever options they take.
 %%
-%% Four corrections to wrapfig, for a document whose headings are set by titlesec:
+%% Four corrections to wrapfig, for a document with its headings set by titlesec:
 %%   - a wrap still pending when a heading starts is set as an ordinary float at [tbp]: placed in the heading's
 %%     title, it would be lost
-%%   - a heading among a wrap's narrow lines takes two lines off their count: wrapfig counts the narrow lines as
-%%     lines of text, so a heading with a line of space above it and below it kept the text narrow two lines past
+%%   - a heading amongst a wrap's narrow lines takes two lines off their count: wrapfig counts the narrow lines as
+%%     lines of text, so a heading with a line of space above it and below it would otherwise keep the text narrow two lines past
 %%     the float
 %%   - a wrap's top is set level with the first line of its paragraph, rather than \intextsep below it
 %%   - the wrap is then lowered by \wrapdrop
 %%
 %% Tunable after \usepackage{rhwrapfig}, with \setlength:
-%%   \wrapdrop   how far a wrap is lowered from the first line of its paragraph   default 5pt
+%%   \wrapdrop   the drop of a wrap below the first line of its paragraph       default 5pt
 \NeedsTeXFormat{LaTeX2e}
 \ProvidesPackage{rhwrapfig}[2026/12/03 research-helpers wrapped floats beside titlesec headings]
 \RequirePackage{etoolbox}
@@ -37,7 +37,7 @@
   \global\c@WF@wrappedlines\z@
 \fi}
 \pretocmd{\ttl@straight@i}{\WF@pendingtofloat}{}{\PackageError{rhwrapfig}{could not patch \string\ttl@straight@i}{}}
-% a heading among a wrap's narrow lines takes the two lines of its space above and below off their count
+% a heading amongst a wrap's narrow lines takes the two lines of its space above and below off their count
 \newcommand{\WF@headingskips}{%
   \ifx\parshape\WF@fudgeparshape\ifnum\c@WF@wrappedlines>\@ne
   \global\advance\c@WF@wrappedlines-\tw@

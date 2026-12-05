@@ -13,17 +13,18 @@
 # output from two nodes. A failed job is resubmitted instead.
 # --mem-per-cpu=1G is a low default, not a sizing. A run that needs more fails
 # with OUT_OF_MEMORY, where a high default would hold memory left unused.
-# Size each submission from the MaxRSS of a worst-case run, times about 1.5,
-# and pass it on the sbatch line. sacct reports the MaxRSS:
+# Size each submission from the MaxRSS of a worst-case run divided by its CPUs,
+# times 1.5, and pass the result as --mem-per-cpu. sacct reports the MaxRSS:
 #   sacct -j <jobid> --format=JobID,State,Elapsed,MaxRSS
 
 # ---------------------------------------------------------------------------
 # Run one script as a single job.
 #
-# 'sweep.sbatch' runs a planned grid as an array, this runs everything else.
+# 'sweep.sbatch' runs a planned grid as an array, and 'queue.sbatch' runs a queue of
+# slices. This template runs any other script.
 #
 # All #SBATCH lines must stay together at the top, before any other command:
-# SLURM stops parsing them at the first non-comment line.
+# Slurm stops parsing them at the first non-comment line.
 #
 # Submit, passing the script and its arguments:
 #   sbatch job.sbatch scripts/evaluate.py --preset full --out runs/full.json
@@ -67,7 +68,7 @@ fi
 #   if ! "$PYTHON" -c "import my_package" 2>/dev/null; then
 #     echo "FATAL: the environment is incomplete on $(hostname)." >&2
 #     echo "  interpreter: $PYTHON" >&2
-#     echo "  Run 'pip install -e .' from the project root with the env active." >&2
+#     echo "  Run 'pip install -e .' from the project root with the environment active." >&2
 #     exit 1
 #   fi
 #

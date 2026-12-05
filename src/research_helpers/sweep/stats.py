@@ -1,9 +1,10 @@
 """Confidence intervals for reading a sweep's results, with no dependencies.
 
-The core package (planning, running, checking status, and sizing an array) is guaranteed to run
-anywhere with Python on it. Since the standard library lacks one quantile needed for a t-interval,
-this module computes it using the regularized incomplete beta function by its continued fraction,
-inverted by bisection. The tests check it against 'scipy.stats.t.ppf' wherever scipy is installed.
+The core package (planning, running, checking status, and sizing an array) runs on Python 3.11 or
+later with no third-party package. Since the standard library lacks one quantile needed for a
+t-interval, this module computes the quantile by bisection on Student's t distribution function,
+evaluated through the continued fraction of the regularized incomplete beta function. The tests
+check it against 'scipy.stats.t.ppf' wherever SciPy is installed.
 """
 
 from __future__ import annotations
@@ -24,7 +25,7 @@ MAX_ITERATIONS = 300
 RELATIVE_TOLERANCE = 3e-16
 # bisection halves the bracket each step, so this is far more than double precision needs
 BISECTION_STEPS = 200
-# the median, where the symmetric halves of the distribution meet
+# the median, at the meeting of the distribution's symmetric halves
 MEDIAN = 0.5
 
 
@@ -159,7 +160,7 @@ def confidence_interval(values: Iterable[float], confidence: float = 0.95) -> In
     """Return the mean of 'values' and the t-interval around it.
 
     Arguments:
-        values: the observations.
+        values: the observations, NaN values skipped.
         confidence: the two-sided confidence level, strictly between 0 and 1.
 
     Returns:

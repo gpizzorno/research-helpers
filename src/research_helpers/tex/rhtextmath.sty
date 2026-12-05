@@ -1,24 +1,25 @@
 %% rhtextmath.sty -- text-mode maths for floats set in their own typeface.
 %%
-%% Part of research-helpers <https://github.com/gpizzorno/research-helpers>, MIT licence.
-%% research_helpers.textmath writes the markup this package sets. Copy the package beside a manuscript with
-%% `research-helpers sty`, which also reports a copy that has fallen behind the installed research-helpers.
+%% Part of research-helpers <https://github.com/gpizzorno/research-helpers>, MIT License.
+%% research_helpers.textmath writes the markup set by this package. Copy the package beside a manuscript with
+%% `research-helpers sty`, which replaces a copy that differs from the installed research-helpers, and with
+%% `--check` reports such a copy instead.
 %%
-%% A float set in a sans-serif face takes its maths from the document's math font, drawn for the serif text.
+%% A float set in a sans-serif face takes its maths from the document's maths font, drawn for the serif text.
 %% These commands set the same expressions in whatever font surrounds them instead:
 %%
-%%   \tmsup{-4} \tmsub{1}      digits and signs, from the font's own superior and inferior glyphs (OpenType
-%%                             'sups' and 'subs'), drawn at the right weight; scaled if the font has none
+%%   \tmsup{−4} \tmsub{1}      digits and signs, from the font's own superior and inferior glyphs (OpenType
+%%                             'sups' and 'subs'), drawn at the right weight, or scaled if the font has none
 %%   \tmsupx{..} \tmsubx{..}   anything else in a script, at \tmscriptscale of the size around it
-%%   \tmscripts{sub}{sup}      both scripts on one base, stacked as TeX stacks them
-%%   \tmthin \tmmed \tmthick   the spaces TeX puts between atoms: 3, 4 and 5 mu, in ems of the text font
+%%   \tmscripts{sub}{sup}      both scripts on one base, stacked like TeX's
+%%   \tmthin \tmmed \tmthick   the spaces put by TeX between atoms: 3, 4, and 5 mu, in ems of the text font
 %%   \tmbar{..}                an overbar
 %%
 %% Tunable after \usepackage{rhtextmath}, with \renewcommand:
 %%   \tmscriptscale   size of a scaled script, relative to the text around it   default 0.78
-%%   \tmsubdrop       how far a scaled subscript drops below the baseline        default 0.28ex
-%%   \tmsuprise       how far a scaled superscript rises above it                default 0.6ex
-%% A scale relative to the surrounding size is what lets one setting serve a heading and a body of different sizes.
+%%   \tmsubdrop       the drop of a scaled subscript below the baseline         default 0.28ex
+%%   \tmsuprise       the rise of a scaled superscript above the baseline       default 0.6ex
+%% A scale relative to the surrounding size lets one setting serve a heading and a body of different sizes.
 \NeedsTeXFormat{LaTeX2e}[2022/06/01]
 \ProvidesPackage{rhtextmath}[2026/10/27 research-helpers text-mode maths]
 \RequirePackage{iftex}

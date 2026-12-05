@@ -14,7 +14,7 @@ __all__ = ['COMMANDS', 'DESIGNED_SCRIPT', 'PACKAGE', 'UnsupportedMathError', 'co
 # the LaTeX package, without its '.sty'
 PACKAGE = 'rhtextmath'
 
-# every command defined by the package, which the output can use
+# every command defined by the package, available to the output
 COMMANDS = ('tmbar', 'tmmed', 'tmscripts', 'tmsub', 'tmsubx', 'tmsup', 'tmsupx', 'tmthick', 'tmthin')
 
 # designed superiors and inferiors (OpenType 'sups' and 'subs')
@@ -35,7 +35,7 @@ GREEK_UPPER = {
     'Upsilon': 'Υ', 'Phi': 'Φ', 'Psi': 'Ψ', 'Omega': 'Ω',
 }  # fmt: skip
 
-# command -> (class, text). The classes are TeX's: ord, op, bin, rel, open, close, punct.
+# command -> (class, text). The classes are TeX's: ord, op, bin, rel, open, close, punct
 SYMBOLS: dict[str, tuple[str, str]] = {
     **{name: ('rel', glyph) for name, glyph in {
         'le': '≤', 'leq': '≤', 'ge': '≥', 'geq': '≥', 'ne': '≠', 'neq': '≠', 'approx': '≈', 'sim': '∼',
@@ -80,7 +80,7 @@ SPACES = {
     ',': '\\tmthin{}', ':': '\\tmmed{}', '>': '\\tmmed{}', ';': '\\tmthick{}', ' ': '\\ ',
     'quad': '\\quad{}', 'qquad': '\\qquad{}',
 }  # fmt: skip
-# commands whose argument is text, set upright, italic, or bold
+# commands taking text as their argument, set upright, italic, or bold
 TEXT_COMMANDS = {
     'text': 'textup', 'textrm': 'textup', 'textup': 'textup', 'textnormal': 'textup', 'mathrm': 'textup',
     'textit': 'textit', 'mathit': 'textit', 'textbf': 'textbf', 'mathbf': 'textbf',
@@ -89,8 +89,8 @@ ACCENTS = {'bar': 'tmbar', 'overline': 'tmbar'}
 # sizing commands that mean nothing in text: the delimiter after them is kept
 IGNORED = frozenset({'left', 'right', 'big', 'Big', 'bigl', 'bigr', 'Bigl', 'Bigr', 'displaystyle', 'textstyle'})
 
-# the space TeX puts between adjacent atoms: 0 none, 1 thin, 2 medium, 3 thick.
-# a bracketed amount is not used
+# the space put by TeX between adjacent atoms: 0 none, 1 thin, 2 medium, 3 thick
+# a bracketed amount is left out inside a script
 CLASSES = ('ord', 'op', 'bin', 'rel', 'open', 'close', 'punct')
 SPACING_TABLE = """
          ord   op    bin   rel   open  close punct
@@ -107,7 +107,7 @@ SPACE_COMMANDS = {1: '\\tmthin{}', 2: '\\tmmed{}', 3: '\\tmthick{}'}
 
 
 def _spacing_table() -> dict[tuple[str, str], tuple[int, bool]]:
-    """Read 'SPACING_TABLE' into (left, right) -> (amount)."""
+    """Read 'SPACING_TABLE' into (left, right) -> (amount, whether it applies inside scripts)."""
     rows = [line.split() for line in SPACING_TABLE.strip().splitlines()[1:]]
     return {
         (row[0], right): (int(entry.strip('()')), not entry.startswith('('))
@@ -166,12 +166,12 @@ class _Parser:
         return self.expression[self.position : self.position + 1]
 
     def skip_spaces(self) -> None:
-        """Skip whitespace, which TeX ignores in maths."""
+        """Skip whitespace, ignored by TeX in maths."""
         while self.peek().isspace():
             self.position += 1
 
     def parse(self, *, script: bool, group: bool = False) -> list[Item]:
-        """Parse to the end of the expression or the group the parser is in."""
+        """Parse to the end of the expression or of the parser's current group."""
         items: list[Item] = []
         while True:
             self.skip_spaces()
@@ -210,7 +210,7 @@ class _Parser:
         return [self.character(char)]
 
     def character(self, char: str) -> _Atom:
-        """Return the atom a character directly produces."""
+        """Return the atom produced directly by a character."""
         if (char.isascii() and char.isalpha()) or char in GREEK_LOWER.values():
             return _Atom('ord', char, italic=True)
         if char in GREEK_UPPER.values():
@@ -370,9 +370,10 @@ def _body(atom: _Atom) -> str:
 def to_text(expression: str) -> str:
     r"""Rewrite one maths expression as text set by ``rhtextmath.sty``.
 
-    The supported subset: Latin letters, numbers (with ``{,}`` as a thousands separator), Greek letters, the
-    common relations (``= < > \le \ge \ne \approx \sim \in \propto``, and a few more), binary operators
-    (``+ - \times \cdot \pm``), operator names (``\log \max \min \exp``, ``\operatorname{...}``), text
+    The supported subset: Latin letters, numbers (with ``{,}`` as a thousands separator), Greek letters, relations
+    such as ``= < > \le \ge \ne \approx \sim \in \propto`` (20 commands in all), binary operators such as
+    ``+ - \times \cdot \pm`` (ten commands in all), symbols such as ``\infty`` and ``\partial``, operator names
+    such as ``\log \max \min \exp`` (13 in all) and ``\operatorname{...}``, text
     (``\text \mathrm \mathit \mathbf``), one level of sub- and superscript, ``\bar``, absolute-value bars,
     brackets, and explicit spacing. ``\left`` and ``\right`` are dropped and their delimiters kept.
 
@@ -392,8 +393,8 @@ def to_text(expression: str) -> str:
 def convert(latex: str) -> str:
     r"""Rewrite every inline maths expression in a piece of LaTeX as text.
 
-    Both ``\(...\)`` and ``$...$`` are converted. A backslash is read with the character after it, as TeX
-    reads it, so an escaped ``\$`` or the ``\\`` of a line break before a parenthesis opens no maths. Display
+    Both ``\(...\)`` and ``$...$`` are converted. A backslash is read with the character after it, like in
+    TeX, so an escaped ``\$`` or the ``\\`` of a line break before a parenthesis opens no maths. Display
     maths is left alone.
 
     Arguments:
@@ -403,7 +404,7 @@ def convert(latex: str) -> str:
         The same LaTeX, with no inline maths left in it.
 
     Raises:
-        UnsupportedMathError: if any expression uses anything outside the subset 'to_text' supports, or is not closed.
+        UnsupportedMathError: if any expression uses anything outside the subset supported by 'to_text', or is not closed.
 
     """
     pieces: list[str] = []
@@ -428,7 +429,7 @@ def convert(latex: str) -> str:
 
 
 def _closing(latex: str, start: int, delimiter: str) -> int:
-    """Return the position where the maths expression starting at 'start' closes."""
+    """Return the closing position of the maths expression starting at 'start'."""
     position = start
     while position < len(latex):
         if latex.startswith(delimiter, position):

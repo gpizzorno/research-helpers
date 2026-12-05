@@ -76,7 +76,7 @@ class Renderer:
             return ''
         if not self.clock_only:
             return timestamp
-        # fall back to the whole string if it is not an ISO timestamp
+        # fall back to the first eight characters of a timestamp without a 'T'
         _, separator, time = timestamp.partition('T')
         return (time if separator else timestamp)[:CLOCK]
 

@@ -67,7 +67,7 @@ class Placed:
 
     label: str
     environment: str  # the float environment holding the label in the source, '?' if not found
-    number: str | None  # as printed, None if the float was not printed
+    number: str | None  # in its printed form, None if the float was not printed
     printed: str | None  # the float's page, None if it was not printed
     cited: str | None  # the page of its first citation in the running text, None if it is never cited
 
@@ -120,13 +120,13 @@ class Audit:
 
         """
         width = max([len(item.label) for item in self.floats] + [len('float')])
-        lines = [f'{"float":<{width}}  {"environment":<11}  {"no.":>4}  {"cited":>5}  {"printed":>7}  {"pages":>5}']
+        lines = [f'{"float":<{width}}  {"environment":<11}  {"no.":>4}  {"cited":>5}  {"printed":>7}  {"distance":>8}']
         for item in self.floats:
             distance = '-' if item.distance is None else f'{item.distance:+d}'
             marker = '  <--' if item.failure(self.reach) else ''
             lines.append(
                 f'{item.label:<{width}}  {item.environment:<11}  {item.number or "-":>4}  {item.cited or "-":>5}  '
-                f'{item.printed or "-":>7}  {distance:>5}{marker}',
+                f'{item.printed or "-":>7}  {distance:>8}{marker}',
             )
         shown = self.directory.relative_to(root) if root and self.directory.is_relative_to(root) else self.directory
         lines += ['', f'{self.pages if self.pages is not None else "?"} pages, built in {shown}']
@@ -159,8 +159,8 @@ def audit(  # noqa: PLR0913
 
     Raises:
         KeyError: if no document of that name is configured.
-        ValueError: if the document has no manuscript, if the manuscript sits at the project root, whose whole
-            tree would be copied, if the manuscript has no '\\begin{document}', or if the tolerance is negative.
+        ValueError: if the document has no manuscript, if the manuscript sits at the project root, since the
+            whole tree would then be copied, if the manuscript has no '\\begin{document}', or if the tolerance is negative.
         RuntimeError: if the engine cannot be run or writes no '.aux'.
 
     """
@@ -172,7 +172,7 @@ def audit(  # noqa: PLR0913
     source = settings.main.parent
     if source == project.root:
         msg = (
-            f'{settings.main.name} sits at the project root, whose whole tree would be copied. '
+            f'{settings.main.name} sits at the project root, so the whole tree would be copied. '
             'Move the manuscript into a subdirectory'
         )
         raise ValueError(msg)
@@ -191,7 +191,9 @@ def audit(  # noqa: PLR0913
         shutil.copy2(settings.bbl, main.with_suffix('.bbl'))
     elif BIBLIOGRAPHY.search(COMMENT.sub('', text)):
         shown = settings.bbl.relative_to(project.root) if settings.bbl.is_relative_to(project.root) else settings.bbl
-        problems.append(f'no .bbl at {shown}: run the bibliography build first, or the pages will differ')
+        problems.append(
+            f'no .bbl at {shown}: run the bibliography build first, or the pages may differ from those of the full build',
+        )
     if '\\begin{document}' not in text:
         msg = f'{settings.main} has no \\begin{{document}}'
         raise ValueError(msg)
@@ -296,7 +298,7 @@ def _environments(main: Path) -> dict[str, str]:
 
 
 def _innermost_float(before: str) -> str:
-    """Return the innermost open environment whose name ends in 'table' or 'figure', or '?'."""
+    """Return the innermost open environment with a name ending in 'table' or 'figure', or '?'."""
     open_environments: list[str] = []
     for kind, name in ENVIRONMENT.findall(before):
         if kind == 'begin':
@@ -308,7 +310,7 @@ def _innermost_float(before: str) -> str:
 
 
 def _out_of_order(cited: dict[str, str], printed: dict[str, tuple[str, str]]) -> list[str]:
-    """Return a failure for each kind of float whose numbers, taken in the order of first citation, do not rise."""
+    """Return a failure for each kind of float with numbers not rising in the order of first citation."""
     failures = []
     for prefix, kind in (('tab:', 'table'), ('fig:', 'figure')):
         numbers = [printed[label][0] for label in cited if label.startswith(prefix) and label in printed]

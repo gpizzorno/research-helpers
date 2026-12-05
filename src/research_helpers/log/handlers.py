@@ -11,7 +11,7 @@ DEFAULT_FILENAME = 'app.log'
 
 
 class MultiFileHandler(logging.Handler):
-    """Write each record to the file its logger is mapped to or to a shared default."""
+    """Write each record to the file mapped to its logger, or to a shared default."""
 
     def __init__(self, base_dir: Path | str, level: int = logging.DEBUG) -> None:
         """Create a handler writing under 'base_dir'.
@@ -41,11 +41,11 @@ class MultiFileHandler(logging.Handler):
         """Route one logger's records to 'filename'.
 
         Arguments:
-            logger_name: the logger to route, as passed to 'get_logger'.
+            logger_name: the logger to route, by the name passed to 'get_logger'.
             filename: name of the file, relative to the handler's directory.
 
         Returns:
-            The path records will be written to.
+            The path of the file receiving the records.
 
         """
         path = self.base_dir / filename
@@ -55,7 +55,7 @@ class MultiFileHandler(logging.Handler):
         return path
 
     def emit(self, record: logging.LogRecord) -> None:
-        """Write a record to the file its logger is mapped to."""
+        """Write a record to the file mapped to its logger."""
         self._handlers[self._targets.get(record.name, self._default)].emit(record)
 
     def setFormatter(self, fmt: logging.Formatter | None) -> None:  # noqa: N802

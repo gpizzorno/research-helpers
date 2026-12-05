@@ -1,6 +1,6 @@
 """Byte-reproducible archives and checksums for data deposits and submissions, and the local side of a fetch.
 
-'write_archive' writes a gzipped tar whose bytes depend only on its members, and 'dist' assembles the files of a
+'write_archive' writes a gzipped tar with bytes depending only on its members, and 'dist' assembles the files of a
 deposit under their public names with one 'SHA256SUMS'. 'unpack' places an archive's members after checking each,
 and 'verify_checksums' finds the files missing from a folder or differing from their recorded digests. Nothing here
 reads the network: 'research_helpers.zenodo' downloads.
@@ -37,7 +37,7 @@ __all__ = [
     'write_checksums',
 ]
 
-# the timestamp every member and the gzip header carry
+# the timestamp carried by every member and by the gzip header
 # zero rather than 'now', so a rebuild of unchanged content produces an unchanged file
 EPOCH = 0
 
@@ -62,7 +62,7 @@ def digest(path: Path | str, algorithm: str = DEFAULT_ALGORITHM) -> str:
 
     Arguments:
         path: the file to hash.
-        algorithm: any name 'hashlib.new' accepts.
+        algorithm: any name accepted by 'hashlib.new'.
 
     Returns:
         The digest, as hex.
@@ -79,7 +79,7 @@ def normalise(info: tarfile.TarInfo, mtime: int = EPOCH) -> tarfile.TarInfo:
     """Strip host-specific metadata from an archive member.
 
     Arguments:
-        info: the member to normalise, modified in place.
+        info: the member to normalize, modified in place.
         mtime: the timestamp to record.
 
     Returns:
@@ -101,14 +101,14 @@ def write_archive(
     compress_level: int = DEFAULT_COMPRESS_LEVEL,
     verify: bool = False,
 ) -> Path:
-    """Write a gzipped tar whose bytes depend only on its contents and member names.
+    """Write a gzipped tar with bytes depending only on its contents and member names.
 
     The archive is written beside its target and renamed over it, so that a hard link to the old archive, such as one
     made by 'dist', keeps the old bytes rather than taking half-written ones.
 
     Arguments:
-        archive: where to write.
-        members: the path each file takes inside the archive, to the file on disk.
+        archive: the path written to.
+        members: each file's path inside the archive, to the file on disk.
         mtime: the timestamp recorded for every member and in the gzip header.
         compress_level: pinned, since it changes the bytes.
         verify: read every member back and compare it with its source before the rename.
@@ -118,7 +118,7 @@ def write_archive(
 
     Raises:
         ValueError: with 'verify', if a member differs from its source, or the archive holds a member other than the
-            files given. The target is then left as it was.
+            files given. The target is then left unchanged.
 
     """
     target = Path(archive)
@@ -145,7 +145,7 @@ def write_archive(
 
 
 def _files(members: Mapping[str, Path | str]) -> dict[str, Path]:
-    """Return every file an archive of 'members' holds, by its name inside the archive, a directory's included."""
+    """Return every file held by an archive of 'members', by its name inside the archive, a directory's included."""
     files = {}
     for name, source in members.items():
         path = Path(source)
@@ -201,10 +201,10 @@ def archive_directory(
     compress_level: int = DEFAULT_COMPRESS_LEVEL,
     verify: bool = False,
 ) -> Path:
-    """Write every file under 'source' to a reproducible archive, named relative to it.
+    """Write every file under 'source' to a reproducible archive, each file under its path relative to 'source'.
 
     Arguments:
-        archive: where to write.
+        archive: the path written to.
         source: the directory to pack.
         mtime: the timestamp recorded for every member and in the gzip header.
         compress_level: pinned, since it changes the bytes.
@@ -226,14 +226,15 @@ def write_checksums(
 ) -> Path:
     """Write a checksum file in the format read by 'shasum -c' and 'sha256sum -c'.
 
-    Names are written relative to the checksum file, which is the directory a verifier runs in::
+    Names are written relative to the checksum file's folder, the working directory of a verifier, and a file
+    outside that folder by its bare name::
 
         cd dist && shasum -a 256 -c SHA256SUMS
 
     Arguments:
         paths: the files to record.
         destination: the checksum file to write, e.g. 'dist/SHA256SUMS'.
-        algorithm: any name 'hashlib.new' accepts.
+        algorithm: any name accepted by 'hashlib.new'.
 
     Returns:
         The checksum file written.
@@ -296,7 +297,7 @@ def verify_checksums(
 
     Arguments:
         checksums: a checksum file, or each name with its digest.
-        folder: the folder the names are relative to. Defaults to the checksum file's.
+        folder: the base folder of the relative names. Defaults to the checksum file's.
         algorithm: the algorithm of the recorded digests.
 
     Returns:
@@ -309,7 +310,7 @@ def verify_checksums(
     if isinstance(checksums, str | Path):
         entries, base = read_checksums(checksums), Path(folder) if folder is not None else Path(checksums).parent
     elif folder is None:
-        msg = 'checksums given as a mapping need the folder their names are relative to'
+        msg = 'checksums given as a mapping need the base folder of their names'
         raise ValueError(msg)
     else:
         entries, base = dict(checksums), Path(folder)
@@ -332,7 +333,7 @@ def member_checksums(archive: Path | str, destination: Path | str, algorithm: st
     Arguments:
         archive: a gzipped tar.
         destination: the checksum file to write.
-        algorithm: any name 'hashlib.new' accepts.
+        algorithm: any name accepted by 'hashlib.new'.
 
     Returns:
         The checksum file written.
@@ -357,7 +358,7 @@ def _member_name(info: tarfile.TarInfo, root: str | None, shown: str) -> str | N
     """
     name = PurePosixPath(info.name)
     if name.is_absolute() or '..' in name.parts or not name.parts:
-        msg = f'{shown} holds a member outside its folder: {info.name}'
+        msg = f'{shown} holds a member that would land outside the destination: {info.name}'
         raise ValueError(msg)
     if root is not None and name.parts[0] != root:
         msg = f'{shown} holds a member outside {root}/: {info.name}'
@@ -382,23 +383,23 @@ def unpack(
 
     Every member must lie inside the destination, and inside 'root' if one is given, and be a regular file or a
     directory. The files are written to a staging folder inside the destination, and moved into place only once the
-    whole archive has been read and checked, so that a failed archive leaves the destination as it was.
+    whole archive has been read and checked, so that a failed archive leaves the destination unchanged.
 
     Arguments:
         archive: a gzipped tar.
-        destination: the folder the archive's names are relative to, created if missing.
-        root: the one top-level folder every member must lie in, e.g. 'models'.
-        checksums: each file the archive must hold, by its name inside the archive, with its SHA-256. Every file of
+        destination: the base folder of the archive's names, created if missing.
+        root: the one top-level folder required to hold every member, e.g. 'models'.
+        checksums: each file required in the archive, by its name inside the archive, with its SHA-256. Every file of
             the archive must be listed, every listed file must be in the archive, and each file placed must match.
         wanted: the files to place, by their names inside the archive. Defaults to every file. A partial set is
-            completed by passing the names that 'verify_checksums' finds missing or differing.
+            completed by passing the names found missing or differing by 'verify_checksums'.
 
     Returns:
         The names placed, sorted.
 
     Raises:
-        ValueError: if a member is refused, a file is not listed in 'checksums' or differs from its digest, a listed
-            or wanted file is not in the archive.
+        ValueError: if a member is refused, a file is not listed in 'checksums' or differs from its digest, or if a
+            listed or wanted file is not in the archive.
 
     """
     source, target = Path(archive), Path(destination)
@@ -412,7 +413,7 @@ def unpack(
                 continue
             seen.add(name)
             if checksums is not None and name not in checksums:
-                msg = f'{source.name} holds {name}, which its checksums do not list'
+                msg = f'{source.name} holds {name}, not listed in its checksums'
                 raise ValueError(msg)
             if chosen is not None and name not in chosen:
                 continue
@@ -485,11 +486,14 @@ def dist(folder: Path | str, files: Mapping[str, Path | str], *, verify: bool = 
     """
     target = Path(folder)
     if bad := sorted(name for name in files if '/' in name or name == CHECKSUMS_NAME):
-        msg = f'a deposit is one flat folder, beside its {CHECKSUMS_NAME}: {", ".join(bad)}'
+        msg = f'a public name may not hold "/" or be {CHECKSUMS_NAME}: {", ".join(bad)}. Rename these files'
         raise ValueError(msg)
     target.mkdir(parents=True, exist_ok=True)
     if strays := sorted(path.name for path in target.iterdir() if path.name not in {*files, CHECKSUMS_NAME}):
-        msg = f'{target} holds files not in the deposit, which would be uploaded with it: {", ".join(strays)}'
+        msg = (
+            f'{target} holds files not in the deposit, which would be uploaded with it: {", ".join(strays)}. '
+            "Remove them from the folder, or add them to the deposit's files"
+        )
         raise ValueError(msg)
 
     sha256, md5 = {}, {}

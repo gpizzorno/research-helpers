@@ -1,13 +1,13 @@
 """Put many sweeps through few scheduler arrays: plan lists, unit queues, and quarantine.
 
 A sweep is one run directory, one manifest, and one array. The unit of work is a (run directory,
-task index) pair: exactly one slice of one sweep, which 'run_slice' already knows how to run and
-resume.
+task index) pair: exactly one slice of one sweep, the unit already run and resumed by
+'run_slice'.
 
 A queue is a text file of units, one per line, and each element of one array runs a contiguous block
 of them ('templates/queue.sbatch'). Nothing about a sweep changes.
 
-A unit is re-runnable, never re-partitioned. It names a slice by the index its manifest planned, so
+A unit is re-runnable, never re-partitioned. It points to a slice by the index planned in its manifest, so
 a queue regenerated with 'pending=True' after a partial run reproduces the same slices.
 """
 
@@ -51,10 +51,11 @@ QUEUE_SUFFIX = '.units'
 # appended to a set-aside file
 QUARANTINE_SUFFIX = '.quarantined'
 
-# how often 'build_units(pending=True)' reports progress
+# the number of sweeps read between progress lines of 'build_units(pending=True)'
 PENDING_PROGRESS = 250
 
-# a plan list line is a config and a run directory
+# the number of tab-separated fields on a plan list line (config, run directory) or a queue line
+# (run directory, task)
 PLAN_FIELDS = 2
 
 
@@ -118,7 +119,7 @@ def expand_run_dirs(patterns: Iterable[str | Path]) -> list[Path]:
             # glob.glob because Path.glob refuses an absolute pattern
             matches = [Path(match) for match in glob.glob(pattern) if (Path(match) / MANIFEST_NAME).exists()]  # noqa: PTH207
             if not matches:
-                msg = f'{pattern!r} matches no planned run directory'
+                msg = f'{pattern!r} matches no planned run directory. Plan the sweeps first, or check the glob'
                 raise FileNotFoundError(msg)
             found.update(matches)
             continue
@@ -146,7 +147,7 @@ def select_run_dirs(
     where_not: Mapping[str, Collection[str]] | None = None,
     manifest_class: type[SweepManifest] = Manifest,
 ) -> list[Path]:
-    """Keep the sweeps whose manifests match, to queue a campaign in parts.
+    """Keep the sweeps with manifests matching 'where' and not 'where_not', so that a campaign can be queued in parts.
 
     Arguments:
         run_dirs: planned run directories.
@@ -183,7 +184,7 @@ def build_units(
 
     Arguments:
         run_dirs: planned run directories.
-        pending: only the slices still holding an unfinished combination, as 'status' finds them.
+        pending: only the slices still holding an unfinished combination, found by 'missing_task_indices'.
         manifest_class: the class of the runs' manifests, for a project with its own ('SweepManifest').
 
     Returns:
@@ -224,14 +225,14 @@ def chunk(units: list[Unit], per_task: int, max_array: int) -> list[list[Unit]]:
 
     Arguments:
         units: the units.
-        per_task: units each element runs.
+        per_task: the number of units run by each element.
         max_array: elements per array.
 
     Returns:
         The groups, in order, each holding at most 'per_task * max_array' units.
 
     Raises:
-        ValueError: if 'per_task' or 'max_array' is below 1.
+        ValueError: if 'per_task' or 'max_array' is below one.
 
     """
     if per_task < 1 or max_array < 1:
@@ -253,12 +254,13 @@ def write_queues(
 
     An existing queue of the same stem is refused unless 'force' is set. A resumed queue
     takes a new stem. With 'force', every file of the old queue is removed first, so that a
-    shorter queue never leaves an old file behind.
+    shorter queue than the old one never leaves an old file behind.
 
     Arguments:
-        units: the units, in the order the elements should run them.
+        units: the units, in running order.
         out: the queue's stem.
-        per_task: units each element runs. Part of the queue: submit it with the same number.
+        per_task: the number of units run by each element. The queue's blocks depend on it, so the queue is
+            submitted with the same number.
         max_array: elements per array, and so per file. Defaults to the project's 'max-array'.
         force: replace an existing queue of this stem.
 
@@ -293,11 +295,11 @@ def write_queues(
 
 
 def read_units(path: Path | str, element: int, per_task: int) -> list[Unit]:
-    """Return the units that an array element runs.
+    """Return the units run by an array element.
 
     Arguments:
         path: the queue file.
-        element: the 1-based array element.
+        element: the one-based array element.
         per_task: units per element.
 
     Returns:
@@ -305,7 +307,7 @@ def read_units(path: Path | str, element: int, per_task: int) -> list[Unit]:
         past the end of the file.
 
     Raises:
-        ValueError: if 'element' or 'per_task' is below 1, or a line is malformed.
+        ValueError: if 'element' or 'per_task' is below one, or a line is malformed.
 
     """
     if element < 1 or per_task < 1:
@@ -317,7 +319,7 @@ def read_units(path: Path | str, element: int, per_task: int) -> list[Unit]:
     for raw in block:
         fields = raw.split('\t')
         if len(fields) != PLAN_FIELDS:
-            msg = f'{source}: malformed unit {raw!r}'
+            msg = f"{source}: malformed unit {raw!r}. Write the queue again with 'queue'"
             raise ValueError(msg)
         units.append(Unit(fields[0], int(fields[1])))
     return units
@@ -357,19 +359,19 @@ def quarantine(
 ) -> Counter[str]:
     """Set aside every result of these units, so that a pending queue runs them again.
 
-    This is for units that two processes ran at once. When a scheduler re-queues an element whose
-    node has stopped answering, the original process can keep running, and the same block then runs
-    twice, from two nodes, appending to the same part files. On network storage that leaves runs of
+    This is for units run by two processes at once. When a scheduler re-queues an element on a
+    node that has stopped answering, the original process can keep running, and the same block then runs
+    twice, from two nodes, appending to the same part files. On network storage that leaves stretches of
     NUL bytes and lines spliced together.
 
     Arguments:
-        units: the units the duplicated elements ran ('read_units' of each element).
+        units: the units run by the duplicated elements ('read_units' of each element).
         apply: rename the files. Without it, only count them.
         artefacts_dir: the run directory's subdirectory holding per-combination artefacts.
         manifest_class: the class of the runs' manifests, for a project with its own ('SweepManifest').
 
     Returns:
-        Counts of 'units', 'part files', 'damaged part files' and 'artefacts' found, and of files
+        Counts of 'units', 'part files', 'damaged part files', and 'artefacts' found, and of files
         'set aside'.
 
     """

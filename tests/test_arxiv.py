@@ -233,7 +233,10 @@ def test_a_marker_left_in_the_upload_is_reported_with_its_lines(project):
 
     problems = check(manifest())
 
-    assert problems == [f'marker [PAGE] left in paper.tex: line {page}', 'marker [ID] left in paper.bbl: line 4']
+    assert problems == [
+        f'marker [PAGE] left in paper.tex: line {page}. Remove it before uploading',
+        'marker [ID] left in paper.bbl: line 4. Remove it before uploading',
+    ]
 
 
 def test_no_marker_is_looked_for_unless_one_is_configured(project):
@@ -246,7 +249,7 @@ def test_markers_given_to_the_check_replace_the_projects(project):
     _mark(project, markers=['[ID]'])
 
     assert check(manifest(), markers=['As shown']) == [
-        f'marker As shown left in paper.tex: line {_line_of(project, "As shown")}',
+        f'marker As shown left in paper.tex: line {_line_of(project, "As shown")}. Remove it before uploading',
     ]
 
 
@@ -265,7 +268,7 @@ def test_a_marker_on_many_lines_names_the_first_few_and_the_count(project):
     _touch_bbl_after_paper(project)
 
     assert check(manifest()) == [
-        'marker [ID] left in paper.bbl: lines 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, ... (12 in all)',
+        'marker [ID] left in paper.bbl: lines 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, ... (12 in all). Remove it before uploading',
     ]
 
 
@@ -322,6 +325,19 @@ def test_an_absent_bbl_is_reported(project):
     assert any('no .bbl found' in problem for problem in check(manifest()))
 
 
+def test_a_bbl_not_written_by_biber_is_reported_as_such(project):
+    (project / 'tex' / 'out_dir' / 'paper.bbl').write_text(
+        '\\begin{thebibliography}{1}\n\\end{thebibliography}\n',
+        encoding='utf-8',
+    )
+    _touch_bbl_after_paper(project)
+
+    problems = check(manifest())
+
+    assert any('has no biblatex format line' in problem for problem in problems)
+    assert not any('no .bbl found' in problem for problem in problems)
+
+
 def test_a_bbl_in_the_wrong_format_is_reported(project):
     _touch_bbl_after_paper(project)
     (project / 'tex' / 'out_dir' / 'paper.bbl').write_text(
@@ -361,6 +377,14 @@ def test_microtype_expansion_is_fine_under_an_engine_that_supports_it(project):
     _touch_bbl_after_paper(project)
 
     assert check(manifest(), engine='pdflatex') == []
+
+
+def test_microtype_expansion_in_a_comment_is_not_reported(project):
+    commented = PAPER.replace('\\usepackage[expansion=false]{microtype}', '% \\usepackage[expansion=true]{microtype}')
+    (project / 'tex' / 'paper.tex').write_text(commented, encoding='utf-8')
+    _touch_bbl_after_paper(project)
+
+    assert not any('expansion=true' in problem for problem in check(manifest()))
 
 
 # --- reading the .bbl -------------------------------------------------------------------------
@@ -444,7 +468,7 @@ def test_the_report_names_what_was_left_out(project):
 
     text = report(files, check(files), unused_files=unused(files))
 
-    assert 'not uploaded, since paper.tex does not read them: tables/retired.tex' in text
+    assert 'not uploaded, since no \\input or \\includegraphics in paper.tex reads them: tables/retired.tex' in text
 
 
 def test_an_empty_manifest_says_so():
@@ -502,12 +526,12 @@ def test_alt_text_without_a_width_is_a_problem_with_its_line(project):
 
 def test_a_missing_pdf_property_is_a_warning(project):
     assert warnings(manifest()) == [
-        'no pdftitle or pdfauthor in the uploaded TeX: set them with \\hypersetup, or the PDF arXiv builds lacks them',
+        'no pdftitle or pdfauthor in the uploaded TeX: set them with \\hypersetup, or the PDF built by arXiv will lack them',
     ]
 
     _with_body(project, '\\hypersetup{pdftitle={Scores}, % pdfauthor={left in a comment}\n}')
     assert warnings(manifest()) == [
-        'no pdfauthor in the uploaded TeX: set them with \\hypersetup, or the PDF arXiv builds lacks them',
+        'no pdfauthor in the uploaded TeX: set it with \\hypersetup, or the PDF built by arXiv will lack it',
     ]
 
     _with_body(project, '\\hypersetup{pdftitle={Scores}, pdfauthor={A. Author}}')
@@ -601,7 +625,7 @@ def test_an_abstract_too_long_or_refused_is_reported(project, tmp_path):
 
     refused = FORM_PAPER.replace('7 graphs.', 'the methods of \\citet{key}.')
     (project / 'tex' / 'paper.tex').write_text(refused, encoding='utf-8')
-    with pytest.raises(UnsupportedTeXError, match='give it with --abstract'):
+    with pytest.raises(UnsupportedTeXError, match='pass the file with --abstract'):
         form()
 
     written = tmp_path / 'abstract.txt'
@@ -622,4 +646,4 @@ def test_the_form_command_prints_the_fields_and_fails_on_a_long_abstract(project
 
     (project / 'tex' / 'paper.tex').write_text(PAPER, encoding='utf-8')
     assert main(['arxiv', '--form']) == 1
-    assert 'has no \\title, \\author, an abstract' in capsys.readouterr().err
+    assert 'has no \\title, \\author, or abstract' in capsys.readouterr().err

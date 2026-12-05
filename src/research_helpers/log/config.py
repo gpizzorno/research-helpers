@@ -49,7 +49,7 @@ def _level(value: int | str) -> int:
 
 
 def _wants_colour(choice: str, stream: TextIO) -> bool:
-    """Decide whether to colour output, given the setting and where it is going."""
+    """Decide whether to colour output, given the setting and the output stream."""
     if choice == 'never':
         return False
     if choice == 'always':
@@ -58,7 +58,7 @@ def _wants_colour(choice: str, stream: TextIO) -> bool:
 
 
 def add_module_name(_logger: WrappedLogger, _method_name: str, event_dict: EventDict) -> EventDict:
-    """Record which logger an event came from."""
+    """Record the name of the logger emitting an event."""
     record = event_dict.get('_record')
     name = record.name if record is not None else event_dict.get('logger')
     if name:
@@ -92,16 +92,17 @@ def setup_logging(  # noqa: PLR0913
     colour: str | None = None,
     stream: TextIO | None = None,
 ) -> None:
-    """Configure logging, replacing any configuration this module made earlier.
+    """Configure logging, replacing any earlier configuration made by this module.
 
     Arguments:
         console_level: minimum level shown on the console.
         file_level: minimum level written to file.
         library_level: minimum level of every logger not obtained from 'get_logger'.
             A library given a level of its own with 'logging.getLogger(name).setLevel' keeps it.
-        directory: where to write log files. None means console output only.
+        directory: the directory for log files. None falls back to the project's setting, and without a
+            setting only the console is written.
         colour: 'auto' to colour only a terminal, or 'always' / 'never'.
-        stream: where console output goes, defaulting to stdout.
+        stream: the stream for console output, defaulting to stdout.
 
     """
     global _console_handler, _file_handler, _configured, _project_level  # noqa: PLW0603
@@ -163,14 +164,14 @@ def setup_logging(  # noqa: PLR0913
 
     root.setLevel(libraries)
     _project_level = min(console, to_file) if settings.directory is not None else console
-    # loggers obtained before this call, e.g. at import time, take the levels
+    # loggers obtained before this call, e.g. at import time, take the project's level
     for name in tuple(_project_loggers):
         logging.getLogger(name).setLevel(_project_level)
     _configured = True
 
 
 def reset_logging() -> None:
-    """Remove the handlers this module installed, and the levels assigned to loggers from 'get_logger'."""
+    """Remove the handlers installed by this module, and the levels assigned to loggers from 'get_logger'."""
     global _console_handler, _file_handler, _configured, _project_level  # noqa: PLW0603
 
     root = logging.getLogger()
@@ -190,7 +191,7 @@ def get_logger(name: str | None = None, **context: Any) -> structlog.stdlib.Boun
     """Return a logger at the project's level.
 
     Arguments:
-        name: logger name, normally '__name__'. None names the calling module.
+        name: logger name, normally '__name__'. None stands for the calling module's name.
         **context: fields bound to every event from this logger, e.g. task='resolution'.
 
     Returns:
@@ -201,7 +202,7 @@ def get_logger(name: str | None = None, **context: Any) -> structlog.stdlib.Boun
         setup_logging()
 
     if name is None:
-        # the name structlog would infer at the first event
+        # the name inferred by structlog at the first event
         name = str(sys._getframe(1).f_globals.get('__name__', '__main__'))  # noqa: SLF001
     _project_loggers.add(name)
     logging.getLogger(name).setLevel(_project_level)
@@ -214,11 +215,11 @@ def set_log_file(name: str, filename: str) -> Path:
     """Route one logger's records to their own file.
 
     Arguments:
-        name: the logger name, as passed to 'get_logger' (normally a module's '__name__').
+        name: the logger name passed to 'get_logger', normally a module's '__name__'.
         filename: the file, relative to the configured log directory.
 
     Returns:
-        The path records will be written to.
+        The path of the file receiving the records.
 
     Raises:
         RuntimeError: if file logging is not configured.

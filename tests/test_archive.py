@@ -303,7 +303,7 @@ def test_checksums_given_as_a_mapping_need_their_folder(deposit):
     entries = {'README.md': digest(deposit / 'README.md')}
 
     assert verify_checksums(entries, deposit).ok
-    with pytest.raises(ValueError, match='need the folder'):
+    with pytest.raises(ValueError, match='need the base folder'):
         verify_checksums(entries)
 
 
@@ -359,8 +359,8 @@ def test_unpack_places_every_file(packed, tmp_path):
 @pytest.mark.parametrize(
     ('members', 'message'),
     [
-        ([('../evil.txt', b'x')], 'outside its folder'),
-        ([('/etc/evil', b'x')], 'outside its folder'),
+        ([('../evil.txt', b'x')], 'outside the destination'),
+        ([('/etc/evil', b'x')], 'outside the destination'),
         ([('other/file.txt', b'x')], 'outside deposit/'),
         ([('deposit/link', '/etc/passwd')], 'not a regular file'),
     ],
@@ -381,7 +381,7 @@ def test_unpack_refuses_a_file_its_checksums_do_not_list_or_record_otherwise(pac
     (data / 'deposit' / 'README.md').write_text('kept\n', encoding='utf-8')
 
     unlisted = {name: value for name, value in checksums.items() if name != 'deposit/models/b.pt'}
-    with pytest.raises(ValueError, match='which its checksums do not list'):
+    with pytest.raises(ValueError, match='not listed in its checksums'):
         unpack(archive, data, checksums=unlisted)
     wrong = {**checksums, 'deposit/models/a.pt': '0' * 64}
     with pytest.raises(ValueError, match='other bytes than its checksum records'):
@@ -470,5 +470,5 @@ def test_dist_refuses_a_stray_file_and_a_name_with_a_folder(built, tmp_path):
 
     with pytest.raises(ValueError, match=r'notes\.txt'):
         dist(upload, built)
-    with pytest.raises(ValueError, match='one flat folder'):
+    with pytest.raises(ValueError, match='may not hold'):
         dist(tmp_path / 'other', {'models/v1.tar.gz': built['models.tar.gz']})

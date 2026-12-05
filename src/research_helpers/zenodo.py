@@ -1,8 +1,8 @@
 """Fetch the files of a Zenodo record, each checked before it is placed.
 
-A record is named by its DOI, its URL, or its id. A concept DOI, the one shared by every version of a deposit, resolves
+A record is identified by its DOI, its URL, or its id. A concept DOI, the one shared by every version of a deposit, resolves
 to the latest version. Each file is downloaded into a staging folder beside its destination, checked against the MD5
-recorded by Zenodo and against the 'SHA256SUMS' that a deposit assembled by 'archive.dist' carries, and moved into place
+recorded by Zenodo and against the 'SHA256SUMS' included in a deposit assembled with 'archive.dist', and moved into place
 only once it passes. A file already present with the recorded bytes is not downloaded again.
 """
 
@@ -52,7 +52,7 @@ def record_id(doi: str) -> str:
     """Return the record id at the end of a DOI, a record URL, or a bare id.
 
     Raises:
-        ValueError: if it does not end in a number.
+        ValueError: if 'doi' does not end in a number.
 
     """
     match = re.search(r'(\d+)/?\s*$', doi)
@@ -124,11 +124,11 @@ def describe(record: dict[str, Any]) -> str:
 
 
 def download(url: str, destination: Path | str, *, size: int = 0) -> Path:
-    """Stream a file to disk, writing beside the destination and renaming once the size checks.
+    """Stream a file to disk, writing beside the destination and renaming once the size, if given, is confirmed.
 
     Arguments:
         url: the file's download link.
-        destination: where to write it.
+        destination: the path written to.
         size: its size in bytes, checked if given.
 
     Returns:
@@ -136,7 +136,7 @@ def download(url: str, destination: Path | str, *, size: int = 0) -> Path:
 
     Raises:
         RuntimeError: if the server refuses, or fewer or more bytes arrive than 'size'. The destination is then left
-            as it was.
+            unchanged.
 
     """
     target = Path(destination)
@@ -158,7 +158,7 @@ def download(url: str, destination: Path | str, *, size: int = 0) -> Path:
         print()
     if size and written != size:
         partial.unlink()
-        msg = f'{target.name}: {written:,} bytes arrived of the {size:,} the record lists. Run again'
+        msg = f'{target.name}: {written:,} bytes arrived of the {size:,} listed by the record. Run again'
         raise RuntimeError(msg)
     partial.replace(target)
     return target
@@ -202,8 +202,8 @@ def fetch(
 
     Raises:
         RuntimeError: if the record or a file cannot be read, or a file fails its checks. A file placed before the
-            failure stays, checked, and the rest are left as they were.
-        ValueError: if the DOI holds no record id, the record lists no files, or a name is not in it.
+            failure stays, checked, and the rest are left unchanged.
+        ValueError: if the DOI holds no record id, the record lists no files, or a name is not in the record.
 
     """
     record = fetch_record(doi, api=api)
@@ -222,7 +222,7 @@ def fetch(
             listing = files[CHECKSUMS_NAME]
             checksums = download(listing.url, Path(staging) / CHECKSUMS_NAME, size=listing.size)
             if not _matches(checksums, listing, {}):
-                msg = f'{CHECKSUMS_NAME} failed the MD5 of {describe(record)}. Run again'
+                msg = f'{CHECKSUMS_NAME} does not match its MD5 in {describe(record)}. Run again'
                 raise RuntimeError(msg)
             sums = read_checksums(checksums)
         for name in wanted:

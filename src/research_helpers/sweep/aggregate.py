@@ -1,8 +1,8 @@
 """Combine several runs of the same grid into one table with confidence intervals.
 
 Grouping is by the parameters, never by 'combination_id'. The id hashes the constants along with
-the parameters, which is what stops two datasets colliding in a shared results table—and means
-the same parameter setting carries a *different* id in every run.
+the parameters, which stops two datasets colliding in a shared results table—and means that the
+same parameter setting carries another id in a run with other constants.
 """
 
 from __future__ import annotations
@@ -23,12 +23,12 @@ if TYPE_CHECKING:
 
 __all__ = ['aggregate_runs']
 
-# recorded by the engine, so never aggregated as a metric.
+# recorded by the engine, so never aggregated as a metric
 BOOKKEEPING = ('combination_id', 'task_index')
 
 
 def _metric_columns(frame: pd.DataFrame, group_by: Sequence[str]) -> list[str]:
-    """Return the numeric columns that are measurements rather than configuration."""
+    """Return the numeric columns other than the grouping columns and the engine's bookkeeping."""
     import pandas as pd  # noqa: PLC0415
 
     excluded = {*group_by, *BOOKKEEPING}
@@ -61,8 +61,8 @@ def aggregate_runs(
         half-width of the interval, and the standard error.
 
     Raises:
-        ValueError: if no run directories were given, if they share no parameter setting, or if
-            'group_by' contains 'combination_id'.
+        ValueError: if no run directories were given, if none holds results, if a grouping column is
+            missing from the results, or if 'group_by' contains 'combination_id'.
 
     """
     import pandas as pd  # noqa: PLC0415
@@ -77,7 +77,7 @@ def aggregate_runs(
     if 'combination_id' in group_by:
         msg = (
             "group by the parameters, not 'combination_id': the id hashes the constants too, so "
-            'the same setting carries a different id in every run and each group would hold one '
+            'the same setting carries another id in each run with other constants, and each group would hold one '
             "observation. Pass the swept parameter names, or omit 'group_by' to read them from the "
             'manifest.'
         )
@@ -91,13 +91,19 @@ def aggregate_runs(
             frame['run_dir'] = str(directory)
             frames.append(frame)
     if not frames:
-        msg = f'none of the {len(directories)} run directories hold any results yet'
+        msg = (
+            f'none of the {len(directories)} run directories hold any results yet. Run the sweeps, or check the '
+            'directories given'
+        )
         raise ValueError(msg)
 
     combined = pd.concat(frames, ignore_index=True)
     missing = [column for column in group_by if column not in combined.columns]
     if missing:
-        msg = f'no column {missing} in the results, the runs may not share a grid'
+        msg = (
+            f'no column {missing} in the results, the runs may not share a grid. '
+            "Pass 'group_by' with parameters shared by every run"
+        )
         raise ValueError(msg)
 
     chosen = list(metrics) if metrics is not None else _metric_columns(combined, group_by)

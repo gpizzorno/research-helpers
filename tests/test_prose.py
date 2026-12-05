@@ -146,6 +146,14 @@ def test_a_registry_matching_its_document_is_current():
 
 
 @pytest.mark.usefixtures('project')
+def test_one_current_entry_is_reported_in_the_singular():
+    prose = ProseRegistry()
+    prose.add(ProseNumber('mean-k', 'OSLOM finds {} communities on average', lambda: ('143',)))
+
+    assert prose.report(prose.check()) == 'OK: the one prose number is current\n'
+
+
+@pytest.mark.usefixtures('project')
 def test_a_changed_number_is_stale_and_the_report_shows_what_is_printed():
     prose = registry(**{'mean-k': '148.6'})
 
@@ -201,7 +209,7 @@ def test_a_known_discrepancy_that_is_still_wrong_is_open_not_a_failure():
 
     assert not found
     assert found.open_discrepancies == 1
-    assert '1 known discrepancies still open' in prose.report(found)
+    assert '1 known discrepancy still open' in prose.report(found)
 
 
 @pytest.mark.usefixtures('project')
@@ -212,7 +220,7 @@ def test_a_known_discrepancy_corrected_in_the_text_must_leave_the_list():
     found = prose.check()
 
     assert found.fixed == ['debris']
-    assert 'remove them from the known discrepancies' in prose.report(found)
+    assert 'remove the corrected or orphaned keys from the known discrepancies' in prose.report(found)
 
 
 @pytest.mark.usefixtures('project')
@@ -326,7 +334,7 @@ def test_an_unknown_document_is_reported_without_quotes_or_a_traceback(capsys):
 def test_the_audit_is_written_where_asked(project, capsys):
     assert registry().main(['--audit', '--out', 'audit/paper.md']) == 0
 
-    assert (project / 'audit' / 'paper.md').read_text(encoding='utf-8').startswith('# Prose-number audit: paper')
+    assert (project / 'audit' / 'paper.md').read_text(encoding='utf-8').startswith('# Prose-Number Audit: paper')
     assert 'wrote audit/paper.md' in capsys.readouterr().out
 
 
@@ -403,3 +411,27 @@ def test_the_registry_audits_a_document_from_the_wiring():
     found = registry().audit()
 
     assert {o.token: o.category for o in found}['0.386'] == 'cited-float', 'tables come from the wiring'
+
+
+def test_a_number_in_a_declared_fragment_is_classed_apart_with_its_reason():
+    occurrences = audit(PAPER, list(registry()), untraced={'ran 20 seeds': 'the seed count of the protocol'})
+    by_token = {occurrence.token: occurrence for occurrence in occurrences}
+
+    assert by_token['20'].category == 'declared'
+    assert by_token['20'].detail == 'the seed count of the protocol'
+    assert by_token['1,606'].category != 'declared', 'only the numbers inside the fragment'
+    assert '**1** declared without a source' in audit_report(occurrences)
+
+
+@pytest.mark.usefixtures('project')
+def test_the_registry_audit_reads_its_untraced_fragments():
+    prose = registry()
+    prose.untraced['ran 20 seeds'] = 'the seed count of the protocol'
+
+    assert {o.token: o.category for o in prose.audit()}['20'] == 'declared'
+
+
+def test_a_number_in_a_footnotetext_is_audited_like_one_in_a_footnote():
+    text = PAPER.replace('\\label{sec:9}', '\\footnotetext{Measured on 314 nodes.}\n\\label{sec:9}')
+
+    assert classified(text)['314'] == 'untraced'

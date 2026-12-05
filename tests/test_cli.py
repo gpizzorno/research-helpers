@@ -284,7 +284,8 @@ def test_arxiv_says_what_it_left_out(project, capsys):
     (project / 'tex' / 'tables' / 'retired.tex').write_text('a table nothing inputs\n', encoding='utf-8')
 
     assert main(['arxiv', '--dry-run']) == 0
-    assert 'not uploaded, since paper.tex does not read them: tables/retired.tex' in capsys.readouterr().out
+    left_out = 'not uploaded, since no \\input or \\includegraphics in paper.tex reads them: tables/retired.tex'
+    assert left_out in capsys.readouterr().out
 
 
 def test_arxiv_reports_what_would_be_rejected_and_fails(project, capsys):

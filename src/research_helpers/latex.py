@@ -49,7 +49,7 @@ SIGN_HYPHEN = re.compile(r'(?<!\d)-(?=[\d.])')
 # default trim for a rule beneath a spanning heading, or between groups of rows
 DEFAULT_TRIM = 'lr'
 
-# environments taking a width argument before the column spec
+# environments taking a width argument before the column specification
 SIZED_ENVIRONMENTS = ('tabulary', 'tabularx', 'tabular*')
 
 DEFAULT_ENVIRONMENT = 'tabulary'
@@ -61,7 +61,7 @@ FULL_WIDTH = '\\textwidth'
 NARROW_POSITION = 'H'
 WIDE_POSITION = 't'
 
-# chktex warning 24 fires on the space LaTeX ignores after \label
+# chktex warning 24 fires on the indentation before \label, ignored by LaTeX at the start of a line
 CHKTEX_SUPPRESSION = '% chktex 24'
 
 # a header cell shorter than this collapses to its content width
@@ -125,11 +125,12 @@ def table(  # noqa: PLR0913
         body_rows: the data rows, cells already formatted as strings. A row of one cell holding only a rule,
             e.g. ['\\midrule'] or ['\\cmidrule(lr){1-3}'], is written as that rule between the rows around it.
         caption: caption text, as LaTeX.
-        label: the '\\label' value, e.g. 'tab:morph-curve'. Also the table's identity.
+        label: the '\\label' value, e.g. 'tab:scores'. Also the table's identity.
         wide: use 'table*', spanning both columns.
         prologue: raw lines inserted after the first header row, e.g. a '\\cmidrule'.
-        environment: the tabular environment, e.g. 'tabulary', 'tabularx' or 'tabular'.
-        width: explicit width for the environments that take one. Defaults to '\\textwidth' or column width.
+        environment: the tabular environment, e.g. 'tabulary', 'tabularx', or 'tabular'.
+        width: explicit width for the environments that take one. Defaults to the project's column width for a
+            narrow 'tabularx' or 'tabular*', and to '\\textwidth' otherwise.
         column_width_in: overrides the project's '\\columnwidth' for this call.
         setup: raw commands emitted inside the float, before the tabular begins.
         style: font commands applied inside the float.
@@ -143,11 +144,11 @@ def table(  # noqa: PLR0913
 
     Raises:
         ValueError: if the label is empty.
-        UnsupportedMathError: if maths that is to be set as text uses anything the converter does not support.
+        UnsupportedMathError: if maths to be set as text uses anything unsupported by the converter.
 
     """
     if not label:
-        msg = 'a table needs a label: it is the name of the file written and what the paper inputs'
+        msg = 'a table needs a label: it gives the name of the file written by the build and input by the paper'
         raise ValueError(msg)
 
     if resolve(current_project().latex, text_math=text_math).text_math:
@@ -207,7 +208,7 @@ def header(text: str, expand: str | None = None, size: str = DEFAULT_HEADER_SIZE
 
 
 def half_up(value: float, places: int = 2) -> str:
-    """Round half away from zero, the way a reader expects and 'format' does not.
+    """Round half away from zero, the rounding expected by a reader, unlike 'format'.
 
     Arguments:
         value: the number to round.
@@ -239,7 +240,7 @@ def dash_range(text: str, dash: str = '--') -> str:
 
     Arguments:
         text: a range written with a hyphen, e.g. '1337-1362'.
-        dash: what to replace the hyphen with, e.g. '--' (an en-dash in LaTeX).
+        dash: the replacement for the hyphen, e.g. '--' (an en-dash in LaTeX).
 
     Returns:
         The range, typeset.
@@ -269,7 +270,7 @@ def rule(columns: int, trim: str = DEFAULT_TRIM) -> list[str]:
         trim: ends of the rule to trim.
 
     Returns:
-        A one-cell row holding the rule, which 'table' writes without a row terminator.
+        A one-cell row holding the rule, written by 'table' without a row terminator.
 
     """
     return [f'\\cmidrule({trim}){{1-{columns}}}']
@@ -278,7 +279,7 @@ def rule(columns: int, trim: str = DEFAULT_TRIM) -> list[str]:
 def grouped_rows(label: str, rows: list[list[str]]) -> list[list[str]]:
     r"""Put a label in the first column of a block of rows, spanning the block and centred on it.
 
-    The span is a '\multirow', so the manuscript needs the 'multirow' package.
+    The span is a '\\multirow', so the manuscript needs the 'multirow' package.
 
     Arguments:
         label: the block's label, as LaTeX.
@@ -314,8 +315,8 @@ def spanning(
         trim: the ends of each rule to trim.
 
     Returns:
-        The row, for the first of 'table''s 'header_rows', and the rules, for its 'prologue', which
-        'table' writes after the first header row.
+        The row, for the first of 'table''s 'header_rows', and the rules, for its 'prologue',
+        written by 'table' after the first header row.
 
     Raises:
         ValueError: if a group spans fewer than one column.
@@ -326,7 +327,7 @@ def spanning(
     column = 1
     for heading, width in groups:
         if width < 1:
-            msg = f'the heading {heading!r} spans {width} columns; a group spans at least one'
+            msg = f'the heading {heading!r} spans {width} columns, but a group spans at least one'
             raise ValueError(msg)
         if heading:
             row.append(f'\\multicolumn{{{width}}}{{{align}}}{{{heading}}}')
@@ -343,11 +344,11 @@ def place(float_text: str, placement: tuple[str, str]) -> str:
     'table' writes a float for a two-column document: 'table*' across both columns, or 'table' at '[H]' in one.
     In a single-column document each table takes one of two classes instead.
 
-    - FULL: a 'table' at the position (TBP, TOP, or BOTTOM), exactly '\\textwidth' wide. A 'tabular' is stretched
-      to the width as a 'tabular*', with the space going between the columns. A 'tabulary' with no column that
-      wraps ('L', 'C', 'R', or 'J') is set at its natural width first, since it would otherwise stretch with a "No
-      suitable columns!" warning. A 'tabularx', a 'tabular*', or a 'tabulary' with a wrapping column is already
-      set to a width, and is kept.
+    - FULL: a 'table' at the position (TBP, TOP, or BOTTOM), '\\textwidth' wide unless already set to a width. A
+      'tabular' is stretched to the width as a 'tabular*', with the space going between the columns. A 'tabulary'
+      with no column that wraps ('L', 'C', 'R', or 'J') is set at its natural width first, since it would
+      otherwise stretch with a "No suitable columns!" warning. A 'tabularx', a 'tabular*', or a 'tabulary' with
+      a wrapping column is already set to a width, and is kept.
     - WRAP: a 'wraptable' at its natural width on the position's side (RIGHT or LEFT), with the text flowing round
       it. The manuscript needs the 'wrapfig' package.
 
@@ -385,7 +386,10 @@ def place(float_text: str, placement: tuple[str, str]) -> str:
         text, environment = _natural_width(text), 'tabular'
     if environment == 'tabular':
         if text.count('\\begin{tabular}{') > 1:
-            msg = 'a tabular nested in the table cannot be told from the table, so it cannot be stretched'
+            msg = (
+                'the table holds two tabulars, and the one to stretch cannot be told apart. Write the outer one as a '
+                'tabularx or tabular*, which is kept at its own width'
+            )
             raise ValueError(msg)
         text = text.replace('\\begin{tabular}{', '\\begin{tabular*}{\\textwidth}{@{\\extracolsep{\\fill}}')
         text = text.replace('\\end{tabular}', '\\end{tabular*}')
@@ -411,9 +415,9 @@ def check_placement(placement: tuple[str, str]) -> tuple[str, str]:
 
 
 def _natural_width(text: str) -> str:
-    """Set a 'tabulary' or 'tabularx' at its natural width, as a 'tabular' whose wrapping columns are plain.
+    """Set a 'tabulary' or 'tabularx' at its natural width, as a 'tabular' with its wrapping columns made plain.
 
-    A 'tabulary' whose columns are all plain does not shrink to its content: it spreads to the width it is given.
+    A 'tabulary' with only plain columns does not shrink to its content: it spreads to the width it is given.
     """
 
     def plain(match: re.Match[str]) -> str:
@@ -437,10 +441,11 @@ def _outside_braces(spec: str) -> str:
 def packages(document: str | None = None) -> dict[str, str]:
     r"""Return the LaTeX packages shipped with research-helpers, for copying beside a manuscript.
 
-    'research-helpers sty' installs those needed by a document and reports a copy that no longer matches.
+    'research-helpers sty' installs those needed by a document, replacing a copy that differs from the shipped one,
+    and with '--check' reports such a copy instead.
 
     Arguments:
-        document: a document whose manuscript selects the packages: those it loads with '\\usepackage' outside a
+        document: a document, with its manuscript selecting the packages: those it loads with '\\usepackage' outside a
             comment, and 'rhtextmath.sty' as well when 'latex.text-math' is set. Every package when None.
 
     Returns:

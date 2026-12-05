@@ -2,7 +2,7 @@
 
 Wiring is read from '[tool.research-helpers]' in the project's 'pyproject.toml'.
 
-Settings resolve in three layers, each overriding the last:
+Settings resolve in three layers, each overriding the one before it:
 
 1. the dataclass defaults below, so everything works with no configuration at all
 2. '[tool.research-helpers]' in 'pyproject.toml', which overrides defaults
@@ -41,16 +41,15 @@ __all__ = [
     'resolve',
 ]
 
-# an ancestor directory holding any of these is the project root. 'pyproject.toml' comes first
-# because it is also where the settings live.
+# the nearest directory, from the start upward, holding any of these is the project root
 ROOT_MARKERS = ('pyproject.toml', '.git')
 
-# overrides the search entirely, for hosts where the checkout is not an ancestor of the CWD
+# overrides the search entirely, for hosts with the checkout outside the ancestors of the working directory
 ROOT_ENV_VAR = 'RESEARCH_HELPERS_ROOT'
 
 TOOL_TABLE = 'research-helpers'
 
-# the table naming further documents, beside the paper. 'paper' itself is configured by
+# the table holding further documents, beside the paper. 'paper' itself is configured by
 # '[tool.research-helpers.paper]' and is always present
 DOCUMENTS_TABLE = 'documents'
 PAPER_DOCUMENT = 'paper'
@@ -58,21 +57,21 @@ PAPER_DOCUMENT = 'paper'
 PROFILES = ('screen', 'print')
 COLOURS = ('auto', 'always', 'never')
 
-# the settings of a document that only its manuscript uses
+# the settings of a document used only with a manuscript
 MANUSCRIPT_FIELDS = ('main', 'bbl')
 
-# settings whose value must be one of a fixed set, whatever section they appear in
+# settings restricted to a fixed set of values, in any section
 CHOICES: Mapping[str, tuple[str, ...]] = MappingProxyType({'profile': PROFILES, 'colour': COLOURS})
 
-# every length is stored internally in inches, because that is the unit matplotlib's figsize
-# takes. A length field is named '<name>_in', and its key may be written with any of these
-# suffixes instead: 'text-width-mm' sets the same field as 'text-width-in'.
-#
-# 'pt' is the TeX point, 1/72.27 in, which is what '\showthe\textwidth' prints, not the
-# PostScript big point of 1/72 in that '\includegraphics' works in
-# how many decimal places 'doctor' shows a float to
+# the decimal places shown by 'doctor' for a float
 DISPLAY_PLACES = 4
 
+# every length is stored internally in inches, because matplotlib's figsize takes inches. A length
+# field is named '<name>_in', and its key may be written with any of these suffixes instead:
+# 'text-width-mm' sets the same field as 'text-width-in'
+#
+# 'pt' is the TeX point, 1/72.27 in, printed by '\showthe\textwidth', not the PostScript
+# big point of 1/72 in, used by '\includegraphics'
 INCH_SUFFIX = '_in'
 UNITS_IN_INCHES: Mapping[str, float] = MappingProxyType(
     {
@@ -94,17 +93,17 @@ class ProjectRootNotFoundError(RuntimeError):
 
 @dataclass(frozen=True)
 class PaperSettings:
-    """Where the manuscript and its generated inputs live, relative to the project root."""
+    """The locations of the manuscript and its generated inputs, relative to the project root."""
 
     main: Path = Path('tex/paper.tex')
     tables_dir: Path = Path('tex/tables')
     figures_dir: Path = Path('tex/figures')
     bbl: Path = Path('tex/out_dir/paper.bbl')
     build_dir: Path = Path('build')
-    text_width_in: float = 6.45  # the document's '\\textwidth', in inches
-    column_width_in: float = 3.04  # the document's '\\columnwidth', in inches
+    text_width_in: float = 6.45  # the document's '\textwidth', in inches
+    column_width_in: float = 3.04  # the document's '\columnwidth', in inches
     # false in a repository that publishes the document's floats but not its source. A check then
-    # compares each float with its installed copy, and 'main' and 'bbl' are not used
+    # compares each artefact with its installed copy, and 'main' and 'bbl' are not used
     manuscript: bool = True
 
 
@@ -123,24 +122,25 @@ class FigureSettings:
 
 @dataclass(frozen=True)
 class LogSettings:
-    """Where logs go and how much of them. Every value stays overridable per call."""
+    """The logs' destination and levels. Every value stays overridable per call."""
 
     directory: Path | None = None  # log directory, relative to the project root, None for console output only
     console_level: str = 'INFO'
     file_level: str = 'DEBUG'
     library_level: str = 'WARNING'  # every logger not obtained from get_logger, i.e. other libraries'
-    colour: str = 'auto'  # console logging level, file logging level, and colour setting
+    colour: str = 'auto'  # 'auto', 'always', or 'never'
 
 
 @dataclass(frozen=True)
 class SweepSettings:
-    """Where parameter sweeps run, and what to assume about a shared node."""
+    """The directory for parameter sweeps, and the assumptions about a shared node."""
 
     runs_dir: Path = Path('runs')  # directory holding one subdirectory per planned sweep
-    contention_factor: float | None = None  # how much slower a combination runs inside a full array vs. alone on a node
-    # deliberately unset by default: it depends on the partition, the array width and the workload,
-    # should be measured once by timing the same combinations alone and inside an array
-    max_array: int = 1000  # the most elements one array should carry: caps a planned width and cuts queue files
+    # deliberately unset by default: it depends on the partition, the array width, and the workload,
+    # and should be measured once by timing the same combinations alone and inside an array
+    contention_factor: float | None = None  # a combination's runtime in a full array over its runtime alone on a node
+    # the largest number of elements in one array: caps a sweep's planned width and splits a queue across files
+    max_array: int = 1000
 
 
 @dataclass(frozen=True)
@@ -190,7 +190,10 @@ SECTIONS: Mapping[str, type[Settings]] = MappingProxyType(
 
 @dataclass(frozen=True)
 class Project:
-    """A project's wiring, with every path resolved to an absolute location."""
+    """A project's wiring, with every path resolved to an absolute location.
+
+    The defaults returned outside any project keep their relative paths.
+    """
 
     root: Path
     paper: PaperSettings = PaperSettings()
@@ -200,10 +203,10 @@ class Project:
     arxiv: ArxivSettings = ArxivSettings()
     latex: LatexSettings = LatexSettings()
     floats: FloatSettings = FloatSettings()
-    pyproject: Path | None = None  # the file the settings were read from, or None if they are pure defaults
+    pyproject: Path | None = None  # the file supplying the settings, or None if they are pure defaults
     sources: Mapping[str, str] = field(
         default_factory=lambda: MappingProxyType({}),
-    )  # dotted setting name to 'pyproject', 'default', 'derived', or 'inherited'
+    )  # dotted setting name to 'pyproject', 'default', 'derived', 'inherited', or 'argument'
     documents: Mapping[str, PaperSettings] = field(
         default_factory=lambda: MappingProxyType({}),
     )  # further documents beside the paper, by name
@@ -238,13 +241,14 @@ class Project:
 
         Arguments:
             start: directory to search upward from. Defaults to the current working directory.
-            **overrides: settings objects ('paper', 'figures', 'arxiv', 'latex', ...) replacing what was loaded.
+            **overrides: settings objects ('paper', 'figures', 'arxiv', 'latex', ...) replacing the loaded settings.
 
         Returns:
             The project, with every path made absolute against the root.
 
         Raises:
             ProjectRootNotFoundError: if no ancestor carries a marker from 'ROOT_MARKERS'.
+            TypeError: if an override is not a settings group in 'SECTIONS'.
 
         """
         root = find_project_root(start)
@@ -289,7 +293,7 @@ class Project:
                     # wants to read: 468pt is 6.475716064757161in
                     value = f'{value:g}' if value == round(value, DISPLAY_PLACES) else f'{value:.{DISPLAY_PLACES}f}'
                 elif isinstance(value, tuple):
-                    value = '[' + ', '.join(f'"{item}"' for item in value) + ']'  # as pyproject.toml writes it
+                    value = '[' + ', '.join(f'"{item}"' for item in value) + ']'  # in pyproject.toml's spelling
                 lines.append(f'  {dotted:<{width}}  {value!s:<28}  [{source}]{note}')
             lines.append('')
         return '\n'.join(lines).rstrip() + '\n'
@@ -332,6 +336,8 @@ def resolve(settings: SettingsT, **overrides: Any) -> SettingsT:
 
 def find_project_root(start: Path | str | None = None) -> Path:
     """Return the first ancestor of 'start' carrying a project-root marker.
+
+    If RESEARCH_HELPERS_ROOT is set, return that directory without searching.
 
     Arguments:
         start: directory to search upward from (defaults to the current working directory).
@@ -421,7 +427,7 @@ def _documents(
     directories beside it, 'out_dir/<stem>.bbl' beside it, and a build directory named after the
     document inside the paper's. The widths are the paper's, since a second document set in the
     same class has the same geometry. A document configured without a manuscript needs no 'main',
-    and reads its floats from its build directory unless told otherwise.
+    and reads its artefacts from its build directory unless told otherwise.
 
     Arguments:
         raw: the 'documents' table, or None if absent.
@@ -454,8 +460,8 @@ def _documents(
         values, provenance = _section(PaperSettings, entry, section, path)
         if values.get('manuscript', True) and 'main' not in values:
             _warn(
-                f'[tool.{TOOL_TABLE}.{section}] has no "main", so there is no manuscript to describe: ignored. '
-                f'Set manuscript = false for a document whose source is not in this repository',
+                f'[tool.{TOOL_TABLE}.{section}] has no "main" and is ignored. Set "main" to the manuscript, '
+                f'or manuscript = false for a document with its source outside this repository',
                 path,
             )
             continue
@@ -474,7 +480,7 @@ def _documents(
 
 
 def _derived(values: dict[str, Any], paper: PaperSettings, name: str) -> dict[str, Path]:
-    """Return the settings a document derives."""
+    """Return the settings derived for a document."""
     derived = {'build_dir': paper.build_dir / name}
     if values.get('manuscript', True):
         main = values['main']
@@ -487,12 +493,12 @@ def _derived(values: dict[str, Any], paper: PaperSettings, name: str) -> dict[st
 
 
 def _read_where_built(values: dict[str, Any], build_dir: Path, section: str, sources: dict[str, str]) -> None:
-    """Read the floats of a document without a manuscript.
+    """Point the tables and figures directories of a document without a manuscript at its build directory, unless given.
 
     Arguments:
         values: the document's constructor arguments, updated in place.
         build_dir: its build directory, if 'values' does not give one.
-        section: the dotted name its settings are recorded under.
+        section: the dotted name of its settings' section.
         sources: provenance, updated in place.
 
     """
@@ -509,7 +515,7 @@ def _length(name: str, known: set[str]) -> tuple[str, float]:
     """Resolve a possibly unit-suffixed key to its field name and the factor that makes it inches.
 
     'text_width_mm' resolves to ('text_width_in', 1/25.4). A name that is already a field, or is
-    not a length at all, comes back unchanged with a factor of 1.
+    not a length at all, comes back unchanged with a factor of one.
     """
     if name in known:
         return name, 1.0
@@ -592,8 +598,8 @@ def _strings(value: Any, dotted: str, path: Path) -> tuple[str, ...] | None:
 def _required(target: Any) -> Any:
     """Return the type inside an 'X | None' annotation, or 'target' unchanged.
 
-    TOML has no null, so a key that is present always carries a value of the wrapped type; None
-    means the key was absent and the default applies.
+    TOML has no null, so a key that is present always carries a value of the wrapped type. None
+    means that the key was absent and the default applies.
     """
     arguments = [argument for argument in get_args(target) if argument is not type(None)]
     return arguments[0] if len(arguments) == 1 else target

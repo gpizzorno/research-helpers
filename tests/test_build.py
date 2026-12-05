@@ -327,7 +327,7 @@ def test_a_declaration_the_paper_no_longer_needs_is_reported(tables, paper, tmp_
     report = tables.report(found)
     assert 'declared as made by hand, but not in the paper: tab:retired' in report
     assert 'emitted but never used' not in report
-    assert 'to fix: drop the declarations the paper no longer needs' in report
+    assert 'to fix: drop the declarations no longer needed by the paper' in report
 
 
 def test_without_a_manuscript_a_file_declared_made_by_hand_is_not_reported(tables, tmp_path):
@@ -577,10 +577,10 @@ def test_without_a_manuscript_the_check_says_what_it_could_not_check(tables, tmp
 
     assert tables.main(['--check']) == 0
     assert capsys.readouterr().out.splitlines() == [
-        'OK: all 1 tables match their copies in build/tables',
+        'OK: the one table matches its copy in build/tables',
         (
-            'not checked without the manuscript: whether the paper uses each one and whether it carries any '
-            'written in by hand'
+            'not checked without the manuscript: whether the paper uses each artefact and whether it carries '
+            'any float written in by hand'
         ),
     ]
 
@@ -663,7 +663,7 @@ def test_a_document_reports_drift_in_its_own_name(tables, tmp_path, monkeypatch,
 
     note.main(['--install'])
     assert note.main(['--check']) == 0
-    assert 'OK: all 1 tables in the note are current' in capsys.readouterr().out
+    assert 'OK: the one table in the note is current' in capsys.readouterr().out
 
 
 def test_a_document_checks_its_prose_with_its_floats(tables, tmp_path, monkeypatch, capsys):
@@ -679,7 +679,7 @@ def test_a_document_checks_its_prose_with_its_floats(tables, tmp_path, monkeypat
 
     assert note.main(['--check']) == 1
     printed = capsys.readouterr().out
-    assert 'OK: all 1 tables in the note are current' in printed
+    assert 'OK: the one table in the note is current' in printed
     assert 'prints     It finds 143 communities' in printed
     assert '1 checked' in printed, "the paper's entry is not the note's to check"
 
@@ -751,10 +751,10 @@ def test_a_document_without_a_manuscript_checks_its_floats_and_names_what_it_can
 
     assert note.main(['--check']) == 0
     assert capsys.readouterr().out.splitlines() == [
-        'OK: all 1 tables match their copies in build/note/tables',
+        'OK: the one table matches its copy in build/note/tables',
         (
-            'not checked without the manuscript: whether the note uses each one, whether it carries any written '
-            'in by hand, and the numbers its prose states'
+            'not checked without the manuscript: whether the note uses each artefact, whether it carries any '
+            'float written in by hand, and the numbers stated in its prose'
         ),
     ]
     assert computed == [], 'with no sentence to compare it with, a prose number is not computed'

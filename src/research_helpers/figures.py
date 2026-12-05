@@ -1,13 +1,13 @@
 """Shared matplotlib styling.
 
-Includes two different profiles: 'screen' is roomy and readable in a notebook, 'print' is
-sized to the LaTex document's own text width with everything scaled down to match its body text.
+The module has two profiles: 'screen' is roomy and readable in a notebook, and 'print' is sized to the
+LaTeX document's text width or column width, with everything scaled down to match its body text.
 
 Styling reads 'research_helpers.project.FigureSettings', so the per-paper measurements come
 from '[tool.research-helpers]' and can be overridden per call.
 
-A PNG is written so that its bytes depend only on its pixels and its resolution. This avoids a figure
-rendered on another machine differing from the committed one, allowing for byte-for-byte comparison.
+A PNG is written so that its bytes depend only on its pixels and its resolution. Two machines that draw
+the same pixels then write the same file, so a figure can be compared byte for byte with the committed one.
 
 """
 
@@ -82,10 +82,10 @@ DEFAULT_CL_SPACE = 0.02
 # display resolution
 DISPLAY_DPI = 100
 
-# the font matplotlib ships
+# the font shipped with matplotlib
 SHIPPED_FONT = 'DejaVu Sans'
 # fallback for when maths takes a symbol not in the figure's font
-# default to the sans-serif counterpart of matplotlib's 'cm'
+# STIX's sans-serif face, in place of matplotlib's default, 'cm'
 MATHS_FALLBACK = 'stixsans'
 
 # a reproducible PNG: the signature, then each row of eight-bit RGBA pixels
@@ -137,18 +137,18 @@ def apply_style(  # noqa: PLR0913
 
     Arguments:
         profile: 'screen' or 'print'. Defaults to the project's setting.
-        palette: seaborn palette name, e.g. 'husl', 'colorblind', 'deep'.
+        palette: seaborn palette name, e.g. 'husl', 'colorblind', or 'deep'.
         font: sans-serif family name.
-        dpi: resolution figures are saved at.
-        text_width_in: the document's '\textwidth'.
-        column_width_in: the document's '\columnwidth'.
-        width: which of the two the print profile uses to lay the figure out.
+        dpi: the resolution of saved figures.
+        text_width_in: the document's '\\textwidth'.
+        column_width_in: the document's '\\columnwidth'.
+        width: 'text' or 'column', the document width used by the print profile to lay the figure out.
         print_height_in: the print profile's figure height. Defaults to the project's setting.
         figsize: explicit figure size in inches, overriding the profile's.
         font_size: explicit base font size in points, overriding the profile's.
         style_sheet: matplotlib style sheet supplying the base look.
         grid: whether axes carry a grid.
-        maths_font: set maths, such as '$\mu$' in a label, in 'font'. Pass 'False' to keep the
+        maths_font: set maths, such as '$\\mu$' in a label, in 'font'. Pass 'False' to keep the
             style sheet's maths font, which is Computer Modern under 'bmh'.
 
     Returns:
@@ -219,7 +219,7 @@ def _apply_maths_font(font: str) -> None:
 
 
 def _apply_house_style() -> None:
-    """Set the rcParams that are the same under every profile."""
+    """Set the house rcParams, two of which the print profile then overrides."""
     plt.rcParams['xtick.direction'] = DEFAULT_TICK_DIRECTION
     plt.rcParams['ytick.direction'] = DEFAULT_TICK_DIRECTION
     plt.rcParams['axes.titlesize'] = DEFAULT_TITLE_SIZE
@@ -276,18 +276,18 @@ def style(**kwargs: Any) -> Generator[FigureSettings]:
 
 
 def subplots(*args: Any, figsize: tuple[float, float] | None = None, **kwargs: Any) -> tuple[Figure, Any]:
-    """Return a figure and its axes, equivalent to 'plt.subplots'.
+    """Return a figure and its axes, like 'plt.subplots' but made without pyplot.
 
     A GUI backend resizes a figure to whole screen pixels when pyplot opens a canvas for it, so
     a figure made through pyplot can depend on the session that drew it.
 
     Arguments:
         *args: passed to 'Figure.subplots', e.g. 'nrows' and 'ncols'.
-        figsize: the size in inches. Defaults to the rcParams, where 'apply_style' puts the profile's.
+        figsize: the size in inches. Defaults to the rcParams, set to the profile's by 'apply_style'.
         **kwargs: passed to 'Figure.subplots', e.g. 'sharex' or 'gridspec_kw'.
 
     Returns:
-        The figure, and an Axes or an array of them, as 'plt.subplots' returns.
+        The figure, and an Axes or an array of them, like 'plt.subplots'.
 
     """
     figure = Figure(figsize=figsize)
@@ -311,7 +311,7 @@ def save(
         tight: crop to the drawn content. Pass 'False' to match width to the print profile.
         pad_inches: padding left around the content when 'tight'.
         reproducible: write a PNG through 'reproducible_png'. Other formats follow
-            matplotlib's default behavior.
+            matplotlib's default behaviour.
         **kwargs: passed to 'Figure.savefig', e.g. 'dpi' or 'transparent'.
 
     Returns:
@@ -347,7 +347,7 @@ def render(
         pad_inches: padding left around the content when 'tight'.
         reproducible: re-encode a PNG with 'reproducible_png', so that its bytes depend only
             on its pixels and its resolution. Other formats follow
-            matplotlib's default behavior.
+            matplotlib's default behaviour.
         **kwargs: passed to 'Figure.savefig', e.g. 'dpi'.
 
     Returns:
@@ -368,7 +368,7 @@ def reproducible_png(data: bytes) -> bytes:
     wheel: zlib-ng on some platforms and zlib on others, which write different bytes for the same
     pixels. matplotlib also records its own version in the file. This writes the pixels as
     unfiltered eight-bit RGBA rows, compressed by the standard library's zlib at a pinned level,
-    in four chunks: the header, the resolution, the data, and the end. Every text chunk,
+    in three or four chunks: the header, the resolution if the source records one, the data, and the end. Every text chunk,
     matplotlib's 'metadata' included, is left out.
 
     Arguments:
@@ -378,7 +378,7 @@ def reproducible_png(data: bytes) -> bytes:
         The same image. Re-encoding what this returns gives it back unchanged.
 
     Warns:
-        UserWarning: if the standard library's zlib is itself zlib-ng, whose bytes differ.
+        UserWarning: if the standard library's zlib is itself zlib-ng, which writes other bytes.
 
     """
     import numpy as np  # noqa: PLC0415
@@ -413,16 +413,16 @@ def _png_chunk(kind: bytes, data: bytes) -> bytes:
 
 
 def fit_x(figure: Figure, ax: Axes, pad: float = 0.1, passes: int = 2) -> None:
-    """Narrow the x limits to what the axes actually draws, leaving 'pad' data units either side.
+    """Narrow the x limits to the artists drawn by the axes, leaving 'pad' data units either side.
 
-    Matplotlib's own margins work in data coordinates, so they leave too much room beside wide
-    artists such as bar labels. Two passes are usually enough for the limits to settle.
+    matplotlib's own margins work in data coordinates, so they leave too much room beside wide
+    artists such as bar labels.
 
     Arguments:
         figure: the figure holding 'ax'.
         ax: the axes to narrow.
         pad: data units to leave either side.
-        passes: how many times to redraw and re-measure.
+        passes: the number of times to redraw and re-measure.
 
     """
     for _ in range(passes):

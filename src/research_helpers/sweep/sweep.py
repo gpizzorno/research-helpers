@@ -1,4 +1,4 @@
-"""The sweep module: plan, run and collect a parameter sweep."""
+"""The sweep module: plan, run, and collect a parameter sweep."""
 
 from __future__ import annotations
 
@@ -7,6 +7,7 @@ import glob
 import json
 import math
 import random
+import statistics
 import sys
 import time
 import tomllib
@@ -41,19 +42,19 @@ __all__ = ['Sweep', 'estimate_runtime', 'read_config']
 DEFAULT_SAMPLES = 12
 # config extensions read as YAML rather than TOML
 YAML_SUFFIXES = ('.yaml', '.yml')
-# array widths the estimate reports per-task wall-time for
+# the array widths given a per-task wall-time by the estimate
 REPORTED_WIDTHS = (100, 500, 1000)
-# how often a collect over many sweeps reports progress
+# the number of sweeps between progress lines of a collect over more than one sweep
 COLLECT_PROGRESS = 250
 SECONDS_PER_HOUR = 3600
-# a spread this wide means the mean is a poor guide to any individual combination
+# a slowest timing above this multiple of the fastest makes the mean a poor guide to any one combination
 WIDE_SPREAD = 3
 
 
 def read_config(path: Path | str) -> dict[str, Any]:
     """Read a sweep config from TOML, JSON, or YAML.
 
-    TOML and JSON are standard library, YAML needs 'pyyaml'.
+    The standard library reads TOML and JSON, and YAML needs 'pyyaml'.
 
     Arguments:
         path: the config file, read by extension.
@@ -98,8 +99,8 @@ def estimate_runtime(
     Arguments:
         manifest: the planned sweep.
         evaluate: the evaluation, called as for a real task.
-        context: whatever the evaluation needs.
-        samples: how many combinations to time.
+        context: the object passed to every evaluation.
+        samples: the number of combinations to time.
         seed: seed for choosing the sample.
 
     Returns:
@@ -120,9 +121,9 @@ def estimate_runtime(
 class Sweep:
     """A parameter sweep: an evaluation, an optional per-task context, and a command line.
 
-    A project whose manifests are not 'Manifest' gives its own class, and overrides 'plan_config'
-    to write it: every other command reads the manifest through that class. A project adds options
-    and commands of its own by overriding 'add_arguments' and 'add_commands', and its context and
+    A project with manifests of a class other than 'Manifest' passes its own class as 'manifest_class', and overrides
+    'plan_config' to write manifests of that class: every other command reads the manifest through that class.
+    A project adds options and commands of its own by overriding 'add_arguments' and 'add_commands', and its context and
     evaluation read the parsed arguments from 'args'.
     """
 
@@ -138,11 +139,11 @@ class Sweep:
         """Create a sweep, optionally supplying the callables rather than registering them.
 
         Arguments:
-            evaluate: the evaluation, as registered by 'evaluate'.
-            context: the per-task context factory, as registered by 'context'.
+            evaluate: the evaluation, instead of one registered with 'evaluate'.
+            context: the per-task context factory, instead of one registered with 'context'.
             manifest_class: the class of the runs' manifests ('SweepManifest'). Defaults to 'Manifest'.
             artefacts_dir: the run directory's subdirectory holding per-combination artefacts.
-            leading: the columns that 'collect' puts first when '--leading' is not given. Defaults to
+            leading: the columns put first by 'collect' when '--leading' is not given. Defaults to
                 the run's own parameters, taken from the manifest.
 
         """
@@ -163,7 +164,7 @@ class Sweep:
         return function
 
     def context(self, function: Callable[[Any, Path], Any]) -> Callable[[Any, Path], Any]:
-        """Register what to build once per task, called as 'function(manifest, run_dir)'."""
+        """Register the function building the context once per task, called as 'function(manifest, run_dir)'."""
         self._context = function
         return function
 
@@ -185,7 +186,7 @@ class Sweep:
         return self._context(manifest, run_dir) if self._context is not None else None
 
     def runs_dir(self) -> Path:
-        """Return where sweeps live."""
+        """Return the directory holding the project's sweeps."""
         return current_project().sweep.runs_dir
 
     def plan(  # noqa: PLR0913
@@ -201,18 +202,18 @@ class Sweep:
         tuple_params: Sequence[str] = (),
         artefact_key: str | None = None,
     ) -> Manifest:
-        """Expand a grid and write the manifest that every task will read.
+        """Expand a grid, and write the manifest read by every task.
 
         Arguments:
-            run_dir: directory to hold the manifest, parts and results.
+            run_dir: directory to hold the manifest, parts, and results.
             grid: parameter name to the values to sweep.
             constants: fixed values on every combination, included in its identity.
-            metadata: anything a task needs, e.g. a dataset name or a seed count.
+            metadata: anything needed by a task, e.g. a dataset name or a seed count.
             notes: free text recorded with the sweep.
             n_tasks: array width. Defaults to the smaller of 'max_tasks' and the grid size.
             max_tasks: the cap applied when 'n_tasks' is not given. Defaults to the project's 'max-array'.
-            tuple_params: parameters whose values are tuples rather than lists.
-            artefact_key: the key under which the evaluation returns output too bulky for a results row.
+            tuple_params: the parameters taking tuples as values, rather than lists.
+            artefact_key: the key of the evaluation's output too bulky for a results row.
 
         Returns:
             The manifest, already written.
@@ -237,11 +238,11 @@ class Sweep:
         return manifest
 
     def plan_config(self, config: Path | str, run_dir: Path | str, n_tasks: int | None = None) -> Manifest:
-        """Plan a sweep from a config file, as the 'plan' command does.
+        """Plan a sweep from a config file, like the 'plan' command.
 
         Arguments:
-            config: the sweep config, TOML, JSON or YAML.
-            run_dir: directory to hold the manifest, parts and results.
+            config: the sweep config, TOML, JSON, or YAML.
+            run_dir: directory to hold the manifest, parts, and results.
             n_tasks: array width, overriding the config's 'max_tasks' cap.
 
         Returns:
@@ -262,7 +263,7 @@ class Sweep:
         )
 
     def run_unit(self, unit: Unit, *, resume: bool = True) -> Path:
-        """Run a slice of a sweep, as an element of a queue does.
+        """Run one unit of a queue, the step repeated by 'run-units' for each unit of an element's block.
 
         The context is rebuilt for every unit and never shared between slices,
         even between two of the same sweep.
@@ -290,7 +291,7 @@ class Sweep:
     def add_arguments(self, commands: Mapping[str, argparse.ArgumentParser]) -> None:
         """Add a project's own options to the commands. Adds none unless a subclass overrides it.
 
-        The parsed arguments are kept on 'args', where the context and the evaluation read them, e.g.
+        The parsed arguments are kept on 'args', read by the context and the evaluation, e.g.
         a '--data-dir' added to 'run', 'run-units', and 'estimate'.
 
         Arguments:
@@ -302,7 +303,7 @@ class Sweep:
         """Add a project's own commands. Adds none unless a subclass overrides it.
 
         Arguments:
-            commands: the command line's subcommands, whose 'add_parser' adds a command and returns its parser.
+            commands: the command line's subcommands, with an 'add_parser' adding a command and returning its parser.
 
         Returns:
             Each added command's handler, by name, called with the parsed arguments and returning an exit status.
@@ -351,8 +352,8 @@ class Sweep:
         print(f'manifest: {run_dir / "manifest.json"}')
         if manifest.n_tasks > limit:
             print(
-                f'note: many schedulers discourage arrays wider than {limit} (max-array); '
-                'raise the combinations per task instead of the task count.',
+                f"note: {manifest.n_tasks} array tasks exceed the project's max-array of {limit}. "
+                f'Plan again with --tasks {limit} or fewer.',
             )
         print(f'\nsubmit with:\n  sbatch --array=1-{manifest.n_tasks} <your sbatch script> {run_dir}')
         return 0
@@ -411,7 +412,7 @@ class Sweep:
 
         unfinished = status.get('unfinished_tasks')
         if unfinished:
-            print('\nResubmit the unfinished slices. Resuming skips what is already recorded:')
+            print('\nResubmit the unfinished slices. Resuming skips the combinations already recorded:')
             print(f'  sbatch --array={unfinished} <your sbatch script> {run_dir}')
             print(
                 f'\nThe range comes from the MANIFEST (n_tasks={status["manifest_n_tasks"]}), not from the\n'
@@ -439,12 +440,15 @@ class Sweep:
         mean = interval.mean
         print(
             f'\nmean {mean:.1f}s/combination over {len(timings)} random samples '
-            f'(min {timings[0]:.1f}, median {timings[len(timings) // 2]:.1f}, max {timings[-1]:.1f})',
+            f'(min {timings[0]:.1f}, median {statistics.median(timings):.1f}, max {timings[-1]:.1f})',
         )
         if not math.isnan(interval.half_width):
             print(f'  95% confidence interval on the mean: {interval.low:.1f}s to {interval.high:.1f}s')
         if timings[-1] > WIDE_SPREAD * timings[0]:
-            print('note: wide spread across the grid, treat the mean as approximate and raise --samples.')
+            print(
+                f'note: the slowest combination took over {WIDE_SPREAD} times the fastest. Treat the mean as '
+                'approximate, and raise --samples.',
+            )
 
         settings = resolve(current_project().sweep, contention_factor=args.contention)
         self._report_projection(manifest, mean, settings.contention_factor)
@@ -477,7 +481,7 @@ class Sweep:
             print(
                 f'  {width:>4} tasks -> ~{per_task} combinations/task -> {per_task * projected / SECONDS_PER_HOUR:.2f} h',
             )
-        print('\nPick a width whose per-task wall-time is comfortably inside your time limit.')
+        print('\nPick a width with a per-task wall-time comfortably inside your time limit.')
 
     # many sweeps through few arrays
     def _plan_list(self, args: argparse.Namespace) -> int:
@@ -565,7 +569,7 @@ class Sweep:
         if not args.apply:
             print(f'nothing changed. With --apply, the part files and artefacts are renamed *{QUARANTINE_SUFFIX}')
             return 0
-        print(f'set aside {counts["set aside"]} file(s). Queue what is missing with queue --pending')
+        print(f'set aside {counts["set aside"]} file(s). Queue the missing slices with queue --pending')
         return 0
 
     def _leading_for(self, args: argparse.Namespace) -> list[str] | None:
@@ -576,11 +580,11 @@ class Sweep:
     @staticmethod
     def _parser() -> tuple[argparse.ArgumentParser, Any]:
         """Return the command line's parser, and its subcommands."""
-        parser = argparse.ArgumentParser(description='Plan, run and collect a parameter sweep.')
+        parser = argparse.ArgumentParser(description='Plan, run, and collect a parameter sweep.')
         commands = parser.add_subparsers(dest='command', required=True)
 
         plan = commands.add_parser('plan', help='expand a grid into a run manifest')
-        plan.add_argument('--config', required=True, help='sweep config, TOML or JSON')
+        plan.add_argument('--config', required=True, help='sweep config, TOML, JSON, or YAML')
         plan.add_argument('--run-dir', required=True)
         plan.add_argument('--tasks', type=int, default=None, help='array width')
 
@@ -615,9 +619,9 @@ def _add_campaign_commands(commands: Any) -> None:
 
     queue = commands.add_parser('queue', help="pack sweeps' slices into queue files for few arrays")
     queue.add_argument('--run-dir', nargs='+', default=None, help='run directories, or quoted globs')
-    queue.add_argument('--list', nargs='+', default=None, help='plan lists naming the run directories')
-    queue.add_argument('--out', required=True, help='queue file stem: queues/c1 writes queues/c1.01.units')
-    queue.add_argument('--per-task', type=int, required=True, help='units each array element runs')
+    queue.add_argument('--list', nargs='+', default=None, help='plan lists stating the run directories')
+    queue.add_argument('--out', required=True, help='queue file stem, such as queues/c1 for queues/c1.01.units')
+    queue.add_argument('--per-task', type=int, required=True, help='the number of units run by each array element')
     queue.add_argument('--max-array', type=int, default=None, help='elements per array (default: max-array)')
     queue.add_argument('--pending', action='store_true', help='only slices with an unfinished combination')
     queue.add_argument('--force', action='store_true', help='rewrite an existing queue, only once no array reads it')
@@ -639,10 +643,14 @@ def _add_campaign_commands(commands: Any) -> None:
     run_units.add_argument('--no-resume', action='store_true', help='recompute combinations already recorded')
 
     hold = commands.add_parser('quarantine', help='set aside the results of elements that ran twice')
-    hold.add_argument('--units', required=True, help='queue file the elements ran')
+    hold.add_argument('--units', required=True, help='queue file run by the elements')
     hold.add_argument('--per-task', type=int, required=True, help='units per element')
     hold.add_argument('--elements', type=int, nargs='+', required=True, help='the elements that ran twice')
-    hold.add_argument('--apply', action='store_true', help='rename the files. Without it, it only counts them')
+    hold.add_argument(
+        '--apply',
+        action='store_true',
+        help='rename the files. Without --apply, the command only counts them',
+    )
 
 
 def _pair(text: str) -> tuple[str, str]:
@@ -671,7 +679,7 @@ def _run_dirs(arguments: list[str]) -> list[Path]:
     """Return the run directories named on the command line.
 
     A single plain path is taken as given, so 'collect' still reads the parts of
-    a run whose manifest is gone. Anything else is expanded and must be planned.
+    a run with its manifest gone. Anything else is expanded and must be planned.
     """
     if len(arguments) == 1 and not glob.has_magic(arguments[0]):
         return [Path(arguments[0])]

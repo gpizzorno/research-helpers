@@ -412,7 +412,7 @@ def test_an_unconfigured_document_says_how_to_configure_it(project_dir):
 
 
 def test_a_document_with_no_main_warns_and_is_ignored(tmp_path):
-    with pytest.warns(ConfigWarning, match=r'has no "main".*Set manuscript = false'):
+    with pytest.warns(ConfigWarning, match=r'has no "main" and is ignored.*or manuscript = false'):
         project = _documents(tmp_path, '[tool.research-helpers.documents.note]\ntables-dir = "t"\n')
 
     assert 'note' not in project.documents

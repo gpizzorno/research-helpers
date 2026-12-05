@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import pytest
 
-from research_helpers.display import parse, show
+from research_helpers.display import _alignments, parse, show
 from research_helpers.latex import header, table
 from research_helpers.project import _load
 
@@ -254,3 +254,8 @@ def test_an_escaped_ampersand_does_not_split_the_row():
     parsed = parse('\\begin{tabular}{ll}\nSmith \\& Jones & 12 \\\\\n\\end{tabular}')
 
     assert parsed.header[0].cells == [('Smith & Jones', 1), ('12', 1)]
+
+
+def test_letters_inside_a_column_spec_argument_are_not_columns():
+    assert _alignments(r'l@{\hspace{4pt}}r') == ['l', 'r']
+    assert _alignments(r'>{\centering}c|R') == ['c', 'r']

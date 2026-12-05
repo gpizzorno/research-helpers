@@ -1,8 +1,8 @@
 """Result files read by emitters, each mapped to the command producing it.
 
 When a result file is missing, an emitter trying to read it fails with an error stating the command needed to
-produce it, rather than with a bare FileNotFoundError. The mapping also records the provenance of each published
-number.
+produce it, rather than with a bare FileNotFoundError. The mapping also records the command behind each result file, and so
+the provenance of the numbers drawn from it.
 """
 
 from __future__ import annotations
@@ -29,7 +29,10 @@ SCRIPT_SUFFIXES = ('.py', '.sh', '.sbatch')
 
 
 class MissingResultError(FileNotFoundError):
-    """A result file is missing. The message states the command needed to produce it."""
+    """A result file is missing.
+
+    The message states the command needed to produce it or, when none is registered, how to register one.
+    """
 
     def __init__(self, message: str, *, path: Path | None = None, command: str | None = None) -> None:
         """Record the details of a missing result file.
@@ -144,7 +147,7 @@ class Results:
     def scripts(self) -> list[str]:
         """Return every script in the registered commands, sorted.
 
-        A word in a command points to a script if it ends in one of SCRIPT_SUFFIXES. A module run with
+        A word in a command counts as a script if the word ends in one of 'SCRIPT_SUFFIXES'. A module run with
         'python -m' is not counted.
         """
         words = (word for command in self._producers.values() for word in _words(command))
@@ -182,9 +185,12 @@ def _words(command: str) -> list[str]:
     try:
         words = shlex.split(command, comments=True)
     except ValueError as error:
-        msg = f'cannot split the command {command!r} into shell words: {error}'
+        msg = (
+            f'cannot split the command {command!r} into shell words ({error}), so close every quotation and drop '
+            'or escape a trailing backslash'
+        )
         raise ValueError(msg) from error
     if not words:
-        msg = f'the command {command!r} does not include anything to run'
+        msg = f'the command {command!r} holds nothing to run, so give the command producing the file'
         raise ValueError(msg)
     return words

@@ -39,22 +39,22 @@ __all__ = [
 # arXiv's permitted filename characters
 ALLOWED = re.compile(r'^[A-Za-z0-9_+,=.-]+$')
 
-# the version comment biblatex writes into a .bbl
+# the version comment written by biblatex into a .bbl
 BBL_VERSION = re.compile(r'\$ biblatex bbl format version ([\d.]+) \$')
 
 # engines with no font expansion, where microtype's expansion=true is a hard error
 NO_FONT_EXPANSION = ('xelatex', 'xetex')
 
-# the files of an upload searched for markers: those TeX reads as text, in which '%' starts a comment
+# the files of an upload searched for markers: those read by TeX as text, with '%' starting a comment
 TEXT_SUFFIXES = ('.tex', '.bbl', '.sty', '.cls', '.clo', '.cfg', '.def', '.bst')
 
-# number of lines with problem markers shown before collapsing to only their number
+# the number of line numbers listed in one problem, the rest replaced by their total
 LISTED_LINES = 10
 
 # an '\includegraphics' option list, which may hold one level of braces
 GRAPHICS_OPTIONS = r'(?:\[(?:[^\]{}]|\{[^{}]*\})*\]\s*)*'
 
-# a package the manuscript loads
+# a package loaded by the manuscript
 # uploaded if it sits beside the manuscript
 PACKAGE_REFERENCE = re.compile(r'\\(?:usepackage|RequirePackage)\s*(?:\[[^\]]*\]\s*)?\{([^}]*)\}')
 
@@ -64,7 +64,7 @@ DEFAULT_PASSES = 3
 # an '\includegraphics' with its options, which may hold one level of braces and span lines
 GRAPHICS_WITH_OPTIONS = re.compile(r'\\includegraphics\*?\s*\[((?:[^\]{}]|\{[^{}]*\})*)\]')
 
-# the PDF properties that hyperref takes from '\hypersetup', and arXiv's PDF lacks without them
+# the PDF properties taken by hyperref from '\hypersetup', missing from arXiv's PDF unless set there
 PDF_PROPERTIES = ('pdftitle', 'pdfauthor')
 
 
@@ -74,21 +74,21 @@ def manifest(
     extra: Mapping[str, Path] | None = None,
     document: str = PAPER_DOCUMENT,
 ) -> dict[str, Path]:
-    r"""Return the upload set, keyed by the path each file takes inside the submission.
+    r"""Return the upload set, keyed by each file's path inside the submission.
 
     Names are taken relative to the directory holding the manuscript, so a table installed at
-    'tex/tables/scores.tex' and read as '\input{tables/scores}' is uploaded as
-    'tables/scores.tex' and resolves the same way on arXiv. Only the tables and figures that
-    the manuscript reads are uploaded ('\input' and '\includegraphics' outside a comment).
-    A name with no file behind it is listed as written, so that 'check' reports it missing.
-    A package the manuscript loads from its own directory, such as the 'rhtextmath.sty' that
-    'research-helpers sty' copies there, is uploaded beside it.
+    'tex/tables/scores.tex' and read as '\\input{tables/scores}' is uploaded as
+    'tables/scores.tex' and resolves the same way on arXiv. Only the tables and figures read
+    by the manuscript are uploaded ('\\input' and '\\includegraphics' outside a comment).
+    A name with no file behind it is listed verbatim, so that 'check' reports it missing.
+    A package loaded by the manuscript from its own directory, such as the 'rhtextmath.sty'
+    copied there by 'research-helpers sty', is uploaded beside the manuscript.
 
     Arguments:
-        patterns: glob patterns a file in the tables and figures directories must match.
-        extra: anything else the build needs, e.g. a class file or a logo, keyed by its path
+        patterns: the glob patterns admitting a file from the tables and figures directories.
+        extra: anything else needed by the build, e.g. a class file or a logo, keyed by its path
             inside the submission.
-        document: target: 'paper', or a name under '[tool.research-helpers.documents]'.
+        document: 'paper', or a name under '[tool.research-helpers.documents]'.
 
     Returns:
         Submission path to source file, in a stable order.
@@ -124,12 +124,12 @@ def unused(
 ) -> list[str]:
     """Return tables and figures omitted from the upload.
 
-    Includes any file that the manuscript does not read, or reads in some
-    way the manifest does not recognise, such as through a macro.
+    Includes any file not read by the manuscript, or read in a way
+    unrecognized by the manifest, such as through a macro.
 
     Arguments:
         files: the upload set, from 'manifest'.
-        patterns: the glob patterns 'manifest' was given.
+        patterns: the glob patterns given to 'manifest'.
         document: the target document.
 
     Returns:
@@ -159,7 +159,7 @@ def _written_as(directory: Path, base: Path) -> Path:
 
 
 def _references(text: str, directory: Path) -> set[str]:
-    r"""Return the names that the text reads from 'directory', by '\input' or '\includegraphics'."""
+    r"""Return the names read by the text from 'directory', by '\input' or '\includegraphics'."""
     name = r'\{\s*' + re.escape(directory.as_posix()) + r'/([^}]+?)\s*\}'
     inputs = re.findall(r'\\input\s*' + name, text)
     graphics = re.findall(r'\\includegraphics\*?\s*' + GRAPHICS_OPTIONS + name, text)
@@ -204,13 +204,13 @@ def check(  # noqa: PLR0913 -- a keyword for each setting it can override, and t
     markers: Iterable[str] | None = None,
     document: str = PAPER_DOCUMENT,
 ) -> list[str]:
-    """Return every reason this submission would be rejected or would build wrongly.
+    """Return every problem that would make arXiv reject the submission or build it wrongly.
 
     Arguments:
         files: the upload set, from 'manifest'.
         engine: the LaTeX engine selected on arXiv. Defaults to the project's setting.
         texlive: the TeX Live year selected on arXiv, used in messages.
-        expected_bbl_format: the biblatex .bbl format that year reads. Defaults to the project's setting.
+        expected_bbl_format: the biblatex .bbl format read by that year's TeX Live. Defaults to the project's setting.
         markers: text that must not reach the submission, checked outside comments in every
             TeX file. Defaults to the project's setting (none).
         document: the target document: 'paper', or a name under '[tool.research-helpers.documents]'.
@@ -244,8 +244,7 @@ def check(  # noqa: PLR0913 -- a keyword for each setting it can override, and t
 def warnings(files: Mapping[str, Path]) -> list[str]:
     r"""Return issues that are worth fixing before an upload but do not stop the submission.
 
-    These are warnings that indicate potential issues with the submission but do not prevent
-    it from being uploaded.
+    The check finds a 'pdftitle' or 'pdfauthor' missing from the uploaded TeX.
 
     Arguments:
         files: the upload set, from 'manifest'.
@@ -258,16 +257,20 @@ def warnings(files: Mapping[str, Path]) -> list[str]:
     missing = [key for key in PDF_PROPERTIES if not re.search(rf'\b{key}\s*=', text)]
     if not missing:
         return []
+    pronoun = 'them' if len(missing) > 1 else 'it'
     return [
-        f'no {" or ".join(missing)} in the uploaded TeX: set them with \\hypersetup, or the PDF arXiv builds lacks them',
+        (
+            f'no {" or ".join(missing)} in the uploaded TeX: set {pronoun} with \\hypersetup, or the PDF built by '
+            f'arXiv will lack {pronoun}'
+        ),
     ]
 
 
 def _alt_without_width(files: Mapping[str, Path]) -> list[str]:
-    r"""Report an '\includegraphics' whose options give 'alt=' without 'width=', with its lines.
+    r"""Report an '\includegraphics' with 'alt=' but no 'width=' in its options, with its lines.
 
-    Under xkeyval, which libertinus loads, an 'alt' value holding a comma drops the graphic silently, and a 'width'
-    beside it keeps the graphic.
+    Under xkeyval, loaded by libertinus, an 'alt' value holding a comma drops the graphic silently, and a 'width'
+    key beside the 'alt' key prevents the drop.
     """
     problems = []
     for name, path in files.items():
@@ -288,25 +291,36 @@ def _alt_without_width(files: Mapping[str, Path]) -> list[str]:
 
 
 def _unfit_names(files: Mapping[str, Path]) -> list[str]:
-    """Report missing files, or files named in a way arXiv will not accept."""
+    """Report missing files, or files with names refused by arXiv."""
     problems = [f'missing: {name}' for name, path in files.items() if not path.exists()]
     for name in files:
         parts = name.split('/')
         if not all(ALLOWED.match(part) for part in parts):
-            problems.append(f"filename outside arXiv's permitted characters: {name}")
+            problems.append(
+                f"filename outside arXiv's permitted characters: {name}. Rename it within [A-Za-z0-9_+,=.-]",
+            )
         if any(part.startswith('.') for part in parts):
-            problems.append(f'hidden file, arXiv rejects these: {name}')
+            problems.append(f'hidden file, refused by arXiv: {name}. Rename it without the leading dot')
     return problems
 
 
 def _bbl_problems(main: Path, bbl: Path, settings: ArxivSettings) -> list[str]:
-    """Report a missing .bbl, one in a format the TeX Live year does not read, or older than the manuscript."""
+    """Report a .bbl that is missing, in a format not read by the selected TeX Live year, or older than the manuscript."""
     problems = []
     version = bbl_format(bbl)
-    if version is None:
+    if not bbl.exists():
         problems.append(f'no .bbl found at {bbl}. Run the bibliography build first')
+    elif version is None:
+        problems.append(
+            f'{bbl.name} has no biblatex format line, so biber did not write it. Build the bibliography with '
+            'biblatex and biber',
+        )
     elif version != settings.bbl_format:
-        problems.append(f'{bbl.name} is format {version}, TeX Live {settings.texlive} expects {settings.bbl_format}')
+        problems.append(
+            f'{bbl.name} is format {version}, TeX Live {settings.texlive} expects {settings.bbl_format}. Rebuild it '
+            f'with the biblatex and biber of TeX Live {settings.texlive}, or select on arXiv a TeX Live year with a '
+            f'biblatex reading format {version}',
+        )
 
     # a .bbl older than the manuscript means citations may have changed since Biber last ran
     if main.exists() and bbl.exists() and main.stat().st_mtime > bbl.stat().st_mtime:
@@ -316,9 +330,9 @@ def _bbl_problems(main: Path, bbl: Path, settings: ArxivSettings) -> list[str]:
 
 def _engine_problems(main: Path, settings: ArxivSettings) -> list[str]:
     """Report manuscript requirements unsupported by the selected engine."""
-    # xetex has no font expansion, and microtype raises a hard error rather than ignoring it
+    # xetex has no font expansion, and microtype raises a hard error on expansion=true rather than ignoring the option
     no_expansion = settings.engine.lower() in NO_FONT_EXPANSION and main.exists()
-    if no_expansion and 'expansion=true' in main.read_text(encoding='utf-8'):
+    if no_expansion and 'expansion=true' in _uncommented(main):
         return [f'{main.name} sets microtype expansion=true, a hard error under {settings.engine}. Use expansion=false']
     return []
 
@@ -333,12 +347,12 @@ def _markers_left(files: Mapping[str, Path], markers: tuple[str, ...]) -> list[s
         for marker in markers:
             found = [number for number, line in enumerate(lines, start=1) if marker in line]
             if found:
-                problems.append(f'marker {marker} left in {name}: {_line_numbers(found)}')
+                problems.append(f'marker {marker} left in {name}: {_line_numbers(found)}. Remove it before uploading')
     return problems
 
 
 def _line_numbers(numbers: list[int]) -> str:
-    """Output the lines."""
+    """Return line numbers as text, the first ten listed and the rest given as a total."""
     shown = ', '.join(str(number) for number in numbers[:LISTED_LINES])
     if len(numbers) > LISTED_LINES:
         shown += f', ... ({len(numbers)} in all)'
@@ -370,14 +384,15 @@ def build(files: Mapping[str, Path], destination: Path | str) -> list[str]:
 
 
 def pack(source: Path | str, archive: Path | str | None = None) -> Path:
-    """Pack a built submission as the tarball arXiv accepts.
+    """Pack a built submission as a tarball accepted by arXiv.
 
     The archive is byte-reproducible, so re-packing an unchanged submission gives an identical
-    file and a resubmission can be told apart from a rebuild.
+    file, and a changed checksum shows changed content.
 
     Arguments:
         source: the built submission directory.
-        archive: where to write the tarball. Defaults to the directory's name plus '.tar.gz'.
+        archive: the path of the tarball written. Defaults to the directory's path with '.tar.gz' in place of any suffix,
+            e.g. 'arxiv.v2' gives 'arxiv.tar.gz'.
 
     Returns:
         The archive written.
@@ -395,13 +410,13 @@ def preview(
     passes: int = DEFAULT_PASSES,
     document: str = PAPER_DOCUMENT,
 ) -> Path:
-    """Compile a built submission with the engine arXiv will use.
+    """Compile a built submission with the engine used by arXiv.
 
     Arguments:
         source: the built submission directory.
-        destination: where to compile, emptied first.
+        destination: the folder compiled in, emptied first.
         engine: the LaTeX engine. Defaults to the project's setting.
-        passes: how many times to run it, for cross-references to settle.
+        passes: the number of times to run it, for cross-references to settle.
         document: the target document.
 
     Returns:
@@ -448,10 +463,10 @@ def report(
 
     Arguments:
         files: the upload set, from 'manifest'.
-        problems: what 'check' found.
+        problems: the result of 'check'.
         document: the target document.
-        unused_files: output of 'unused'.
-        warnings: what 'warnings' found, listed without stopping the upload.
+        unused_files: the result of 'unused'.
+        warnings: the result of 'warnings', listed without stopping the upload.
 
     Returns:
         The report, ready to print.
@@ -475,7 +490,10 @@ def report(
         lines.append(f'  bbl format {version} (TeX Live {settings.texlive})')
     left_out = list(unused_files)
     if left_out:
-        lines.append(f'  not uploaded, since {paper.main.name} does not read them: {", ".join(left_out)}')
+        lines.append(
+            f'  not uploaded, since no \\input or \\includegraphics in {paper.main.name} reads them: '
+            f'{", ".join(left_out)}',
+        )
 
     if problems:
         lines.append(f'\n{len(problems)} problem(s):')
@@ -491,7 +509,7 @@ def report(
 
 # --- the submission form ---------------------------------------------------------------------------------------------
 
-# the most characters arXiv's form takes in the abstract
+# the most characters accepted by arXiv's form in the abstract
 ABSTRACT_LIMIT = 1920
 
 # accents written as a TeX symbol or letter before their base, and the combining mark each becomes
@@ -515,17 +533,16 @@ LAYOUT = re.compile(
     r'|\\(?:itshape|bfseries|upshape|scshape|normalfont|noindent|centering|par|newline|linebreak|small|footnotesize'
     r'|normalsize|large|Large)(?![A-Za-z])',
 )
-# commands whose argument is a note beside the text, dropped whole
+# commands taking a note beside the text as their argument, dropped whole
 NOTES = re.compile(
     r'\\(?:textsuperscript|thanks|footnote|footnotemark|label|orcidlink|inst)\s*(?:\[[^\]]*\])?\s*\{[^{}]*\}',
 )
-# commands whose argument is the text, kept without them
+# commands taking the text as their argument: the argument is kept, and the command dropped
 WRAPPERS = re.compile(
     r'\\(?:emph|textit|textbf|textsc|textsf|texttt|textrm|textup|textnormal|mbox|url|mathrm|text)\s*\{([^{}]*)\}',
 )
 ESCAPED = {'\\%': '%', '\\&': '&', '\\$': '$', '\\#': '#', '\\_': '_', '\\{': '{', '\\}': '}'}
-# in the abstract, dashes become the characters they print, and quotes the ASCII ones, as pasted into the form for
-# the two submissions so far
+# in the abstract, dashes become the characters they print, and quotes the ASCII ones
 PRINTED = (
     ('---', '\N{EM DASH}'), ('--', '\N{EN DASH}'), ('``', '"'), ("''", '"'), ('`', "'"), ('~', ' '), ('\\,', ' '),
 )  # fmt: skip
@@ -539,7 +556,7 @@ CAPITAL_GREEK = ('gamma', 'delta', 'theta', 'lambda', 'pi', 'sigma', 'phi', 'psi
 
 
 def _greek(name: str, case: str) -> str:
-    """Return a Greek letter by its TeX name, which Unicode spells 'LAMDA' for lambda."""
+    """Return a Greek letter by its TeX name, with 'lambda' looked up under Unicode's spelling 'LAMDA'."""
     return unicodedata.lookup(f'GREEK {case} LETTER {name.upper().replace("LAMBDA", "LAMDA")}')
 
 
@@ -560,7 +577,7 @@ INLINE_MATHS = re.compile(r'(?<!\\)\$([^$]*)\$')
 
 
 class UnsupportedTeXError(ValueError):
-    """The title, the authors, or the abstract hold TeX outside the subset the form converts."""
+    """The title, the authors, or the abstract holds TeX outside the subset converted for the form."""
 
 
 def _argument(text: str, command: str) -> str | None:
@@ -595,7 +612,7 @@ def _maths(match: re.Match[str]) -> str:
     text = re.sub(r'\^\{([0-9+-]+)\}|\^([0-9])', lambda script: (script[1] or script[2]).translate(SUPERSCRIPTS), text)
     text = re.sub(r'_\{([0-9+-]+)\}|_([0-9])', lambda script: (script[1] or script[2]).translate(SUBSCRIPTS), text)
     if left := re.findall(r'\\[A-Za-z]+|[\^_{}]', text):
-        msg = f'${source}$ holds {", ".join(sorted(set(left)))}, outside the maths the form converts'
+        msg = f'${source}$ holds {", ".join(sorted(set(left)))}, outside the maths converted for the form'
         raise UnsupportedTeXError(msg)
     return text
 
@@ -605,12 +622,12 @@ def _plain(text: str, *, printed: bool) -> str:
 
     Arguments:
         text: TeX without its comments.
-        printed: write accents, dashes, and maths as the Unicode characters they print, and quotes as ASCII ones, as
-            the abstract needs.
-            Without it, they stay as TeX, which is ASCII, as the title and the authors need.
+        printed: write accents, dashes, and maths as the Unicode characters they print, and quotes as ASCII ones, for
+            the abstract.
+            Without it, they stay as TeX, which is ASCII, for the title and the authors.
 
     Raises:
-        UnsupportedTeXError: if a command is left that the form does not convert, naming it.
+        UnsupportedTeXError: if a command is left unconverted, with the command stated in the message.
 
     """
     text = LAYOUT.sub(' ', text)
@@ -632,7 +649,7 @@ def _plain(text: str, *, printed: bool) -> str:
     kept = ''.join(match[0] for pattern in allowed for match in pattern.finditer(text))
     left = [command for command in re.findall(r'\\(?:[A-Za-z]+|.)', text) if command not in kept]
     if left:
-        msg = f'{", ".join(sorted(set(left)))}, outside the TeX the form converts'
+        msg = f'{", ".join(sorted(set(left)))}, outside the TeX converted for the form'
         raise UnsupportedTeXError(msg)
     # TeX's braces stay where the accents and the maths keep their TeX, and go where the text is printed
     return ' '.join((text.replace('{', '').replace('}', '') if printed else text).split())
@@ -642,7 +659,7 @@ def _plain(text: str, *, printed: bool) -> str:
 class Form:
     """The fields of arXiv's submission form, taken from the manuscript and its '.aux'."""
 
-    title: str  # plain ASCII, with accents and maths as TeX
+    title: str  # the title's text, with accents and maths left as TeX
     authors: str  # the names, separated by commas, without affiliations
     abstract: str  # one paragraph, without TeX
     pages: int | None  # None without an '.aux'
@@ -651,7 +668,7 @@ class Form:
 
     @property
     def comments(self) -> str:
-        """Return the counts, as the Comments field starts."""
+        """Return the counts that open the Comments field."""
         counts = [(self.pages, 'page'), (self.figures, 'figure'), (self.tables, 'table')]
         return ', '.join(
             f'{number} {noun}{"" if number == 1 else "s"}' for number, noun in counts if number is not None
@@ -670,7 +687,9 @@ class Form:
             length += f', {self.over_limit:,} too many'
         lines += [f'Abstract:  ({length})', self.abstract]
         lines.append(
-            f'Comments:  {self.comments}' if self.pages is not None else 'Comments:  no .aux found, so no counts',
+            f'Comments:  {self.comments}'
+            if self.pages is not None
+            else 'Comments:  no page count in the .aux, or no .aux found',
         )
         return '\n'.join(lines) + '\n'
 
@@ -686,26 +705,35 @@ def _names(authors: str) -> str:
     return ', '.join(names)
 
 
+def _or_series(items: list[str]) -> str:
+    """Join items as a series ending in 'or', with the serial comma."""
+    *head, last = items
+    if not head:
+        return last
+    return f'{", ".join(head)}{"," if len(head) > 1 else ""} or {last}'
+
+
 def form(document: str = PAPER_DOCUMENT, *, abstract: Path | str | None = None) -> Form:
     r"""Return the fields of arXiv's form for a document: its title, authors, abstract, and counts.
 
-    The title and the authors keep their accents and maths as TeX, which arXiv's form takes, and lose their line
-    breaks, spacing, and notes ('\thanks', '\textsuperscript'). The abstract is written as the text it prints, in
-    one paragraph. The counts come from the '.aux' beside the '.bbl', or beside the manuscript: '\@abspage@last'
+    The title and the authors keep their accents and maths as TeX, accepted by arXiv's form, and lose their line
+    breaks, spacing, and notes ('\\thanks', '\\textsuperscript'). The abstract is written as the text it prints, in
+    one paragraph. The counts come from the '.aux' beside the '.bbl', or beside the manuscript: '\\@abspage@last'
     and the entries of the lists of figures and tables.
 
     Arguments:
         document: 'paper', or a name under '[tool.research-helpers.documents]'.
-        abstract: a file holding the abstract as plain text, used in place of the manuscript's, for an abstract the
-            converter refuses.
+        abstract: a file holding the abstract as plain text, used in place of the manuscript's, for an abstract refused
+            by the conversion.
 
     Returns:
         The fields.
 
     Raises:
         KeyError: if no document of that name is configured.
-        UnsupportedTeXError: if a field holds TeX outside the subset converted, naming it.
-        ValueError: if the manuscript has no '\title', '\author', or abstract.
+        UnsupportedTeXError: if a field holds TeX outside the subset converted, with the command stated in the message.
+        ValueError: if the manuscript has no '\\title' or '\\author', or has no abstract and no 'abstract' file
+            is given.
 
     """
     paper = current_project().document(document)
@@ -713,10 +741,9 @@ def form(document: str = PAPER_DOCUMENT, *, abstract: Path | str | None = None) 
     title, authors = _argument(text, 'title'), _argument(text, 'author')
     body = re.search(r'\\begin\{abstract\}(.*?)\\end\{abstract\}', text, re.DOTALL)
     if title is None or authors is None or (body is None and abstract is None):
-        absent = [
-            name for name, value in (('\\title', title), ('\\author', authors), ('an abstract', body)) if value is None
-        ]
-        msg = f'{paper.main.name} has no {", ".join(absent)}'
+        given = (('\\title', title), ('\\author', authors), ('abstract', body if abstract is None else ''))
+        absent = [name for name, value in given if value is None]
+        msg = f'{paper.main.name} has no {_or_series(absent)}'
         raise ValueError(msg)
     if abstract is not None:
         plain = ' '.join(Path(abstract).read_text(encoding='utf-8').split())
@@ -724,7 +751,7 @@ def form(document: str = PAPER_DOCUMENT, *, abstract: Path | str | None = None) 
         try:
             plain = _plain(body[1], printed=True)
         except UnsupportedTeXError as error:
-            msg = f'the abstract holds {error}. Write it as plain text in a file and give it with --abstract'
+            msg = f'the abstract holds {error}. Write the abstract as plain text in a file, and pass the file with --abstract'
             raise UnsupportedTeXError(msg) from error
 
     aux = next(

@@ -338,7 +338,7 @@ def test_a_column_of_lists_or_one_not_in_the_table_is_not_sorted_on(tmp_path):
 
 
 def test_collect_before_the_array_has_run_says_so(planned):
-    with pytest.raises(FileNotFoundError, match=r'no parts directory at .*Has the array run yet'):
+    with pytest.raises(FileNotFoundError, match=r'no parts directory at .*Submit the array first'):
         read_parts(planned)
 
 
@@ -780,12 +780,12 @@ def test_an_engine_that_cannot_take_the_frame_still_leaves_the_csv(sweep, planne
     monkeypatch.setattr('pandas.DataFrame.to_parquet', explode)
     collect_results(planned)
 
-    assert 'parquet skipped' in capsys.readouterr().out
+    assert 'Parquet skipped' in capsys.readouterr().out
     assert (planned / 'results.csv').exists()
 
 
-def test_a_list_valued_column_is_written_to_parquet_as_text(tmp_path):
-    """Parquet has no representation for a column of lists, recording it as text beats failing."""
+def test_a_list_valued_column_is_written_to_parquet(tmp_path):
+    """A column of lists is written, as Parquet lists."""
     pytest.importorskip('pyarrow')
     run_dir = tmp_path / 'run'
     listy = Sweep(evaluate=lambda _p, _c: {'sizes': [1, 2, 3]})
@@ -802,7 +802,19 @@ def test_any_results_table_can_be_written_to_parquet(tmp_path):
     pytest.importorskip('pyarrow')
 
     assert write_parquet(pd.DataFrame({'score': [0.1, 0.2], 'sizes': [[1], [2, 3]]}), tmp_path) is True
-    assert pd.read_parquet(tmp_path / 'results.parquet')['sizes'].tolist() == ['[1]', '[2, 3]']
+    assert [list(sizes) for sizes in pd.read_parquet(tmp_path / 'results.parquet')['sizes']] == [[1], [2, 3]]
+
+
+def test_a_column_of_lists_refused_by_pyarrow_is_written_as_text(tmp_path):
+    pd = pytest.importorskip('pandas')
+    pytest.importorskip('pyarrow')
+    frame = pd.DataFrame({'mixed': [[1, 'a'], [2, 'b']], 'beside': [[1, 2], 'x'], 'sizes': [[1], [2, 3]]})
+
+    assert write_parquet(frame, tmp_path) is True
+    written = pd.read_parquet(tmp_path / 'results.parquet')
+    assert written['mixed'].tolist() == ["[1, 'a']", "[2, 'b']"]
+    assert written['beside'].tolist() == ['[1, 2]', 'x']
+    assert [list(sizes) for sizes in written['sizes']] == [[1], [2, 3]], 'only the refused columns become text'
 
 
 # --- making a result JSON-serialisable ----------------------------------------------------------------
@@ -879,7 +891,7 @@ def test_planning_a_very_wide_array_warns(sweep, tmp_path, capsys):
 
     sweep.main(['plan', '--config', str(tmp_path / 'config.toml'), '--run-dir', str(tmp_path / 'run')])
 
-    assert 'discourage arrays wider than' in capsys.readouterr().out
+    assert "exceed the project's max-array" in capsys.readouterr().out
 
 
 def test_estimate_flags_a_grid_whose_cost_varies_widely(tmp_path, capsys):
@@ -896,8 +908,19 @@ def test_estimate_flags_a_grid_whose_cost_varies_widely(tmp_path, capsys):
     uneven_sweep.main(['estimate', '--run-dir', str(run_dir), '--samples', '6'])
 
     output = capsys.readouterr().out
-    assert 'wide spread across the grid' in output
+    assert 'times the fastest' in output
     assert 'confidence interval on the mean' in output, 'the interval is a separate question'
+
+
+def test_estimate_prints_the_median_of_an_even_count(tmp_path, capsys, monkeypatch):
+    monkeypatch.setattr('research_helpers.sweep.sweep.estimate_runtime', lambda *_args, **_kwargs: [1.0, 2.0, 3.0, 4.0])
+    even_sweep = Sweep(evaluate=lambda params, _context: {'score': params['beta']})
+    run_dir = tmp_path / 'run'
+    even_sweep.plan(run_dir, GRID, n_tasks=1)
+
+    even_sweep.main(['estimate', '--run-dir', str(run_dir), '--samples', '4'])
+
+    assert '(min 1.0, median 2.5, max 4.0)' in capsys.readouterr().out
 
 
 def test_runs_dir_comes_from_the_project_settings(sweep, tmp_path, monkeypatch):
@@ -925,6 +948,13 @@ def test_jsonable_unwraps_a_real_numpy_scalar():
 
     assert jsonable(numpy.float64(2.5)) == 2.5
     assert isinstance(jsonable(numpy.int64(3)), int)
+
+
+def test_jsonable_renders_a_numpy_array_as_a_list():
+    numpy = pytest.importorskip('numpy')
+
+    assert jsonable(numpy.array([[1, 2], [3, 4]])) == [[1, 2], [3, 4]]
+    assert isinstance(jsonable(numpy.array([1]))[0], int)
 
 
 def test_jsonable_renders_tuples_and_sets_as_lists():
