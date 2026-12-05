@@ -1,13 +1,10 @@
 # arXiv and Zenodo
 
-The main goal of this workflow is to automate submission tasks and make the resulting packages 
-reproducible, that is, something that compiles in another system (e.g., arXiv) or that has identical 
-checksums for identical content (Zenodo).
+The {py:mod}`~research_helpers.arxiv` and {py:mod}`~research_helpers.archive` modules automate the steps of a submission and make its packages reproducible: a submission that compiles locally also compiles on arXiv, and archives of identical content have identical checksums.
 
 ## arXiv
 
-`--dry-run` runs the inventory and the checks and writes nothing, so it is safe in CI, and it
-exits with `1` if anything is wrong.
+`--dry-run` runs the inventory and the checks and writes nothing, so it is safe in CI, and it exits with `1` if anything is wrong.
 
 ```bash
 $ research-helpers arxiv --dry-run
@@ -26,17 +23,11 @@ ready to upload: select xelatex and TeX Live 2025
 (dry run, nothing written)
 ```
 
-Omit `--dry-run` to write to the submission directory. Include `--tar` to pack it, and `--preview`
-to compile it with the engine arXiv will use, so the output can be verified.
+Without `--dry-run`, the command writes to the submission directory. `--tar` also packs it, and `--preview` compiles it with the engine used by arXiv, so the output can be verified.
 
-{py:func}`~research_helpers.arxiv.manifest` keys every file by the path it takes *inside* the
-submission, relative to the manuscript's directory. So a table installed at `tex/tables/scores.tex`
-and read as `\input{tables/scores}` is uploaded as `tables/scores.tex` and resolves identically on
-arXiv.
+{py:func}`~research_helpers.arxiv.manifest` keys every file by the path it takes *inside* the submission, relative to the manuscript's directory. So a table installed at `tex/tables/scores.tex` and read as `\input{tables/scores}` is uploaded as `tables/scores.tex` and resolves identically on arXiv.
 
-From the tables and figures directories, only the files read by the manuscript are uploaded, *i.e.*, those
-used by `\input` or `\includegraphics`, outside a comment. Files that the manuscript does
-not read, such as a table left behind when its `\input` was removed, are listed in the report:
+From the tables and figures directories, only the files read by the manuscript are uploaded, *i.e.*, those used by `\input` or `\includegraphics`, outside a comment. Files not read by the manuscript, such as a table left behind when its `\input` was removed, are listed in the report:
 
 ```bash
 $ research-helpers arxiv --dry-run
@@ -47,23 +38,18 @@ $ research-helpers arxiv --dry-run
 
   4 files, 0.02 MB
   bbl format 3.3 (TeX Live 2025)
-  not uploaded, since paper.tex does not read them: tables/ablation.tex
+  not uploaded, since no \input or \includegraphics in paper.tex reads them: tables/ablation.tex
 
 ready to upload: select xelatex and TeX Live 2025
 
 (dry run, nothing written)
 ```
 
-A float read in some other way, *e.g.,* through a macro, is also omitted, and `--preview`
-shows that the submission cannot compile without it. To include them, write the reference out, 
-or pass the file to {py:func}`~research_helpers.arxiv.manifest` in `extra`. A package that the manuscript
-loads from its own directory, such as the `rhtextmath.sty` that `research-helpers sty` copies there, is
-uploaded with it.
+A float read in some other way, *e.g.,* through a macro, is also omitted, and `--preview` shows that the submission cannot compile without it. Such a file is included by writing the reference out, or by passing the file to {py:func}`~research_helpers.arxiv.manifest` in `extra`. A package loaded by the manuscript from its own directory, such as the `rhtextmath.sty` copied there by `research-helpers sty`, is uploaded with it.
 
-### A second document
+### A Second Document
 
-A [second document](documents.md) is submitted with `--document` and its name. Its submission is
-built in its own build directory, so the paper's is left as is:
+A [second document](documents.md) is submitted with `--document` and its name. Its submission is built in its own build directory, so the paper's is left as is:
 
 ```bash
 $ research-helpers arxiv --document note --tar
@@ -80,21 +66,17 @@ wrote build/note/arxiv/
 packed build/note/arxiv.tar.gz (0.00 MB)
 ```
 
-### What the check finds
+### The Checks
 
-{py:func}`~research_helpers.arxiv.check` returns every reason why the submission would be rejected 
-or would fail to build:
+{py:func}`~research_helpers.arxiv.check` returns every reason why the submission would be rejected or would fail to build:
 
-**A filename arXiv will not take.** Only `[A-Za-z0-9_+,=.-]` are permitted.
+**A filename refused by arXiv.** Only the characters `[A-Za-z0-9_+,=.-]` are permitted.
 
-**A missing or stale `.bbl`.** arXiv does not run `biber`, so an uploaded `.bbl` *is* the
-bibliography.
+**A missing or stale `.bbl`.** arXiv does not run `biber`, so an uploaded `.bbl` *is* the bibliography.
 
-**`microtype` font expansion under XeTeX.** `expansion=true` is a hard error under `xelatex` and
-`xetex`, which have no font expansion.
+**`microtype` font expansion under XeTeX.** `expansion=true` is a hard error under `xelatex` and `xetex`, which have no font expansion.
 
-**A marker left in the text.** A project can list text that must not reach a submission, such as
-the placeholders it writes for a page number or a citation still to be found:
+**A marker left in the text.** A project can list text that must not reach a submission, such as the placeholders it writes for a page number or a citation still to be found:
 
 ```toml
 [tool.research-helpers.arxiv]
@@ -112,17 +94,17 @@ $ research-helpers arxiv --dry-run
 
   4 files, 0.02 MB
   bbl format 3.3 (TeX Live 2025)
-  not uploaded, since paper.tex does not read them: tables/ablation.tex
+  not uploaded, since no \input or \includegraphics in paper.tex reads them: tables/ablation.tex
 
 1 problem(s):
-  - marker [PAGE] left in paper.tex: line 4
+  - marker [PAGE] left in paper.tex: line 4. Remove it before uploading
 ```
 
 No marker is looked for unless one is configured.
 
-**Alt text without a width.** An `\includegraphics` whose options give `alt=` without `width=` is reported with its lines. Under `xkeyval`, which `libertinus` loads, an `alt` value holding a comma drops the graphic with no error, and a `width` beside it keeps the graphic.
+**Alt text without a width.** An `\includegraphics` with `alt=` but no `width=` in its options is reported with its lines. Under `xkeyval`, loaded by `libertinus`, an `alt` value holding a comma drops the graphic with no error, and a `width` beside it keeps the graphic.
 
-{py:func}`~research_helpers.arxiv.warnings` lists issues that are worth fixing before an upload but do not stop the submission. So far, that is a PDF property missing from every `\hypersetup` uploaded: without `pdftitle` and `pdfauthor`, the PDF built by arXiv has no title or author in its properties, and a reader shows the file name in their place. The report lists the warnings after the problems.
+{py:func}`~research_helpers.arxiv.warnings` lists issues that are worth fixing before an upload but do not stop the submission. It reports one: a PDF property missing from every `\hypersetup` uploaded. Without `pdftitle` and `pdfauthor`, the PDF built by arXiv has no title or author in its properties, and a PDF viewer shows the file name in their place. The report lists the warnings after the problems.
 
 ### The Form
 
@@ -137,18 +119,13 @@ Voluptatem autem quisquam qui qui. Culpa enim porro magnam iure incidunt. Hic fu
 Comments:  12 pages, 1 figure, 2 tables
 ```
 
-The title and the authors lose their line breaks, spacing commands, and notes such as `\thanks` and `\textsuperscript`, and keep their accents and maths as TeX, which the form takes. The abstract is written as the text it prints, in one paragraph: dashes and accents as Unicode characters, quotes as ASCII ones, `\emph` and its kin as their text, and inline maths in a small subset of Unicode. Anything outside that subset, such as a citation, is refused by name, and `--abstract FILE` then takes the abstract as plain text from a file. The command fails when the abstract is longer than arXiv's 1,920 characters. The counts come from the `.aux`: the last page, and the entries of the lists of figures and tables.
+The title and the authors lose their line breaks, spacing commands, and notes such as `\thanks` and `\textsuperscript`, and keep their accents and maths as TeX, accepted by the form. The abstract is written as the text it prints, in one paragraph: dashes and accents as Unicode characters, quotes as ASCII ones, `\emph` and its kin as their text, and inline maths in a small subset of Unicode. Anything outside that subset, such as a citation, is refused by name, and `--abstract FILE` then takes the abstract as plain text from a file. The command fails when the abstract is longer than arXiv's 1,920 characters. The counts come from the `.aux`: the last page, and the entries of the lists of figures and tables.
 
-## Reproducible archives
+## Reproducible Archives
 
-{py:mod}`research_helpers.archive` writes tarballs that are byte-identical across runs and
-machines. A tarball by default records `mtimes`, `uids`, `gids`, and the compressing machine's filename 
-in the *gzip* header, and uses the order the filesystem returned. Two archives of identical content 
-thus get different checksums.
+{py:mod}`research_helpers.archive` writes tarballs that are byte-identical across runs and machines. A tarball by default records `mtimes`, `uids`, `gids`, and the compressing machine's filename in the *gzip* header, and uses the order returned by the file system. Two archives of identical content thus get different checksums.
 
-{py:func}`~research_helpers.archive.write_archive` pins each of those: `mtime` to a fixed epoch, `uid` 
-and `gid` to zero. It also normalizes modes, sorts members, sets `GNU_FORMAT`, and empties the gzip 
-header's filename field.
+{py:func}`~research_helpers.archive.write_archive` pins each of those: `mtime` to a fixed epoch, `uid` and `gid` to zero. It also normalizes modes, sorts members, sets `GNU_FORMAT`, and empties the gzip header's filename field.
 
 ```python
 from research_helpers.archive import archive_directory, digest, write_checksums
@@ -187,7 +164,7 @@ A file rebuilt since the last `dist` is linked again. A file in the folder that 
 
 {py:func}`~research_helpers.archive.member_checksums` writes a checksum file of an archive's members, named as inside the archive. Published beside the archive, it lets a reader check the files already present with {py:func}`~research_helpers.archive.verify_checksums`, which reports those missing and those with other bytes, and complete a partial set without downloading the archive again.
 
-{py:func}`~research_helpers.archive.unpack` places an archive's files. Every member must lie inside the destination, and inside `root` if one is given, and be a regular file or a directory. With `checksums`, every file must be listed and match its digest. The files are written to a staging folder and moved into place only once the whole archive has been read, so a refused archive leaves the destination as it was:
+{py:func}`~research_helpers.archive.unpack` places an archive's files. Every member must lie inside the destination, and inside `root` if one is given, and be a regular file or a directory. With `checksums`, every file must be listed and match its digest. The files are written to a staging folder and moved into place only once the whole archive has been read, so a refused archive leaves the destination unchanged:
 
 ```python
 from research_helpers.archive import read_checksums, unpack, verify_checksums

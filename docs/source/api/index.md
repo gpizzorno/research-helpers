@@ -1,7 +1,6 @@
 # Reference
 
-Generated from the source code. Each page documents what a module exports in `__all__`. Private
-helpers are deliberately absent.
+Generated from the source code. Each page documents the names exported by a module in `__all__`. Private helpers are deliberately absent.
 
 ```{toctree}
 :maxdepth: 1

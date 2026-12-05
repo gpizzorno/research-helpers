@@ -17,4 +17,4 @@ submission
 logging
 ```
 
-The guides are task-focused. For the complete API see the [Reference](../api/index.md).
+The guides are task-focused. The complete API is in the [Reference](../api/index.md).

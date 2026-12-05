@@ -21,9 +21,9 @@ tables = Registry(TABLES, placement={
 : A `table` exactly `\textwidth` wide, at `TBP` (the top or the bottom of a page, or a page of floats), `TOP`, or `BOTTOM`. A `tabular` is stretched to the width, with the space going between its columns. A `tabulary` with no wrapping column (`L`, `C`, `R`, or `J`) becomes a `tabular` and is stretched in the same way, which avoids `tabulary`'s "No suitable columns!" warning. A `tabularx`, a `tabular*`, or a `tabulary` with a wrapping column keeps its width.
 
 `WRAP`
-: A `wraptable` at its natural width, on the `RIGHT` or the `LEFT` of the text, which flows round it. The manuscript needs `wrapfig`, whose upper-case positions move the table on to a later paragraph when it does not fit beside the current one.
+: A `wraptable` at its natural width, on the `RIGHT` or the `LEFT` of the text, which flows round it. The manuscript needs `wrapfig`, and its upper-case positions move the table on to a later paragraph when it does not fit beside the current one.
 
-The emitters themselves are unchanged, since the decorator returns each one as written. A table carried by two documents is registered in both documents' registries and can be placed differently in each. Every table registered needs an entry, and a table without one is refused when it registers. The installed file holds the placed float:
+The emitters themselves are unchanged, since the decorator returns each one untouched. A table carried by two documents is registered in both documents' registries and can be placed differently in each. Every table registered needs an entry, and a table without one is refused when it registers. The installed file holds the placed float:
 
 ```latex
 \begin{wraptable}{R}{0pt}
@@ -61,10 +61,10 @@ written  tex/rhwrapfig.sty
 
 ```bash
 $ research-helpers floats
-float         environment   no.  cited  printed  pages
-tab:corpus    wraptable       1      1        1     +0
-tab:scores    table           2      1        1     +0
-tab:ablation  table           3      2        2     +0
+float         environment   no.  cited  printed  distance
+tab:corpus    wraptable       1      1        1        +0
+tab:scores    table           2      1        1        +0
+tab:ablation  table           3      2        2        +0
 
 3 pages, built in build/floats
 ```

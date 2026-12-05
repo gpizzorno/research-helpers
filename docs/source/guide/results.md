@@ -33,7 +33,7 @@ def damping() -> str:
 scores = pd.read_parquet(results.path('scores.parquet'))
 ```
 
-When the file is missing, both raise {py:class}`~research_helpers.results.MissingResultError`, a `FileNotFoundError` whose message gives the command:
+When the file is missing, both raise {py:class}`~research_helpers.results.MissingResultError`, a `FileNotFoundError` with a message giving the command:
 
 ```text
 research_helpers.results.MissingResultError: runs/damping.json not found. To produce it, run:
