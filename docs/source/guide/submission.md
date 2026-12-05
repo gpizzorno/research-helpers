@@ -177,3 +177,26 @@ checksums = read_checksums('suites.sha256')
 found = verify_checksums(checksums, 'data')
 unpack('suites.tar.gz', 'data', checksums=checksums, wanted=found.missing + found.differing)
 ```
+
+### Fetching a Deposit
+
+`research-helpers zenodo` reads a record by its DOI, its URL, or its id. A concept DOI, shared by every version of a deposit, gives the latest version. `list` prints the record's files and sizes:
+
+```text
+$ research-helpers zenodo list 10.5281/zenodo.24541807
+record 24541808 (version 1.0.0)
+  LICENCE                          1,314 bytes
+  README.md                        4,988 bytes
+  SHA256SUMS                       6,669 bytes
+  ...
+  sbm-benchmarks.tar.gz       15,977,739 bytes
+```
+
+`fetch` downloads them, or those given with `--file`, into the folder given with `--into`:
+
+```text
+$ research-helpers zenodo fetch 10.5281/zenodo.24541807 --into downloads --file sbm-benchmarks.tar.gz
+fetched downloads/sbm-benchmarks.tar.gz
+```
+
+Each file is downloaded into a staging folder, checked against the MD5 recorded by Zenodo and against the record's `SHA256SUMS` when it has one, and moved into place only once it passes. A file already present with the recorded bytes is not downloaded again, and `--force` downloads it anyway. {py:func}`~research_helpers.zenodo.fetch` does the same in Python, and an archive fetched is unpacked with {py:func}`~research_helpers.archive.unpack`.

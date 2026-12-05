@@ -17,6 +17,7 @@ display
 figures
 arxiv
 archive
+zenodo
 log
 sweep
 ```

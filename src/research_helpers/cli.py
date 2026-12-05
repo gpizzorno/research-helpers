@@ -11,7 +11,7 @@ from pathlib import Path
 
 from research_helpers import arxiv as arxiv_module
 from research_helpers import floats as floats_module
-from research_helpers import latex, textmath
+from research_helpers import latex, textmath, zenodo
 from research_helpers.project import PAPER_DOCUMENT, UNITS_IN_INCHES, Project, ProjectRootNotFoundError, current_project
 from research_helpers.sweep import accounting
 
@@ -162,6 +162,35 @@ def sacct_report(args: argparse.Namespace) -> int:
     return 0 if result.coverage_complete else 1
 
 
+def zenodo_fetch(args: argparse.Namespace) -> int:
+    """Download a Zenodo record's files, each checked against the record before it is placed."""
+    try:
+        fetched = zenodo.fetch(args.doi, args.into, names=args.file, force=args.force)
+    except (ValueError, RuntimeError, OSError) as error:
+        print(error, file=sys.stderr)
+        return 1
+    if not fetched:
+        print(f'nothing to fetch: every file is in {args.into} with the recorded bytes')
+    for path in fetched:
+        print(f'fetched {path}')
+    return 0
+
+
+def zenodo_list(args: argparse.Namespace) -> int:
+    """List a Zenodo record's files and sizes, the latest version's for a concept DOI."""
+    try:
+        record = zenodo.fetch_record(args.doi)
+    except (ValueError, RuntimeError) as error:
+        print(error, file=sys.stderr)
+        return 1
+    files = zenodo.record_files(record)
+    print(zenodo.describe(record))
+    width = max(len(name) for name in files)
+    for name in sorted(files):
+        print(f'  {name:<{width}}  {files[name].size:>15,} bytes')
+    return 0
+
+
 def _relative(path: Path, root: Path) -> Path:
     """Return 'path' relative to the project root, if it lies inside it."""
     return path.relative_to(root) if path.is_relative_to(root) else path
@@ -235,6 +264,7 @@ def main(argv: list[str] | None = None) -> int:
     maths.set_defaults(handler=textmath_command)
 
     _add_sacct(subcommands)
+    _add_zenodo(subcommands)
 
     args = parser.parse_args(argv)
     return int(args.handler(args))
@@ -277,6 +307,29 @@ def _add_sacct(subcommands: argparse._SubParsersAction) -> None:
     )
     report.add_argument('--json', type=Path, default=None, metavar='PATH', help='also write the report as JSON')
     report.set_defaults(handler=sacct_report)
+
+
+def _add_zenodo(subcommands: argparse._SubParsersAction) -> None:
+    """Register 'zenodo fetch' and 'zenodo list'."""
+    records = subcommands.add_parser('zenodo', help='fetch the files of a Zenodo record, each checked')
+    actions = records.add_subparsers(dest='action', required=True)
+
+    fetch = actions.add_parser('fetch', help=zenodo_fetch.__doc__)
+    fetch.add_argument('doi', help='a DOI, a record URL, or a record id; a concept DOI gives the latest version')
+    fetch.add_argument('--into', type=Path, default=Path(), help='the folder for the files (default: here)')
+    fetch.add_argument(
+        '--file',
+        action='append',
+        default=None,
+        metavar='NAME',
+        help='a file to fetch, by its name in the record; repeat for several (default: every file)',
+    )
+    fetch.add_argument('--force', action='store_true', help='download a file again even if it is present')
+    fetch.set_defaults(handler=zenodo_fetch)
+
+    listing = actions.add_parser('list', help=zenodo_list.__doc__)
+    listing.add_argument('doi', help='a DOI, a record URL, or a record id')
+    listing.set_defaults(handler=zenodo_list)
 
 
 if __name__ == '__main__':
