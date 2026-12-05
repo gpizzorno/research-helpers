@@ -65,9 +65,9 @@ dev = [
   "pytest-mock",
   "pytest",
   "pyyaml",  # test-only
-  "ruff",
+  "ruff==0.17.6",
   "scipy",  # test-only
-  "ty",
+  "ty==1.2.0",
   "types-requests",
 ]
 

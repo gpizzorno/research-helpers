@@ -427,7 +427,7 @@ def fit_x(figure: Figure, ax: Axes, pad: float = 0.1, passes: int = 2) -> None:
     """
     for _ in range(passes):
         figure.canvas.draw()
-        renderer = figure.canvas.get_renderer()  # ty: ignore[unresolved-attribute]
+        renderer = figure.canvas.get_renderer()  # ty: ignore[missing-attribute]
         inverse = ax.transData.inverted()
         boxes = [artist.get_window_extent(renderer) for artist in (*ax.patches, *ax.texts, *ax.lines)]
         if not boxes:
