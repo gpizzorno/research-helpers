@@ -5,10 +5,7 @@
 [![Tests](https://github.com/gpizzorno/research-helpers/actions/workflows/tests.yml/badge.svg)](https://github.com/gpizzorno/research-helpers/actions/workflows/tests.yml)
 [![Documentation](https://img.shields.io/badge/Docs-latest-blue.svg)](https://gpizzorno.github.io/research-helpers/)
 
-**Research Helpers** is a set of utilities for managing code-intensive research projects and their accompanying papers. 
-Includes shared figure styling, LaTeX table generation and rendering, a build pipeline that keeps 
-a paper's generated tables and figures from drifting out of date, submission packaging for [arXiv](https://arxiv.org)
-and [Zenodo](https://zenodo.org), structured logging, and a parameter-sweep engine for [scheduler](https://slurm.schedmd.com/overview.html) job arrays.
+**Research Helpers** is a set of utilities for managing code-intensive research projects and their accompanying papers. The package includes shared figure styling, LaTeX table generation and rendering, a build pipeline that keeps a paper's generated tables, figures, and stated numbers from drifting out of date, the placement of floats in a single-column layout, submission packaging for [arXiv](https://arxiv.org) and [Zenodo](https://zenodo.org), structured logging, a parameter-sweep engine for [scheduler](https://slurm.schedmd.com/overview.html) job arrays, and the accounting of their core-hours and memory.
 
 [Read the documentation](https://gpizzorno.github.io/research-helpers/)
 
@@ -16,24 +13,23 @@ and [Zenodo](https://zenodo.org), structured logging, and a parameter-sweep engi
 
 - **Generated Tables and Figures**: Build the paper's tables and figures from the repository's own data
 - **Drift Detection**: Detect when the paper and the data differ, even in a repository that publishes the floats without the paper
-- **Numbers in the Prose**: Track every number a sentence states back to the data that supports it, and audit the prose for any untracked values
+- **Numbers in the Prose**: Trace every number stated in a sentence back to the data, and audit the prose for untraced values
 - **Several Documents**: Give a technical note or a supplement its own generated tables, figures, and checks
 - **Result Files**: Map each result file read by an emitter to the command needed to produce it, so that the error for a missing file includes that command
-- **LaTeX Assembly**: Compose tables for LaTeX and also display them in Jupyter
+- **LaTeX Assembly**: Compose tables for LaTeX, and display them in Jupyter
 - **Single-Column Placement**: Re-set each generated table as a full-width or a wrapped float, and audit each float's page against the page of its first citation
 - **Maths in the Table's Typeface**: Set a sans-serif table's maths as text in its own font, with the font's designed superiors and TeX's spacing
-- **Shared Figure Styling**: Consistent look across LaTeX and Jupyter
-- **Submission Packaging**: Automatic preparation and pre-checking for arXiv and Zenodo
+- **Shared Figure Styling**: Give every figure one look in LaTeX and in Jupyter
+- **Submission Packaging**: Assemble and check an arXiv submission and its form fields, and assemble, check, and fetch a Zenodo deposit
 - **Parameter Sweeps**: Plan a grid, run it as a scheduler job array, resume if necessary, and collect the results
 - **Campaigns**: Put hundreds of sweeps through a few arrays, resume them, and recover from elements that ran twice
 - **Aggregation**: Combine repeated runs into confidence intervals, with no dependencies on the cluster side
-- **Structured Logging**: Console and file output at separate levels, with progress bars and colour output
+- **Accounting**: Total a project's core-hours from the scheduler's accounting, and size memory requests from the jobs' peaks
+- **Structured Logging**: Write console and file output at separate levels, with progress bars and colour
 
 ## Installation
 
-The core package has no third-party dependencies. Specifically, **the code path that runs on a cluster only depends on the standard library**. 
-Planning a sweep, running an array task, checking its status, sizing the array and computing a confidence interval all work on a node
-with nothing but Python on it. Everything that needs a library is a capability, installed as an extra:
+The core package has no third-party dependencies. Specifically, **the code path that runs on a cluster depends only on the standard library**. Planning a sweep, running an array task, checking its status, sizing the array, and computing a confidence interval all work on a node with nothing but Python on it. Everything that needs a library is a capability, installed as an extra:
 
 ```sh
 pip install research-helpers[figures]   # matplotlib, seaborn
@@ -42,21 +38,20 @@ pip install research-helpers[log]       # structlog, colorama, tqdm
 pip install research-helpers[sweep]     # pandas, pyarrow (planning, running, and intervals need neither)
 ```
 
-Requires Python 3.11 or newer.
+Research Helpers requires Python 3.11 or newer.
 
 ## Quick Start
 
-### Wire up the project
+### Wiring a Project
 
-A project's wiring—*i.e.*, where the paper lives, how wide it is, where runs are written—goes in the
-`[tool.research-helpers]` section of the `pyproject.toml` file.
+A project's wiring, such as the paper's location and width and the directory for runs, goes in the `[tool.research-helpers]` section of the `pyproject.toml` file.
 
 ```toml
 [tool.research-helpers.paper]
 main = "tex/paper.tex"
 tables-dir = "tex/tables"
 figures-dir = "tex/figures"
-text-width-pt = 468.0 # as reported by \showthe\textwidth
+text-width-pt = 468.0 # reported by \showthe\textwidth
 
 [tool.research-helpers.figures]
 profile = "print"
@@ -68,14 +63,16 @@ dpi = 300
 
 Keys and values are described in the [configuration reference](https://gpizzorno.github.io/research-helpers/configuration.html).
 
-### Generate a table from data
+### Generating a Table from Data
 
 ```python
 import json
+from pathlib import Path
 
 from research_helpers.build import TABLES, Registry
 from research_helpers.latex import half_up, header, table
 
+SCORES_PATH = Path('data/scores.json')
 tables = Registry(TABLES)
 
 
@@ -96,8 +93,7 @@ if __name__ == '__main__':
     raise SystemExit(tables.main())
 ```
 
-The label names the file, so this is written to `scores.tex` and the paper reads it with
-`\input{tables/scores}`:
+The label gives the file its name, so the table is written to `scores.tex`, and the paper reads it with `\input{tables/scores}`:
 
 ```bash
 $ python -m demo.tables --install
@@ -105,11 +101,11 @@ wrote build/tables/scores.tex
 installed tex/tables/scores.tex
 ```
 
-### Check for drift
+### Checking for Drift
 
 ```bash
 $ python -m demo.tables --check
-OK: all 1 tables in the paper are current
+OK: the one table in the paper is current
 ```
 
 If the data is changed without rebuilding, the check fails:
@@ -122,12 +118,11 @@ $ echo $?
 1
 ```
 
-For a full example, see [adding a generated table](https://gpizzorno.github.io/research-helpers/guide/generated-table.html).
+For a full example, see [Adding a Generated Table](https://gpizzorno.github.io/research-helpers/guide/generated-table.html).
 
-### Set a table's maths in its own typeface
+### Setting a Table's Maths in Its Own Typeface
 
-A table set in a sans-serif face takes its maths from the document's math font, which is drawn for the serif
-text. To set the maths of every generated table as text in the table's own font instead:
+A table set in a sans-serif face takes its maths from the document's math font, which is drawn for the serif text. To set the maths of every generated table as text in the table's own font instead:
 
 ```toml
 [tool.research-helpers.latex]
@@ -139,26 +134,22 @@ $ research-helpers sty     # then \usepackage{rhtextmath} in the preamble
 written  tex/rhtextmath.sty
 ```
 
-A header written `\(Q_{ov}\)` is then set as `\textit{Q}\tmsubx{\textit{ov}}`, and the exponent of
-`9.8\times 10^{-4}` takes the font's own superior figures. `research-helpers textmath '\mu = 0.5'` prints the
-same for a caption written by hand. It needs XeLaTeX or LuaLaTeX.
+A header written `\(Q_{ov}\)` is then set as `\textit{Q}\tmsubx{\textit{ov}}`, and the exponent of `9.8\times 10^{-4}` takes the font's own superior figures. `research-helpers textmath '\mu = 0.5'` prints the same for a caption written by hand. The package needs XeLaTeX or LuaLaTeX.
 
-### Style a figure for the page
+### Styling a Figure for the Page
 
 ```python
-import matplotlib.pyplot as plt
-
-from research_helpers.figures import apply_style, save
+from research_helpers.figures import apply_style, save, subplots
 
 apply_style(profile='print')  # \textwidth across, paper font sizes
-fig, ax = plt.subplots()  # the profile's size is already in rcParams
+fig, ax = subplots()  # the profile's size is already in rcParams
 ax.plot(iterations, accuracy, marker='o')
 save(fig, 'tex/figures/learning-curve.png')
 ```
 
 See details in the [figures guide](https://gpizzorno.github.io/research-helpers/guide/figures.html).
 
-### Run a parameter sweep
+### Running a Parameter Sweep
 
 ```python
 from research_helpers.sweep import Sweep
@@ -191,15 +182,11 @@ submit with:
   sbatch --array=1-4 <your sbatch script> runs/demo
 ```
 
-The manifest is written once and the tasks read it, so re-submitting the two that were killed
-reproduces exactly their original slices instead of repartitioning the grid. Resumption is per
-combination, not per task, so a job that hits its wall-time keeps everything it finished.
-`status` and `run` need only the standard library, so nothing needs to be installed to run a 
-progress check from a login node.
+The manifest is written once and read by every task, so resubmitting two killed tasks reproduces their original slices exactly, instead of repartitioning the grid. Resumption is per combination, not per task, so a job that hits its wall-time keeps everything it finished. `status` and `run` use only the standard library, so a progress check on a login node needs no extra.
 
 Full details are discussed in the [sweeps guide](https://gpizzorno.github.io/research-helpers/guide/sweeps.html).
 
-### Package a submission
+### Packaging a Submission
 
 ```bash
 $ research-helpers arxiv --dry-run
@@ -216,11 +203,7 @@ ready to upload: select xelatex and TeX Live 2025
 (dry run, nothing written)
 ```
 
-The target files are keyed by the path they take *inside* the submission, so what resolves locally 
-will also resolve at the destination. The checks cover filenames arXiv rejects, a `.bbl` that is missing, 
-stale, or in a format the selected TeX Live will not read, and `microtype` font expansion under an engine 
-that has none. `--tar` packs it reproducibly, so re-packing an unchanged submission gives an identical
-file.
+The target files are keyed by the path they take *inside* the submission, so a path resolving locally also resolves at the destination. The checks cover filenames rejected by arXiv; a `.bbl` that is missing, stale, or in a format unreadable by the selected TeX Live; `microtype` font expansion under an engine that has none; configured markers left in the text; and an `alt=` without `width=`. A missing `pdftitle` or `pdfauthor` draws a warning, and `--form` prints the fields of arXiv's submission form. `--tar` packs the submission reproducibly, so re-packing an unchanged submission gives an identical file.
 
 See the [submission guide](https://gpizzorno.github.io/research-helpers/guide/submission.html).
 
@@ -239,11 +222,9 @@ log.info('scoring', corpus='perseus', sentences=18_000)
 [INFO    ] 19:41:47 __main__ scoring (corpus=perseus, sentences=18000)
 ```
 
-The console and the log file take separate levels, and other libraries' loggers are held at `WARNING` so
-their routine output stays out of both. Colour is applied only when the stream is a terminal,
-so no escape codes are included in a redirected log.
+The console and the log file take separate levels, and other libraries' loggers are held at `WARNING` so their routine output stays out of both. Colour is applied only when the stream is a terminal, so no escape codes are included in a redirected log.
 
-Details in the [logging guide](https://gpizzorno.github.io/research-helpers/guide/logging.html).
+See the [logging guide](https://gpizzorno.github.io/research-helpers/guide/logging.html).
 
 ## Documentation
 
@@ -251,19 +232,20 @@ The full documentation includes:
 
 - **[Configuration](https://gpizzorno.github.io/research-helpers/configuration.html)**: Every section, key, type, and default, plus units and settings resolution
 - **[Guides](https://gpizzorno.github.io/research-helpers/guide/index.html)**: Task-focused walkthroughs
-  - [Adding a generated table](https://gpizzorno.github.io/research-helpers/guide/generated-table.html): Full table pipeline
-  - [Numbers in the prose](https://gpizzorno.github.io/research-helpers/guide/prose.html): Registering, checking, and auditing the numbers sentences state
-  - [Several documents](https://gpizzorno.github.io/research-helpers/guide/documents.html): A second manuscript with its own artefacts and checks
+  - [Adding a Generated Table](https://gpizzorno.github.io/research-helpers/guide/generated-table.html): Full table pipeline
+  - [Numbers in the Prose](https://gpizzorno.github.io/research-helpers/guide/prose.html): Registering, checking, and auditing the numbers stated in sentences
+  - [Several Documents](https://gpizzorno.github.io/research-helpers/guide/documents.html): A second manuscript with its own artefacts and checks
   - [Result Files](https://gpizzorno.github.io/research-helpers/guide/results.html): Each result file mapped to the command needed to produce it, and a check of the commands
-  - [Figures](https://gpizzorno.github.io/research-helpers/guide/figures.html): Profiles, scoped styling, saving versus rendering
-  - [LaTeX tables](https://gpizzorno.github.io/research-helpers/guide/tables.html): Assembling tables and reading them back
+  - [Figures](https://gpizzorno.github.io/research-helpers/guide/figures.html): Profiles, scoped styling, maths in the figure's font, figures outside pyplot, saving versus rendering, reproducible PNGs, and fitting the horizontal axis
+  - [LaTeX Tables](https://gpizzorno.github.io/research-helpers/guide/tables.html): Assembling tables, groups of rows and spanning headings, maths in the table's typeface, and reading tables back
   - [Float Placement](https://gpizzorno.github.io/research-helpers/guide/placement.html): Tables in a single-column layout, wrapped floats beside headings, and the layout audit
-  - [Parameter sweeps](https://gpizzorno.github.io/research-helpers/guide/sweeps.html): Planning, running, resuming, and collecting
-  - [Many sweeps through few arrays](https://gpizzorno.github.io/research-helpers/guide/queues.html): Plan lists, queues, resuming, and quarantine
-  - [arXiv and Zenodo](https://gpizzorno.github.io/research-helpers/guide/submission.html): Submission checks and reproducible archives
+  - [Parameter Sweeps](https://gpizzorno.github.io/research-helpers/guide/sweeps.html): Planning, running, resuming, collecting, aggregating several runs, sizing the array, and a project's own manifest and options
+  - [Many Sweeps Through Few Arrays](https://gpizzorno.github.io/research-helpers/guide/queues.html): Plan lists, queues, resuming, and quarantine
+  - [Cluster Jobs](https://gpizzorno.github.io/research-helpers/guide/cluster.html): The sbatch templates, memory requests, re-queuing, and the accounting of core-hours
+  - [arXiv and Zenodo](https://gpizzorno.github.io/research-helpers/guide/submission.html): Submission checks, the arXiv form, reproducible archives, and assembling, checking, and fetching a deposit
   - [Logging](https://gpizzorno.github.io/research-helpers/guide/logging.html): Setup, levels, colour, and progress bars
 - **[API Reference](https://gpizzorno.github.io/research-helpers/api/index.html)**: Complete API documentation
 
 ## License
 
-The project is licensed under the [MIT License](LICENSE), allowing free use, modification, and distribution.
+The project is licensed under the [MIT License](LICENSE), which allows free use, modification, and distribution.
