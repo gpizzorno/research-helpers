@@ -4,6 +4,8 @@ from __future__ import annotations
 
 import re
 import shutil
+import unicodedata
+from dataclasses import dataclass
 from fnmatch import fnmatch
 from pathlib import Path
 from typing import TYPE_CHECKING
@@ -17,7 +19,22 @@ if TYPE_CHECKING:
 
     from research_helpers.project import PaperSettings
 
-__all__ = ['ALLOWED', 'bbl_format', 'build', 'check', 'manifest', 'pack', 'preview', 'report', 'unused']
+__all__ = [
+    'ABSTRACT_LIMIT',
+    'ALLOWED',
+    'Form',
+    'UnsupportedTeXError',
+    'bbl_format',
+    'build',
+    'check',
+    'form',
+    'manifest',
+    'pack',
+    'preview',
+    'report',
+    'unused',
+    'warnings',
+]
 
 # arXiv's permitted filename characters
 ALLOWED = re.compile(r'^[A-Za-z0-9_+,=.-]+$')
@@ -43,6 +60,12 @@ PACKAGE_REFERENCE = re.compile(r'\\(?:usepackage|RequirePackage)\s*(?:\[[^\]]*\]
 
 DEFAULT_PATTERNS = ('*.tex', '*.png', '*.pdf')
 DEFAULT_PASSES = 3
+
+# an '\includegraphics' with its options, which may hold one level of braces and span lines
+GRAPHICS_WITH_OPTIONS = re.compile(r'\\includegraphics\*?\s*\[((?:[^\]{}]|\{[^{}]*\})*)\]')
+
+# the PDF properties that hyperref takes from '\hypersetup', and arXiv's PDF lacks without them
+PDF_PROPERTIES = ('pdftitle', 'pdfauthor')
 
 
 def manifest(
@@ -214,7 +237,54 @@ def check(  # noqa: PLR0913 -- a keyword for each setting it can override, and t
         *_bbl_problems(paper.main, paper.bbl, settings),
         *_engine_problems(paper.main, settings),
         *_markers_left(files, settings.markers),
+        *_alt_without_width(files),
     ]
+
+
+def warnings(files: Mapping[str, Path]) -> list[str]:
+    r"""Return issues that are worth fixing before an upload but do not stop the submission.
+
+    These are warnings that indicate potential issues with the submission but do not prevent
+    it from being uploaded.
+
+    Arguments:
+        files: the upload set, from 'manifest'.
+
+    Returns:
+        One line per warning, empty when there is none.
+
+    """
+    text = '\n'.join(_uncommented(path) for name, path in files.items() if name.endswith('.tex'))
+    missing = [key for key in PDF_PROPERTIES if not re.search(rf'\b{key}\s*=', text)]
+    if not missing:
+        return []
+    return [
+        f'no {" or ".join(missing)} in the uploaded TeX: set them with \\hypersetup, or the PDF arXiv builds lacks them',
+    ]
+
+
+def _alt_without_width(files: Mapping[str, Path]) -> list[str]:
+    r"""Report an '\includegraphics' whose options give 'alt=' without 'width=', with its lines.
+
+    Under xkeyval, which libertinus loads, an 'alt' value holding a comma drops the graphic silently, and a 'width'
+    beside it keeps the graphic.
+    """
+    problems = []
+    for name, path in files.items():
+        if not name.endswith('.tex') or not path.is_file():
+            continue
+        text = _uncommented(path)
+        found = []
+        for match in GRAPHICS_WITH_OPTIONS.finditer(text):
+            options = re.sub(r'\{[^{}]*\}', '', match[1])  # a braced value, such as alt text, holds no key
+            keys = {key.strip() for key, _, _ in (option.partition('=') for option in options.split(','))}
+            if 'alt' in keys and 'width' not in keys:
+                found.append(text.count('\n', 0, match.start()) + 1)
+        if found:
+            problems.append(
+                f'alt= without width= in {name}: {_line_numbers(found)}. Add width=, or the figure may be dropped',
+            )
+    return problems
 
 
 def _unfit_names(files: Mapping[str, Path]) -> list[str]:
@@ -372,6 +442,7 @@ def report(
     *,
     document: str = PAPER_DOCUMENT,
     unused_files: Iterable[str] = (),
+    warnings: Iterable[str] = (),
 ) -> str:
     """Return the manifest and anything wrong with it.
 
@@ -380,6 +451,7 @@ def report(
         problems: what 'check' found.
         document: the target document.
         unused_files: output of 'unused'.
+        warnings: what 'warnings' found, listed without stopping the upload.
 
     Returns:
         The report, ready to print.
@@ -410,4 +482,262 @@ def report(
         lines += [f'  - {problem}' for problem in problems]
     else:
         lines.append(f'\nready to upload: select {settings.engine} and TeX Live {settings.texlive}')
+    noted = list(warnings)
+    if noted:
+        lines.append(f'\n{len(noted)} warning(s):')
+        lines += [f'  - {warning}' for warning in noted]
     return '\n'.join(lines) + '\n'
+
+
+# --- the submission form ---------------------------------------------------------------------------------------------
+
+# the most characters arXiv's form takes in the abstract
+ABSTRACT_LIMIT = 1920
+
+# accents written as a TeX symbol or letter before their base, and the combining mark each becomes
+ACCENTS = {
+    "'": '\u0301', '`': '\u0300', '^': '\u0302', '"': '\u0308', '~': '\u0303', '=': '\u0304', '.': '\u0307',
+    'u': '\u0306', 'v': '\u030c', 'H': '\u030b', 'c': '\u0327', 'k': '\u0328', 'r': '\u030a', 'd': '\u0323',
+    'b': '\u0331',
+}  # fmt: skip
+ACCENT = re.compile(
+    r'\\([\'`^"~=.]|[uvHckrdb](?![A-Za-z]))\s*(?:\{\s*(\\[ij]|[A-Za-z])\s*\}|(\\[ij](?![A-Za-z])|[A-Za-z]))',
+)
+LETTERS = {
+    'i': '\N{LATIN SMALL LETTER DOTLESS I}', 'j': '\N{LATIN SMALL LETTER DOTLESS J}', 'o': 'ø', 'O': 'Ø', 'ss': 'ß',
+    'ae': 'æ', 'AE': 'Æ', 'oe': 'œ', 'OE': 'Œ', 'aa': 'å', 'AA': 'Å', 'l': 'ł', 'L': 'Ł',
+}  # fmt: skip
+LETTER = re.compile(r'\\(' + '|'.join(sorted(LETTERS, key=len, reverse=True)) + r')(?![A-Za-z])\s*(?:\{\})?')
+
+# commands that set the layout, dropped with their one argument, if they take one
+LAYOUT = re.compile(
+    r'\\(?:vspace|hspace)\*?\s*\{[^{}]*\}'
+    r'|\\(?:itshape|bfseries|upshape|scshape|normalfont|noindent|centering|par|newline|linebreak|small|footnotesize'
+    r'|normalsize|large|Large)(?![A-Za-z])',
+)
+# commands whose argument is a note beside the text, dropped whole
+NOTES = re.compile(
+    r'\\(?:textsuperscript|thanks|footnote|footnotemark|label|orcidlink|inst)\s*(?:\[[^\]]*\])?\s*\{[^{}]*\}',
+)
+# commands whose argument is the text, kept without them
+WRAPPERS = re.compile(
+    r'\\(?:emph|textit|textbf|textsc|textsf|texttt|textrm|textup|textnormal|mbox|url|mathrm|text)\s*\{([^{}]*)\}',
+)
+ESCAPED = {'\\%': '%', '\\&': '&', '\\$': '$', '\\#': '#', '\\_': '_', '\\{': '{', '\\}': '}'}
+# in the abstract, dashes become the characters they print, and quotes the ASCII ones, as pasted into the form for
+# the two submissions so far
+PRINTED = (
+    ('---', '\N{EM DASH}'), ('--', '\N{EN DASH}'), ('``', '"'), ("''", '"'), ('`', "'"), ('~', ' '), ('\\,', ' '),
+)  # fmt: skip
+
+# maths in the abstract: the commands written as a Unicode character, and the scripts of digits
+GREEK = (
+    'alpha', 'beta', 'gamma', 'delta', 'epsilon', 'zeta', 'eta', 'theta', 'kappa', 'lambda', 'mu', 'nu', 'xi', 'pi',
+    'rho', 'sigma', 'tau', 'phi', 'chi', 'psi', 'omega',
+)  # fmt: skip
+CAPITAL_GREEK = ('gamma', 'delta', 'theta', 'lambda', 'pi', 'sigma', 'phi', 'psi', 'omega')
+
+
+def _greek(name: str, case: str) -> str:
+    """Return a Greek letter by its TeX name, which Unicode spells 'LAMDA' for lambda."""
+    return unicodedata.lookup(f'GREEK {case} LETTER {name.upper().replace("LAMBDA", "LAMDA")}')
+
+
+MATHS = {
+    **{name: _greek(name, 'SMALL') for name in GREEK},
+    **{name.capitalize(): _greek(name, 'CAPITAL') for name in CAPITAL_GREEK},
+    'varepsilon': _greek('epsilon', 'SMALL'), 'varphi': _greek('phi', 'SMALL'),
+    'le': '\N{LESS-THAN OR EQUAL TO}', 'leq': '\N{LESS-THAN OR EQUAL TO}', 'ge': '\N{GREATER-THAN OR EQUAL TO}',
+    'geq': '\N{GREATER-THAN OR EQUAL TO}', 'ne': '\N{NOT EQUAL TO}', 'neq': '\N{NOT EQUAL TO}',
+    'pm': '\N{PLUS-MINUS SIGN}', 'times': '\N{MULTIPLICATION SIGN}', 'cdot': '\N{MIDDLE DOT}',
+    'approx': '\N{ALMOST EQUAL TO}', 'sim': '\N{TILDE OPERATOR}', 'infty': '\N{INFINITY}',
+    'to': '\N{RIGHTWARDS ARROW}', 'rightarrow': '\N{RIGHTWARDS ARROW}', 'in': '\N{ELEMENT OF}',
+    'ldots': '\N{HORIZONTAL ELLIPSIS}', 'dots': '\N{HORIZONTAL ELLIPSIS}',
+}  # fmt: skip
+SUPERSCRIPTS = str.maketrans('0123456789+-', '⁰¹²³⁴⁵⁶⁷⁸⁹⁺⁻')
+SUBSCRIPTS = str.maketrans('0123456789+-', '₀₁₂₃₄₅₆₇₈₉₊₋')
+INLINE_MATHS = re.compile(r'(?<!\\)\$([^$]*)\$')
+
+
+class UnsupportedTeXError(ValueError):
+    """The title, the authors, or the abstract hold TeX outside the subset the form converts."""
+
+
+def _argument(text: str, command: str) -> str | None:
+    """Return the first argument of a command, braces balanced, an optional argument before it skipped."""
+    match = re.search(r'\\' + command + r'(?![A-Za-z])\s*(?:\[[^\]]*\])?\s*\{', text)
+    if match is None:
+        return None
+    depth, end = 1, match.end()
+    while depth and end < len(text):
+        depth += {'{': 1, '}': -1}.get(text[end], 0) if text[end - 1] != '\\' else 0
+        end += 1
+    return text[match.end() : end - 1]
+
+
+def _accented(match: re.Match[str]) -> str:
+    """Return a TeX accent on its base letter as one Unicode character, or the letter and its combining mark."""
+    base = match[2] or match[3]
+    letter = {'\\i': 'i', '\\j': 'j'}.get(base, base)
+    return unicodedata.normalize('NFC', letter + ACCENTS[match[1]])
+
+
+def _maths(match: re.Match[str]) -> str:
+    """Return inline maths as Unicode, in the subset 'MATHS' and the scripts of digits.
+
+    Raises:
+        UnsupportedTeXError: if the maths holds a command or a script outside the subset.
+
+    """
+    source = match[1]
+    text = WRAPPERS.sub(lambda inner: inner[1], source)
+    text = re.sub(r'\\([A-Za-z]+)', lambda command: MATHS.get(command[1], command[0]), text)
+    text = re.sub(r'\^\{([0-9+-]+)\}|\^([0-9])', lambda script: (script[1] or script[2]).translate(SUPERSCRIPTS), text)
+    text = re.sub(r'_\{([0-9+-]+)\}|_([0-9])', lambda script: (script[1] or script[2]).translate(SUBSCRIPTS), text)
+    if left := re.findall(r'\\[A-Za-z]+|[\^_{}]', text):
+        msg = f'${source}$ holds {", ".join(sorted(set(left)))}, outside the maths the form converts'
+        raise UnsupportedTeXError(msg)
+    return text
+
+
+def _plain(text: str, *, printed: bool) -> str:
+    r"""Return TeX as the text it prints, in one paragraph.
+
+    Arguments:
+        text: TeX without its comments.
+        printed: write accents, dashes, and maths as the Unicode characters they print, and quotes as ASCII ones, as
+            the abstract needs.
+            Without it, they stay as TeX, which is ASCII, as the title and the authors need.
+
+    Raises:
+        UnsupportedTeXError: if a command is left that the form does not convert, naming it.
+
+    """
+    text = LAYOUT.sub(' ', text)
+    text = NOTES.sub('', text)
+    text = re.sub(r'\\\\\*?(?:\[[^\]]*\])?|\\and(?![A-Za-z])', ' ', text)
+    while (unwrapped := WRAPPERS.sub(lambda match: match[1], text)) != text:
+        text = unwrapped
+    if printed:
+        text = INLINE_MATHS.sub(_maths, text)
+        text = ACCENT.sub(_accented, text)
+        text = LETTER.sub(lambda match: LETTERS[match[1]], text)
+        for tex, character in PRINTED:
+            text = text.replace(tex, character)
+    else:
+        text = text.replace('~', ' ').replace('\\,', ' ')
+    for tex, character in ESCAPED.items():
+        text = text.replace(tex, character)
+    allowed = () if printed else (ACCENT, LETTER, INLINE_MATHS)
+    kept = ''.join(match[0] for pattern in allowed for match in pattern.finditer(text))
+    left = [command for command in re.findall(r'\\(?:[A-Za-z]+|.)', text) if command not in kept]
+    if left:
+        msg = f'{", ".join(sorted(set(left)))}, outside the TeX the form converts'
+        raise UnsupportedTeXError(msg)
+    # TeX's braces stay where the accents and the maths keep their TeX, and go where the text is printed
+    return ' '.join((text.replace('{', '').replace('}', '') if printed else text).split())
+
+
+@dataclass(frozen=True)
+class Form:
+    """The fields of arXiv's submission form, taken from the manuscript and its '.aux'."""
+
+    title: str  # plain ASCII, with accents and maths as TeX
+    authors: str  # the names, separated by commas, without affiliations
+    abstract: str  # one paragraph, without TeX
+    pages: int | None  # None without an '.aux'
+    figures: int
+    tables: int
+
+    @property
+    def comments(self) -> str:
+        """Return the counts, as the Comments field starts."""
+        counts = [(self.pages, 'page'), (self.figures, 'figure'), (self.tables, 'table')]
+        return ', '.join(
+            f'{number} {noun}{"" if number == 1 else "s"}' for number, noun in counts if number is not None
+        )
+
+    @property
+    def over_limit(self) -> int:
+        """Return the number of characters the abstract has beyond arXiv's limit, zero if it fits."""
+        return max(0, len(self.abstract) - ABSTRACT_LIMIT)
+
+    def report(self) -> str:
+        """Return the fields, each ready to paste, with the abstract's length against the limit."""
+        lines = [f'Title:     {self.title}', f'Authors:   {self.authors}']
+        length = f'{len(self.abstract):,} of {ABSTRACT_LIMIT:,} characters'
+        if self.over_limit:
+            length += f', {self.over_limit:,} too many'
+        lines += [f'Abstract:  ({length})', self.abstract]
+        lines.append(
+            f'Comments:  {self.comments}' if self.pages is not None else 'Comments:  no .aux found, so no counts',
+        )
+        return '\n'.join(lines) + '\n'
+
+
+def _names(authors: str) -> str:
+    r"""Return the names in an '\author' argument, each without its affiliation, separated by commas."""
+    names = []
+    for block in re.split(r'\\and(?![A-Za-z])', authors):
+        first = re.split(r'\\\\', block, maxsplit=1)[0]
+        name = _plain(first, printed=False)
+        if name:
+            names.append(name)
+    return ', '.join(names)
+
+
+def form(document: str = PAPER_DOCUMENT, *, abstract: Path | str | None = None) -> Form:
+    r"""Return the fields of arXiv's form for a document: its title, authors, abstract, and counts.
+
+    The title and the authors keep their accents and maths as TeX, which arXiv's form takes, and lose their line
+    breaks, spacing, and notes ('\thanks', '\textsuperscript'). The abstract is written as the text it prints, in
+    one paragraph. The counts come from the '.aux' beside the '.bbl', or beside the manuscript: '\@abspage@last'
+    and the entries of the lists of figures and tables.
+
+    Arguments:
+        document: 'paper', or a name under '[tool.research-helpers.documents]'.
+        abstract: a file holding the abstract as plain text, used in place of the manuscript's, for an abstract the
+            converter refuses.
+
+    Returns:
+        The fields.
+
+    Raises:
+        KeyError: if no document of that name is configured.
+        UnsupportedTeXError: if a field holds TeX outside the subset converted, naming it.
+        ValueError: if the manuscript has no '\title', '\author', or abstract.
+
+    """
+    paper = current_project().document(document)
+    text = _uncommented(paper.main)
+    title, authors = _argument(text, 'title'), _argument(text, 'author')
+    body = re.search(r'\\begin\{abstract\}(.*?)\\end\{abstract\}', text, re.DOTALL)
+    if title is None or authors is None or (body is None and abstract is None):
+        absent = [
+            name for name, value in (('\\title', title), ('\\author', authors), ('an abstract', body)) if value is None
+        ]
+        msg = f'{paper.main.name} has no {", ".join(absent)}'
+        raise ValueError(msg)
+    if abstract is not None:
+        plain = ' '.join(Path(abstract).read_text(encoding='utf-8').split())
+    elif body is not None:
+        try:
+            plain = _plain(body[1], printed=True)
+        except UnsupportedTeXError as error:
+            msg = f'the abstract holds {error}. Write it as plain text in a file and give it with --abstract'
+            raise UnsupportedTeXError(msg) from error
+
+    aux = next(
+        (path for path in (paper.bbl.with_suffix('.aux'), paper.main.with_suffix('.aux')) if path.is_file()),
+        None,
+    )
+    record = aux.read_text(encoding='utf-8', errors='replace') if aux is not None else ''
+    pages = re.search(r'\\gdef\s*\\@abspage@last\{(\d+)\}', record)
+    return Form(
+        title=_plain(title, printed=False),
+        authors=_names(authors),
+        abstract=plain,
+        pages=int(pages[1]) if pages else None,
+        figures=len(re.findall(r'\\@writefile\{lof\}\{\\contentsline \{figure\}', record)),
+        tables=len(re.findall(r'\\@writefile\{lot\}\{\\contentsline \{table\}', record)),
+    )

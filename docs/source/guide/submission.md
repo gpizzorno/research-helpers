@@ -120,6 +120,25 @@ $ research-helpers arxiv --dry-run
 
 No marker is looked for unless one is configured.
 
+**Alt text without a width.** An `\includegraphics` whose options give `alt=` without `width=` is reported with its lines. Under `xkeyval`, which `libertinus` loads, an `alt` value holding a comma drops the graphic with no error, and a `width` beside it keeps the graphic.
+
+{py:func}`~research_helpers.arxiv.warnings` lists issues that are worth fixing before an upload but do not stop the submission. So far, that is a PDF property missing from every `\hypersetup` uploaded: without `pdftitle` and `pdfauthor`, the PDF built by arXiv has no title or author in its properties, and a reader shows the file name in their place. The report lists the warnings after the problems.
+
+### The Form
+
+`research-helpers arxiv --form` prints the fields of arXiv's submission form, in place of the upload:
+
+```text
+$ research-helpers arxiv --form
+Title:     Dignissimos Veritatis in Quod Non Aspernatur
+Authors:   John P. Sm\'{\i}th
+Abstract:  (158 of 1,920 characters)
+Voluptatem autem quisquam qui qui. Culpa enim porro magnam iure incidunt. Hic fugiat iusto aperiam labore repellat nesciunt quia. Numquam incidunt rerum quia.
+Comments:  12 pages, 1 figure, 2 tables
+```
+
+The title and the authors lose their line breaks, spacing commands, and notes such as `\thanks` and `\textsuperscript`, and keep their accents and maths as TeX, which the form takes. The abstract is written as the text it prints, in one paragraph: dashes and accents as Unicode characters, quotes as ASCII ones, `\emph` and its kin as their text, and inline maths in a small subset of Unicode. Anything outside that subset, such as a citation, is refused by name, and `--abstract FILE` then takes the abstract as plain text from a file. The command fails when the abstract is longer than arXiv's 1,920 characters. The counts come from the `.aux`: the last page, and the entries of the lists of figures and tables.
+
 ## Reproducible archives
 
 {py:mod}`research_helpers.archive` writes tarballs that are byte-identical across runs and

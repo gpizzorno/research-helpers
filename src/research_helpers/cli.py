@@ -40,10 +40,13 @@ def arxiv(args: argparse.Namespace) -> int:
     except KeyError as error:
         print(error.args[0], file=sys.stderr)
         return 1
+    if args.form:
+        return _arxiv_form(args)
     files = arxiv_module.manifest(document=args.document)
     problems = arxiv_module.check(files, document=args.document)
     unused = arxiv_module.unused(files, document=args.document)
-    print(arxiv_module.report(files, problems, document=args.document, unused_files=unused), end='')
+    found = arxiv_module.warnings(files)
+    print(arxiv_module.report(files, problems, document=args.document, unused_files=unused, warnings=found), end='')
 
     if problems:
         return 1
@@ -63,6 +66,17 @@ def arxiv(args: argparse.Namespace) -> int:
         pdf = arxiv_module.preview(submission, submission.with_name('arxiv-preview'), document=args.document)
         print(f'preview at {_relative(pdf, root)}')
     return 0
+
+
+def _arxiv_form(args: argparse.Namespace) -> int:
+    """Print the fields of arXiv's form, failing if one cannot be converted or the abstract is too long."""
+    try:
+        fields = arxiv_module.form(args.document, abstract=args.abstract)
+    except (ValueError, OSError) as error:
+        print(error, file=sys.stderr)
+        return 1
+    print(fields.report(), end='')
+    return 1 if fields.over_limit else 0
 
 
 def sty(args: argparse.Namespace) -> int:
@@ -220,6 +234,18 @@ def main(argv: list[str] | None = None) -> int:
     submission.add_argument('--dry-run', action='store_true', help='inventory and check without writing')
     submission.add_argument('--tar', action='store_true', help='also pack the submission as a tarball')
     submission.add_argument('--preview', action='store_true', help='also compile it with the engine arXiv will use')
+    submission.add_argument(
+        '--form',
+        action='store_true',
+        help="print the fields of arXiv's form: title, authors, abstract, and counts, in place of the upload",
+    )
+    submission.add_argument(
+        '--abstract',
+        type=Path,
+        default=None,
+        metavar='FILE',
+        help='with --form: the abstract as plain text, in place of the one converted from the manuscript',
+    )
     submission.set_defaults(handler=arxiv)
 
     packages = subcommands.add_parser('sty', help=sty.__doc__)

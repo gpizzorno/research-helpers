@@ -9,7 +9,22 @@ from pathlib import Path
 
 import pytest
 
-from research_helpers.arxiv import bbl_format, build, check, manifest, pack, preview, report, unused
+from research_helpers.arxiv import (
+    ABSTRACT_LIMIT,
+    UnsupportedTeXError,
+    _plain,
+    bbl_format,
+    build,
+    check,
+    form,
+    manifest,
+    pack,
+    preview,
+    report,
+    unused,
+    warnings,
+)
+from research_helpers.cli import main
 from research_helpers.project import _load
 
 PAPER = r"""
@@ -459,3 +474,152 @@ def test_the_manifest_uploads_a_package_loaded_from_beside_the_manuscript(projec
     assert files['rhtextmath.sty'] == project / 'tex' / 'rhtextmath.sty'
     assert 'amsmath.sty' not in files  # TeX Live's, not the manuscript's
     assert 'commented.sty' not in files  # loaded only in a comment
+
+
+# --- the figures' alt text, and the PDF's properties ------------------------------------------------------
+
+
+def _with_body(root, body):
+    """Replace the manuscript's body, keeping its preamble."""
+    paper = root / 'tex' / 'paper.tex'
+    paper.write_text(PAPER.replace('\\end{document}', body + '\n\\end{document}'), encoding='utf-8')
+
+
+def test_alt_text_without_a_width_is_a_problem_with_its_line(project):
+    _with_body(
+        project,
+        '\\includegraphics[alt={A curve, rising}]{figures/curve}\n'
+        '\\includegraphics[alt={Scores, with width= in them}, width=\\textwidth]{figures/curve}\n'
+        '% \\includegraphics[alt=commented]{figures/curve}\n'
+        '\\includegraphics[\n  alt=split,\n  height=3cm]{figures/curve}',
+    )
+    _touch_bbl_after_paper(project)
+
+    problems = [problem for problem in check(manifest()) if problem.startswith('alt=')]
+
+    assert problems == ['alt= without width= in paper.tex: lines 7, 10. Add width=, or the figure may be dropped']
+
+
+def test_a_missing_pdf_property_is_a_warning(project):
+    assert warnings(manifest()) == [
+        'no pdftitle or pdfauthor in the uploaded TeX: set them with \\hypersetup, or the PDF arXiv builds lacks them',
+    ]
+
+    _with_body(project, '\\hypersetup{pdftitle={Scores}, % pdfauthor={left in a comment}\n}')
+    assert warnings(manifest()) == [
+        'no pdfauthor in the uploaded TeX: set them with \\hypersetup, or the PDF arXiv builds lacks them',
+    ]
+
+    _with_body(project, '\\hypersetup{pdftitle={Scores}, pdfauthor={A. Author}}')
+    assert warnings(manifest()) == []
+
+
+@pytest.mark.usefixtures('project')
+def test_the_report_lists_the_warnings_without_stopping_the_upload():
+    files = manifest()
+
+    text = report(files, [], warnings=['no pdftitle'])
+
+    assert 'ready to upload' in text
+    assert text.endswith('1 warning(s):\n  - no pdftitle\n')
+
+
+# --- the form -------------------------------------------------------------------------------------------
+
+
+@pytest.mark.parametrize(
+    ('tex', 'text'),
+    [
+        ('a---b--c', 'a\N{EM DASH}b\N{EN DASH}c'),
+        ("``quoted'' and `single' and it's", "\"quoted\" and 'single' and it's"),
+        ('50\\% of~10\\,000 \\& more', '50% of 10 000 & more'),
+        ('\\emph{very} \\textbf{\\textit{much}} {\\itshape so}', 'very much so'),
+        ('caf\\\'e, na\\"{\\i}ve, \\c{c}a, \\ss, \\o', 'café, naïve, ça, ß, ø'),
+        ('$\\alpha \\le 0.5$, $n^{2}$, $x_1$, $\\mathrm{OSLOM}$', '\N{GREEK SMALL LETTER ALPHA} ≤ 0.5, n², x₁, OSLOM'),
+        ('see \\url{https://example.org/a_b}', 'see https://example.org/a_b'),
+        ('first\n\n  second\\vspace{20pt}', 'first second'),
+    ],
+)
+def test_the_abstract_is_written_as_the_text_it_prints(tex, text):
+    assert _plain(tex, printed=True) == text
+
+
+def test_the_title_keeps_its_accents_and_maths_as_tex():
+    assert (
+        _plain('Na\\"{\\i}ve $k$-Cores:\\\\ A Study\\vspace{25pt}', printed=False) == 'Na\\"{\\i}ve $k$-Cores: A Study'
+    )
+
+
+@pytest.mark.parametrize(('tex', 'named'), [('as shown by \\cite{key}', '\\cite'), ('$\\frac{a}{b}$', '\\frac')])
+def test_tex_outside_the_subset_is_refused_by_name(tex, named):
+    with pytest.raises(UnsupportedTeXError, match=named.replace('\\', '\\\\')):
+        _plain(tex, printed=True)
+
+
+FORM_PAPER = r"""
+\documentclass{article}
+\title{Scoring Covers: \\ A Demonstration\vspace{20pt}}
+\author{Ana Mart\'{\i}nez\textsuperscript{*} \\ University of Somewhere \and Bo Li\thanks{Equal contribution.}}
+\begin{document}
+\maketitle
+\begin{abstract}
+  \itshape
+  Covers of planted graphs were scored---with known communities.
+
+  The scores agreed on 7 graphs.
+  \vspace{20pt}
+\end{abstract}
+\end{document}
+"""
+
+AUX = r"""\gdef \@abspage@last{63}
+\@writefile{lof}{\contentsline {figure}{\numberline {1}{\ignorespaces A.}}{3}{}\protected@file@percent }
+\@writefile{lot}{\contentsline {table}{\numberline {1}{\ignorespaces B.}}{4}{}\protected@file@percent }
+\@writefile{lot}{\contentsline {table}{\numberline {2}{\ignorespaces C.}}{5}{}\protected@file@percent }
+"""
+
+
+def test_the_form_takes_its_fields_from_the_manuscript_and_its_counts_from_the_aux(project):
+    (project / 'tex' / 'paper.tex').write_text(FORM_PAPER, encoding='utf-8')
+    (project / 'tex' / 'out_dir' / 'paper.aux').write_text(AUX, encoding='utf-8')
+
+    fields = form()
+
+    assert fields.title == 'Scoring Covers: A Demonstration'
+    assert fields.authors == "Ana Mart\\'{\\i}nez, Bo Li"
+    assert fields.abstract == (
+        'Covers of planted graphs were scored\N{EM DASH}with known communities. The scores agreed on 7 graphs.'
+    )
+    assert fields.comments == '63 pages, 1 figure, 2 tables'
+    assert fields.report().splitlines()[2] == f'Abstract:  ({len(fields.abstract)} of 1,920 characters)'
+
+
+def test_an_abstract_too_long_or_refused_is_reported(project, tmp_path):
+    long = FORM_PAPER.replace('7 graphs.', 'x' * ABSTRACT_LIMIT)
+    (project / 'tex' / 'paper.tex').write_text(long, encoding='utf-8')
+    assert form().over_limit == len(form().abstract) - ABSTRACT_LIMIT > 0
+
+    refused = FORM_PAPER.replace('7 graphs.', 'the methods of \\citet{key}.')
+    (project / 'tex' / 'paper.tex').write_text(refused, encoding='utf-8')
+    with pytest.raises(UnsupportedTeXError, match='give it with --abstract'):
+        form()
+
+    written = tmp_path / 'abstract.txt'
+    written.write_text('The abstract,\nwritten by hand.\n', encoding='utf-8')
+    assert form(abstract=written).abstract == 'The abstract, written by hand.'
+    assert form(abstract=written).pages is None, 'no .aux, no counts'
+
+
+def test_the_form_command_prints_the_fields_and_fails_on_a_long_abstract(project, capsys):
+    (project / 'tex' / 'paper.tex').write_text(FORM_PAPER, encoding='utf-8')
+
+    assert main(['arxiv', '--form']) == 0
+    assert capsys.readouterr().out.startswith('Title:     Scoring Covers: A Demonstration\n')
+
+    (project / 'tex' / 'paper.tex').write_text(FORM_PAPER.replace('7 graphs.', 'x' * ABSTRACT_LIMIT), encoding='utf-8')
+    assert main(['arxiv', '--form']) == 1
+    assert 'too many' in capsys.readouterr().out
+
+    (project / 'tex' / 'paper.tex').write_text(PAPER, encoding='utf-8')
+    assert main(['arxiv', '--form']) == 1
+    assert 'has no \\title, \\author, an abstract' in capsys.readouterr().err
