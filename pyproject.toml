@@ -4,8 +4,8 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "research-helpers"
-version = "1.6.0"
-description = "Utilities for code-intensive research projects and the papers they produce"
+version = "1.6.1"
+description = "Utilities for managing code-intensive research projects and their accompanying papers"
 readme = "README.md"
 license = "MIT"
 license-files = ["LICENSE"]
