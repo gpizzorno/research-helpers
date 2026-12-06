@@ -179,7 +179,7 @@ planned 12 combinations over 4 array tasks (~3 per task)
 manifest: runs/demo/manifest.json
 
 submit with:
-  sbatch --array=1-4 <your sbatch script> runs/demo
+  sbatch --array=1-4 <your sweep script> runs/demo
 ```
 
 The manifest is written once and read by every task, so resubmitting two killed tasks reproduces their original slices exactly, instead of repartitioning the grid. Resumption is per combination, not per task, so a job that hits its wall-time keeps everything it finished. `status` and `run` use only the standard library, so a progress check on a login node needs no extra.
