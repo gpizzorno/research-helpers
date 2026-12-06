@@ -1,0 +1,1300 @@
+
+
+<!DOCTYPE html>
+<html class="writer-html5" lang="en" data-content_root="../../../">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>research_helpers.sweep.accounting &mdash; Research Helpers v1.6</title>
+      <link rel="stylesheet" type="text/css" href="../../../_static/pygments.css?v=b86133f3" />
+      <link rel="stylesheet" type="text/css" href="../../../_static/css/theme.css?v=9edc463e" />
+      <link rel="stylesheet" type="text/css" href="../../../_static/custom.css?v=b93aa178" />
+
+  
+      <script src="../../../_static/jquery.js?v=5d32c60e"></script>
+      <script src="../../../_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
+      <script src="../../../_static/documentation_options.js?v=d6a008b6"></script>
+      <script src="../../../_static/doctools.js?v=fd6eb6e6"></script>
+      <script src="../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
+      <script type="module">import mermaid from "https://cdn.jsdelivr.net/npm/mermaid@11.12.1/dist/mermaid.esm.min.mjs";
+
+
+
+
+
+const initStyles = () => {
+    const defaultStyle = document.createElement('style');
+    defaultStyle.textContent = "pre.mermaid {\n    /* Same as .mermaid-container > pre */\n    display: block;\n    width: 100%;\n}\n\npre.mermaid > svg {\n    /* Same as .mermaid-container > pre > svg */\n    height: 500px;\n    width: 100%;\n    max-width: 100% !important;\n}";
+    document.head.appendChild(defaultStyle);
+
+    const fullscreenStyle = document.createElement('style');
+    fullscreenStyle.textContent = ".mermaid-container {\n    position: relative;\n    display: flex;\n    flex-direction: row;\n    width: 100%;\n}\n\n.mermaid-container > pre {\n    display: block;\n    width: 100%;\n}\n\n.mermaid-container > pre > svg {\n    height: 500px;\n    width: 100%;\n    max-width: 100% !important;\n}\n\n.mermaid-fullscreen-btn {\n    position: absolute;\n    width: 28px;\n    height: 28px;\n    background: rgba(255, 255, 255, 0.95);\n    border: 1px solid rgba(0, 0, 0, 0.3);\n    border-radius: 4px;\n    cursor: pointer;\n    display: flex;\n    align-items: center;\n    justify-content: center;\n    transition: all 0.2s;\n    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.2);\n    font-size: 14px;\n    line-height: 1;\n    padding: 0;\n    color: #333;\n}\n\n.mermaid-fullscreen-btn:hover {\n    opacity: 100% !important;\n    background: rgba(255, 255, 255, 1);\n    box-shadow: 0 3px 10px rgba(0, 0, 0, 0.3);\n    transform: scale(1.1);\n}\n\n.mermaid-fullscreen-btn.dark-theme {\n    background: rgba(50, 50, 50, 0.95);\n    border: 1px solid rgba(255, 255, 255, 0.3);\n    color: #e0e0e0;\n}\n\n.mermaid-fullscreen-btn.dark-theme:hover {\n    background: rgba(60, 60, 60, 1);\n    box-shadow: 0 3px 10px rgba(255, 255, 255, 0.2);\n}\n\n.mermaid-fullscreen-modal {\n    display: none;\n    position: fixed !important;\n    top: 0 !important;\n    left: 0 !important;\n    width: 95vw;\n    height: 100vh;\n    background: rgba(255, 255, 255, 0.98);\n    z-index: 9999;\n    padding: 20px;\n    overflow: auto;\n}\n\n.mermaid-fullscreen-modal.dark-theme {\n    background: rgba(0, 0, 0, 0.98);\n}\n\n.mermaid-fullscreen-modal.active {\n    display: flex;\n    align-items: center;\n    justify-content: center;\n}\n\n.mermaid-container-fullscreen {\n    position: relative;\n    width: 95vw;\n    height: 90vh;\n    max-width: 95vw;\n    max-height: 90vh;\n    background: white;\n    border-radius: 8px;\n    padding: 20px;\n    box-shadow: 0 10px 40px rgba(0, 0, 0, 0.3);\n    overflow: auto;\n    display: flex;\n    align-items: center;\n    justify-content: center;\n}\n\n.mermaid-container-fullscreen.dark-theme {\n    background: #1a1a1a;\n    box-shadow: 0 10px 40px rgba(0, 0, 0, 0.8);\n}\n\n.mermaid-container-fullscreen pre.mermaid {\n    width: 100%;\n    height: 100%;\n    display: flex;\n    align-items: center;\n    justify-content: center;\n}\n\n.mermaid-container-fullscreen .mermaid svg {\n    height: 100% !important;\n    width: 100% !important;\n    cursor: grab;\n}\n\n.mermaid-fullscreen-close {\n    position: fixed !important;\n    top: 20px !important;\n    right: 20px !important;\n    width: 40px;\n    height: 40px;\n    background: rgba(255, 255, 255, 0.95);\n    border: 1px solid rgba(0, 0, 0, 0.2);\n    border-radius: 50%;\n    cursor: pointer;\n    z-index: 10000;\n    display: flex;\n    align-items: center;\n    justify-content: center;\n    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);\n    transition: all 0.2s;\n    font-size: 24px;\n    line-height: 1;\n    color: #333;\n}\n\n.mermaid-fullscreen-close:hover {\n    background: white;\n    box-shadow: 0 6px 16px rgba(0, 0, 0, 0.4);\n    transform: scale(1.1);\n}\n\n.mermaid-fullscreen-close.dark-theme {\n    background: rgba(50, 50, 50, 0.95);\n    border: 1px solid rgba(255, 255, 255, 0.2);\n    color: #e0e0e0;\n}\n\n.mermaid-fullscreen-close.dark-theme:hover {\n    background: rgba(60, 60, 60, 1);\n    box-shadow: 0 6px 16px rgba(255, 255, 255, 0.2);\n}\n\n.mermaid-fullscreen-modal .mermaid-fullscreen-btn {\n    display: none !important;\n}";
+    document.head.appendChild(fullscreenStyle);
+}
+
+// Detect if page has dark background
+const isDarkTheme = () => {
+    // We use a set of heuristics:
+    // 1. Check for common dark mode classes or attributes
+    // 2. Check computed background color brightness
+    if (document.documentElement.classList.contains('dark') ||
+        document.documentElement.getAttribute('data-theme') === 'dark' ||
+        document.body.classList.contains('dark') ||
+        document.body.getAttribute('data-theme') === 'dark') {
+        // console.log("Dark theme detected via class/attribute");
+        return true;
+    }
+    if (document.documentElement.classList.contains('light') ||
+        document.documentElement.getAttribute('data-theme') === 'light' ||
+        document.body.classList.contains('light') ||
+        document.body.getAttribute('data-theme') === 'light') {
+        // console.log("Light theme detected via class/attribute");
+        return false;
+    }
+    if (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) {
+        // console.log("Dark theme detected via prefers-color-scheme");
+        return true;
+    }
+    const bgColor = window.getComputedStyle(document.body).backgroundColor;
+    const match = bgColor.match(/rgb\((\d+),\s*(\d+),\s*(\d+)/);
+    if (match) {
+        const r = parseInt(match[1]);
+        const g = parseInt(match[2]);
+        const b = parseInt(match[3]);
+        const brightness = (r * 299 + g * 587 + b * 114) / 1000;
+        // console.log("Background color brightness:", brightness);
+        return brightness < 128;
+    }
+    // console.log("No dark or light theme detected, defaulting to light theme");
+    return false;
+};
+
+let darkTheme = isDarkTheme();
+let modal = null;
+let modalContent = null;
+let previousScrollOffset = [window.scrollX, window.scrollY];
+let _lazyObserver = null;
+let _renderQueue = Promise.resolve();
+let closeModal = () => {};
+
+document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && modal?.classList.contains('active')) {
+        closeModal();
+    }
+});
+
+// Apply d3 zoom to each SVG. Idempotent: an SVG already wrapped is skipped,
+// so this is safe to call both for the initial batch and for diagrams that
+// render lazily once they become visible.
+const addZoomToSvgs = (svgs) => {
+    svgs.each(function() {
+        if (this.getAttribute('data-zoom-applied') === 'true') return;
+        var svg = d3.select(this);
+        svg.html("<g class='wrapper'>" + svg.html() + "</g>");
+        var inner = svg.select("g");
+        var zoom = d3.zoom().on("zoom", function(event) {
+            inner.attr("transform", event.transform);
+        });
+        svg.call(zoom);
+        this.setAttribute('data-zoom-applied', 'true');
+    });
+};
+
+const runMermaid = async (rerun) => {
+    console.log("Running mermaid diagrams, rerun =", rerun);
+    // clear all existing mermaid charts
+    let all_mermaids = document.querySelectorAll(".mermaid");
+
+    if (rerun) {
+        // Disconnect any previous lazy rendering observer
+        if (_lazyObserver) {
+            _lazyObserver.disconnect();
+            _lazyObserver = null;
+        }
+
+        all_mermaids.forEach((el) => {
+            el.removeAttribute('data-mermaid-deferred');
+            el.removeAttribute('data-mermaid-render-failed');
+            if(!el.hasAttribute("data-original-code")) {
+                // store original code
+                // console.log(`Storing original code for first run: `, el.innerHTML);
+                el.setAttribute('data-original-code', el.innerHTML);
+            }
+            if(el.getAttribute("data-processed") === "true") {
+                // remove and restore original
+                el.removeAttribute("data-processed");
+                // console.log(`Restoring original code for re-run: `, el.getAttribute('data-original-code'));
+                el.innerHTML = el.getAttribute('data-original-code');
+            } else {
+                // store original code
+                // console.log(`Storing original code for re-run: `, el.innerHTML);
+                el.setAttribute('data-original-code', el.innerHTML);
+            }
+        });
+
+        // Separate visible and hidden elements. Mermaid's layout engine measures
+        // text dimensions via the DOM, which fails for elements hidden by a parent
+        // (e.g., Reveal.js non-active slides, sphinx-design unopened tabs),
+        // producing broken SVGs. Render visible elements now, defer hidden ones.
+        const visible = [];
+        const hidden = [];
+        all_mermaids.forEach((el) => {
+            // offsetParent is null for display:none ancestors.
+            // getClientRects().length > 0 catches position:fixed elements
+            // (which also have null offsetParent but are still visible).
+            if (el.offsetParent !== null || el.getClientRects().length > 0) {
+                visible.push(el);
+            } else {
+                hidden.push(el);
+                el.setAttribute('data-mermaid-deferred', 'true');
+            }
+        });
+
+        if (visible.length > 0) {
+            try {
+                await mermaid.run({ nodes: visible });
+            } catch (e) {
+                console.error("Mermaid rendering failed:", e);
+            }
+        }
+
+        // Lazily render hidden elements when they become visible.
+        // Uses a promise chain (_renderQueue) to serialize rendering,
+        // since IntersectionObserver may report multiple entries at once
+        // and mermaid.run() is not safe to call concurrently.
+        if (hidden.length > 0) {
+            if (typeof IntersectionObserver === 'undefined') {
+                console.warn("IntersectionObserver not available; hidden mermaid diagrams will not render.");
+            } else {
+                _renderQueue = Promise.resolve();
+                _lazyObserver = new IntersectionObserver((entries) => {
+                    for (const entry of entries) {
+                        if (entry.isIntersecting && entry.target.getAttribute("data-processed") !== "true") {
+                            _lazyObserver.unobserve(entry.target);
+                            const el = entry.target;
+                            _renderQueue = _renderQueue.then(async () => {
+                                try {
+                                    await mermaid.run({ nodes: [el] });
+                                    el.removeAttribute('data-mermaid-deferred');
+                                    // Apply zoom to the now-rendered diagram, matching
+                                    // the decoration visible diagrams receive.
+                                    if (false) {
+                                        addZoomToSvgs(d3.selectAll("").select(function() {
+                                            return this.querySelector("svg");
+                                        }));
+                                    }
+                                } catch (e) {
+                                    console.error("Mermaid deferred rendering failed:", e);
+                                    el.removeAttribute('data-mermaid-deferred');
+                                    el.setAttribute('data-mermaid-render-failed', 'true');
+                                }
+                            });
+                        }
+                    }
+                });
+                hidden.forEach((el) => _lazyObserver.observe(el));
+            }
+        }
+    }
+
+    all_mermaids = document.querySelectorAll(".mermaid");
+    // Exclude deferred (hidden) and render-failed elements from completion checks
+    const mermaids_active = document.querySelectorAll(".mermaid:not([data-mermaid-deferred]):not([data-mermaid-render-failed])");
+    const mermaids_processed = document.querySelectorAll(".mermaid:not([data-mermaid-deferred]):not([data-mermaid-render-failed])[data-processed='true']");
+
+    if (false) {
+        const mermaids_to_add_zoom = 0 === -1 ? mermaids_active.length : 0;
+        if(mermaids_to_add_zoom > 0) {
+            var svgs = d3.selectAll("").select(function() {
+                return this.querySelector("svg");
+            });
+            // Wait until every active (visible) diagram has rendered. Deferred
+            // diagrams are excluded, so a fixed d3_node_count that counts a
+            // hidden diagram no longer loops forever waiting for its SVG.
+            if(mermaids_active.length !== mermaids_processed.length) {
+                setTimeout(() => runMermaid(false), 200);
+                return;
+            }
+            addZoomToSvgs(svgs);
+        }
+    } else if(mermaids_active.length !== mermaids_processed.length) {
+        // Wait for mermaid to process all diagrams
+        setTimeout(() => runMermaid(false), 200);
+        return;
+    }
+
+    // Stop here if not adding fullscreen capability
+    if (!true) return;
+
+    if (modal !== null ) {
+        // Destroy existing modal
+        modal.remove();
+        modal = null;
+        modalContent = null;
+    }
+
+    modal = document.createElement('div');
+    modal.className = 'mermaid-fullscreen-modal' + (darkTheme ? ' dark-theme' : '');
+    modal.setAttribute('role', 'dialog');
+    modal.setAttribute('aria-modal', 'true');
+    modal.setAttribute('aria-label', 'Fullscreen diagram viewer');
+    modal.innerHTML = `
+        <button class="mermaid-fullscreen-close${darkTheme ? ' dark-theme' : ''}" aria-label="Close fullscreen">✕</button>
+        <div class="mermaid-container-fullscreen${darkTheme ? ' dark-theme' : ''}"></div>
+    `;
+    document.body.appendChild(modal);
+
+    modalContent = modal.querySelector('.mermaid-container-fullscreen');
+    const closeBtn = modal.querySelector('.mermaid-fullscreen-close');
+
+    closeModal = () => {
+        modal.classList.remove('active');
+        modalContent.innerHTML = '';
+        document.body.style.overflow = ''
+        window.scrollTo({left: previousScrollOffset[0], top: previousScrollOffset[1], behavior: 'instant'});
+    };
+
+    closeBtn.addEventListener('click', closeModal);
+    modal.addEventListener('click', (e) => {
+        if (e.target === modal) closeModal();
+    });
+    document.querySelectorAll('.mermaid').forEach((mermaidDiv) => {
+        if (mermaidDiv.parentNode.classList.contains('mermaid-container') ||
+            mermaidDiv.closest('.mermaid-fullscreen-modal')) {
+            // Already processed, adjust button class if needed
+            const existingBtn = mermaidDiv.parentNode.querySelector('.mermaid-fullscreen-btn');
+            if (existingBtn) {
+                existingBtn.className = 'mermaid-fullscreen-btn' + (darkTheme ? ' dark-theme' : '');
+            }
+            return;
+        }
+
+        const container = document.createElement('div');
+        container.className = 'mermaid-container';
+        mermaidDiv.parentNode.insertBefore(container, mermaidDiv);
+        container.appendChild(mermaidDiv);
+
+        const fullscreenBtn = document.createElement('button');
+        fullscreenBtn.className = 'mermaid-fullscreen-btn' + (darkTheme ? ' dark-theme' : '');
+        fullscreenBtn.setAttribute('aria-label', 'View diagram in fullscreen');
+        fullscreenBtn.textContent = "\u26f6";
+        fullscreenBtn.style.opacity = "50%";
+
+        // Calculate dynamic position based on diagram's margin and padding
+        const diagramStyle = window.getComputedStyle(mermaidDiv);
+        const marginTop = parseFloat(diagramStyle.marginTop) || 0;
+        const marginRight = parseFloat(diagramStyle.marginRight) || 0;
+        const paddingTop = parseFloat(diagramStyle.paddingTop) || 0;
+        const paddingRight = parseFloat(diagramStyle.paddingRight) || 0;
+        fullscreenBtn.style.top = `${marginTop + paddingTop + 4}px`;
+        fullscreenBtn.style.right = `${marginRight + paddingRight + 4}px`;
+
+        fullscreenBtn.addEventListener('click', () => {
+            previousScrollOffset = [window.scrollX, window.scrollY];
+            const clone = mermaidDiv.cloneNode(true);
+            modalContent.innerHTML = '';
+            modalContent.appendChild(clone);
+
+            const svg = clone.querySelector('svg');
+            if (svg) {
+                svg.removeAttribute('width');
+                svg.removeAttribute('height');
+                svg.style.width = '100%';
+                svg.style.height = 'auto';
+                svg.style.maxWidth = '100%';
+                svg.style.display = 'block';
+
+                if (false) {
+                    setTimeout(() => {
+                        const g = svg.querySelector('g');
+                        if (g) {
+                            var svgD3 = d3.select(svg);
+                            svgD3.html("<g class='wrapper'>" + svgD3.html() + "</g>");
+                            var inner = svgD3.select("g");
+                            var zoom = d3.zoom().on("zoom", function(event) {
+                                inner.attr("transform", event.transform);
+                            });
+                            svgD3.call(zoom);
+                        }
+                    }, 100);
+                }
+            }
+
+            modal.classList.add('active');
+            document.body.style.overflow = 'hidden';
+        });
+        container.appendChild(fullscreenBtn);
+    });
+};
+
+
+
+const load = async () => {
+    initStyles();
+
+
+    await runMermaid(true);
+
+    const reRunIfThemeChanges = async () => {
+        const newDarkTheme = isDarkTheme();
+        if (newDarkTheme !== darkTheme) {
+            darkTheme = newDarkTheme;
+            console.log("Theme change detected, re-running mermaid with", darkTheme ? "dark" : "default", "theme");
+            await mermaid.initialize(
+                {...{"startOnLoad": false},
+                ...{ darkMode: darkTheme, theme: darkTheme ? "dark" : "default" },
+                }
+            );
+            await runMermaid(true);
+        }
+    };
+
+    // Update theme classes when theme changes
+    const themeObserver = new MutationObserver(reRunIfThemeChanges);
+    themeObserver.observe(document.documentElement, {
+        attributes: true,
+        attributeFilter: ['class', 'style', 'data-theme']
+    });
+    themeObserver.observe(document.body, {
+        attributes: true,
+        attributeFilter: ['class', 'style', 'data-theme']
+    });
+};
+
+
+
+
+
+console.log("Initializing mermaid with", darkTheme ? "dark" : "default", "theme");
+mermaid.initialize(
+    {...{"startOnLoad": false},
+    ...{ darkMode: darkTheme, theme: darkTheme ? "dark" : "default" },
+    }
+);
+
+window.addEventListener("load", load);
+window.runMermaid = runMermaid;</script>
+    <script src="../../../_static/js/theme.js"></script>
+    <link rel="index" title="Index" href="../../../genindex.html" />
+    <link rel="search" title="Search" href="../../../search.html" /> 
+</head>
+
+<body class="wy-body-for-nav"> 
+  <div class="wy-grid-for-nav">
+    <nav data-toggle="wy-nav-shift" class="wy-nav-side">
+      <div class="wy-side-scroll">
+        <div class="wy-side-nav-search" >
+
+          
+          
+          <a href="../../../index.html" class="icon icon-home">
+            Research Helpers
+          </a>
+<div role="search">
+  <form id="rtd-search-form" class="wy-form" action="../../../search.html" method="get">
+    <input type="text" name="q" placeholder="Search docs" aria-label="Search docs" />
+    <input type="hidden" name="check_keywords" value="yes" />
+    <input type="hidden" name="area" value="default" />
+  </form>
+</div>
+        </div><div class="wy-menu wy-menu-vertical" data-spy="affix" role="navigation" aria-label="Navigation menu">
+              <p class="caption" role="heading"><span class="caption-text">Documentation</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="../../../configuration.html">Configuration</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="../../../configuration.html#three-layers-of-resolution">Three Layers of Resolution</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../configuration.html#complete-example">Complete Example</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../configuration.html#subsections">Subsections</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="../../../configuration.html#paper"><code class="docutils literal notranslate"><span class="pre">paper</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../configuration.html#units">Units</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../configuration.html#figures"><code class="docutils literal notranslate"><span class="pre">figures</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../configuration.html#log"><code class="docutils literal notranslate"><span class="pre">log</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../configuration.html#sweep"><code class="docutils literal notranslate"><span class="pre">sweep</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../configuration.html#arxiv"><code class="docutils literal notranslate"><span class="pre">arxiv</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../configuration.html#latex"><code class="docutils literal notranslate"><span class="pre">latex</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../configuration.html#floats"><code class="docutils literal notranslate"><span class="pre">floats</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../configuration.html#documents"><code class="docutils literal notranslate"><span class="pre">documents</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../configuration.html#without-the-manuscript">Without the Manuscript</a></li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="../../../configuration.html#checking-the-resolution-of-settings">Checking the Resolution of Settings</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../configuration.html#overriding-the-root">Overriding the Root</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../configuration.html#reading-settings">Reading Settings</a></li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="../../../guide/index.html">Guides</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="../../../guide/generated-table.html">Adding a Generated Table</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="../../../guide/generated-table.html#wiring-the-project">1. Wiring the Project</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../guide/generated-table.html#writing-the-emitter">2. Writing the Emitter</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../guide/generated-table.html#referencing-the-table-from-the-paper">3. Referencing the Table from the Paper</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../guide/generated-table.html#building-the-table">4. Building the Table</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../guide/generated-table.html#installing-the-table">5. Installing the Table</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../guide/generated-table.html#scenarios-covered-by-the-check">6. Scenarios Covered by the Check</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../guide/generated-table.html#the-check-in-continuous-integration">7. The Check in Continuous Integration</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../guide/generated-table.html#publishing-the-floats-without-the-paper">8. Publishing the Floats Without the Paper</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../guide/generated-table.html#figures">Figures</a></li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="../../../guide/prose.html">Numbers in the Prose</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="../../../guide/prose.html#registering-a-sentence">Registering a Sentence</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../guide/prose.html#the-check">The Check</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../guide/prose.html#known-discrepancies">Known Discrepancies</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../guide/prose.html#finding-untraced-values">Finding Untraced Values</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../guide/prose.html#in-a-test-suite">In a Test Suite</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../guide/prose.html#more-than-one-document">More Than One Document</a></li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="../../../guide/documents.html">Several Documents</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="../../../guide/documents.html#configuring-a-second-document">Configuring a Second Document</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../guide/documents.html#one-document-per-manuscript">One <code class="docutils literal notranslate"><span class="pre">Document</span></code> per Manuscript</a></li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="../../../guide/results.html">Result Files</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="../../../guide/results.html#registering-the-commands">Registering the Commands</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../guide/results.html#reading-a-result">Reading a Result</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../guide/results.html#checking-the-commands">Checking the Commands</a></li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="../../../guide/figures.html">Figures</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="../../../guide/figures.html#profiles">Profiles</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../guide/figures.html#scoped-styling">Scoped Styling</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../guide/figures.html#maths-in-the-figure-s-font">Maths in the Figure’s Font</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../guide/figures.html#figures-outside-pyplot">Figures Outside pyplot</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../guide/figures.html#saving-versus-rendering">Saving Versus Rendering</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../guide/figures.html#fitting-the-horizontal-axis">Fitting the Horizontal Axis</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../guide/figures.html#checking-the-current-settings">Checking the Current Settings</a></li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="../../../guide/tables.html">LaTeX Tables</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="../../../guide/tables.html#assembling">Assembling</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../guide/tables.html#the-helpers">The Helpers</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../guide/tables.html#groups-of-rows-and-spanning-headings">Groups of Rows and Spanning Headings</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../guide/tables.html#maths-in-the-table-s-typeface">Maths in the Table’s Typeface</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../guide/tables.html#reading-a-table-back">Reading a Table Back</a></li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="../../../guide/placement.html">Float Placement</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="../../../guide/placement.html#placing-a-document-s-tables">Placing a Document’s Tables</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../guide/placement.html#wrapped-floats-beside-headings">Wrapped Floats Beside Headings</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../guide/placement.html#auditing-the-layout">Auditing the Layout</a></li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="../../../guide/sweeps.html">Parameter Sweeps</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="../../../guide/sweeps.html#defining-the-sweep">Defining the Sweep</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../guide/sweeps.html#configuring-the-grid">Configuring the Grid</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../guide/sweeps.html#planning">Planning</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../guide/sweeps.html#running">Running</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../guide/sweeps.html#status">Status</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../guide/sweeps.html#collecting">Collecting</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../guide/sweeps.html#artefacts">Artefacts</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../guide/sweeps.html#aggregating-several-runs">Aggregating Several Runs</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../guide/sweeps.html#sizing-the-array">Sizing the Array</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../guide/sweeps.html#a-project-s-own-manifest">A Project’s Own Manifest</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../guide/sweeps.html#a-project-s-own-options">A Project’s Own Options</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../guide/sweeps.html#submitting">Submitting</a></li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="../../../guide/queues.html">Many Sweeps Through Few Arrays</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="../../../guide/queues.html#planning-the-campaign">Planning the Campaign</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../guide/queues.html#writing-the-queue">Writing the Queue</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../guide/queues.html#running-the-queue">Running the Queue</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../guide/queues.html#resuming">Resuming</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../guide/queues.html#elements-that-ran-twice">Elements That Ran Twice</a></li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="../../../guide/cluster.html">Cluster Jobs</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="../../../guide/cluster.html#safeguards-in-the-templates">Safeguards in the Templates</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../guide/cluster.html#single-jobs">Single Jobs</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../guide/cluster.html#resubmitting">Resubmitting</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../guide/cluster.html#accounting">Accounting</a></li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="../../../guide/submission.html">arXiv and Zenodo</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="../../../guide/submission.html#arxiv">arXiv</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../guide/submission.html#reproducible-archives">Reproducible Archives</a></li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="../../../guide/logging.html">Logging</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="../../../guide/logging.html#setup">Setup</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../guide/logging.html#console-and-file-levels">Console and File Levels</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../guide/logging.html#other-libraries">Other Libraries</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../guide/logging.html#colour">Colour</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../guide/logging.html#multiple-concurrent-log-files">Multiple Concurrent Log Files</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../guide/logging.html#progress-bars">Progress Bars</a></li>
+</ul>
+</li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="../../../api/index.html">Reference</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="../../../api/project.html"><code class="docutils literal notranslate"><span class="pre">research_helpers.project</span></code></a><ul>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/project.html#research_helpers.project.ConfigWarning"><code class="docutils literal notranslate"><span class="pre">ConfigWarning</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/project.html#research_helpers.project.ProjectRootNotFoundError"><code class="docutils literal notranslate"><span class="pre">ProjectRootNotFoundError</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/project.html#research_helpers.project.PaperSettings"><code class="docutils literal notranslate"><span class="pre">PaperSettings</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/project.html#research_helpers.project.FigureSettings"><code class="docutils literal notranslate"><span class="pre">FigureSettings</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/project.html#research_helpers.project.LogSettings"><code class="docutils literal notranslate"><span class="pre">LogSettings</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/project.html#research_helpers.project.SweepSettings"><code class="docutils literal notranslate"><span class="pre">SweepSettings</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/project.html#research_helpers.project.ArxivSettings"><code class="docutils literal notranslate"><span class="pre">ArxivSettings</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/project.html#research_helpers.project.LatexSettings"><code class="docutils literal notranslate"><span class="pre">LatexSettings</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/project.html#research_helpers.project.FloatSettings"><code class="docutils literal notranslate"><span class="pre">FloatSettings</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/project.html#research_helpers.project.Project"><code class="docutils literal notranslate"><span class="pre">Project</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/project.html#research_helpers.project.current_project"><code class="docutils literal notranslate"><span class="pre">current_project()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/project.html#research_helpers.project.resolve"><code class="docutils literal notranslate"><span class="pre">resolve()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/project.html#research_helpers.project.find_project_root"><code class="docutils literal notranslate"><span class="pre">find_project_root()</span></code></a></li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="../../../api/build.html"><code class="docutils literal notranslate"><span class="pre">research_helpers.build</span></code></a><ul>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/build.html#research_helpers.build.Kind"><code class="docutils literal notranslate"><span class="pre">Kind</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/build.html#research_helpers.build.Artefact"><code class="docutils literal notranslate"><span class="pre">Artefact</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/build.html#research_helpers.build.Drift"><code class="docutils literal notranslate"><span class="pre">Drift</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/build.html#research_helpers.build.Registry"><code class="docutils literal notranslate"><span class="pre">Registry</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/build.html#research_helpers.build.Document"><code class="docutils literal notranslate"><span class="pre">Document</span></code></a></li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="../../../api/results.html"><code class="docutils literal notranslate"><span class="pre">research_helpers.results</span></code></a><ul>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/results.html#research_helpers.results.MissingResultError"><code class="docutils literal notranslate"><span class="pre">MissingResultError</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/results.html#research_helpers.results.Results"><code class="docutils literal notranslate"><span class="pre">Results</span></code></a></li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="../../../api/prose.html"><code class="docutils literal notranslate"><span class="pre">research_helpers.prose</span></code></a><ul>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/prose.html#research_helpers.prose.normalise_prose"><code class="docutils literal notranslate"><span class="pre">normalise_prose()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/prose.html#research_helpers.prose.ProseNumber"><code class="docutils literal notranslate"><span class="pre">ProseNumber</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/prose.html#research_helpers.prose.Mismatch"><code class="docutils literal notranslate"><span class="pre">Mismatch</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/prose.html#research_helpers.prose.ProseCheck"><code class="docutils literal notranslate"><span class="pre">ProseCheck</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/prose.html#research_helpers.prose.Occurrence"><code class="docutils literal notranslate"><span class="pre">Occurrence</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/prose.html#research_helpers.prose.ProseRegistry"><code class="docutils literal notranslate"><span class="pre">ProseRegistry</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/prose.html#research_helpers.prose.audit"><code class="docutils literal notranslate"><span class="pre">audit()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/prose.html#research_helpers.prose.audit_report"><code class="docutils literal notranslate"><span class="pre">audit_report()</span></code></a></li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="../../../api/latex.html"><code class="docutils literal notranslate"><span class="pre">research_helpers.latex</span></code></a><ul>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/latex.html#research_helpers.latex.table"><code class="docutils literal notranslate"><span class="pre">table()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/latex.html#research_helpers.latex.header"><code class="docutils literal notranslate"><span class="pre">header()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/latex.html#research_helpers.latex.half_up"><code class="docutils literal notranslate"><span class="pre">half_up()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/latex.html#research_helpers.latex.bare"><code class="docutils literal notranslate"><span class="pre">bare()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/latex.html#research_helpers.latex.dash_range"><code class="docutils literal notranslate"><span class="pre">dash_range()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/latex.html#research_helpers.latex.minus"><code class="docutils literal notranslate"><span class="pre">minus()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/latex.html#research_helpers.latex.rule"><code class="docutils literal notranslate"><span class="pre">rule()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/latex.html#research_helpers.latex.grouped_rows"><code class="docutils literal notranslate"><span class="pre">grouped_rows()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/latex.html#research_helpers.latex.spanning"><code class="docutils literal notranslate"><span class="pre">spanning()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/latex.html#research_helpers.latex.place"><code class="docutils literal notranslate"><span class="pre">place()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/latex.html#research_helpers.latex.check_placement"><code class="docutils literal notranslate"><span class="pre">check_placement()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/latex.html#research_helpers.latex.packages"><code class="docutils literal notranslate"><span class="pre">packages()</span></code></a></li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="../../../api/textmath.html"><code class="docutils literal notranslate"><span class="pre">research_helpers.textmath</span></code></a><ul>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/textmath.html#research_helpers.textmath.UnsupportedMathError"><code class="docutils literal notranslate"><span class="pre">UnsupportedMathError</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/textmath.html#research_helpers.textmath.render"><code class="docutils literal notranslate"><span class="pre">render()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/textmath.html#research_helpers.textmath.to_text"><code class="docutils literal notranslate"><span class="pre">to_text()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/textmath.html#research_helpers.textmath.convert"><code class="docutils literal notranslate"><span class="pre">convert()</span></code></a></li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="../../../api/floats.html"><code class="docutils literal notranslate"><span class="pre">research_helpers.floats</span></code></a><ul>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/floats.html#research_helpers.floats.Placed"><code class="docutils literal notranslate"><span class="pre">Placed</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/floats.html#research_helpers.floats.Audit"><code class="docutils literal notranslate"><span class="pre">Audit</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/floats.html#research_helpers.floats.audit"><code class="docutils literal notranslate"><span class="pre">audit()</span></code></a></li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="../../../api/display.html"><code class="docutils literal notranslate"><span class="pre">research_helpers.display</span></code></a><ul>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/display.html#research_helpers.display.Row"><code class="docutils literal notranslate"><span class="pre">Row</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/display.html#research_helpers.display.Table"><code class="docutils literal notranslate"><span class="pre">Table</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/display.html#research_helpers.display.parse"><code class="docutils literal notranslate"><span class="pre">parse()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/display.html#research_helpers.display.show"><code class="docutils literal notranslate"><span class="pre">show()</span></code></a></li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="../../../api/figures.html"><code class="docutils literal notranslate"><span class="pre">research_helpers.figures</span></code></a><ul>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/figures.html#research_helpers.figures.current_settings"><code class="docutils literal notranslate"><span class="pre">current_settings()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/figures.html#research_helpers.figures.apply_style"><code class="docutils literal notranslate"><span class="pre">apply_style()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/figures.html#research_helpers.figures.style"><code class="docutils literal notranslate"><span class="pre">style()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/figures.html#research_helpers.figures.subplots"><code class="docutils literal notranslate"><span class="pre">subplots()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/figures.html#research_helpers.figures.save"><code class="docutils literal notranslate"><span class="pre">save()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/figures.html#research_helpers.figures.render"><code class="docutils literal notranslate"><span class="pre">render()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/figures.html#research_helpers.figures.reproducible_png"><code class="docutils literal notranslate"><span class="pre">reproducible_png()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/figures.html#research_helpers.figures.fit_x"><code class="docutils literal notranslate"><span class="pre">fit_x()</span></code></a></li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="../../../api/arxiv.html"><code class="docutils literal notranslate"><span class="pre">research_helpers.arxiv</span></code></a><ul>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/arxiv.html#research_helpers.arxiv.manifest"><code class="docutils literal notranslate"><span class="pre">manifest()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/arxiv.html#research_helpers.arxiv.unused"><code class="docutils literal notranslate"><span class="pre">unused()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/arxiv.html#research_helpers.arxiv.bbl_format"><code class="docutils literal notranslate"><span class="pre">bbl_format()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/arxiv.html#research_helpers.arxiv.check"><code class="docutils literal notranslate"><span class="pre">check()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/arxiv.html#research_helpers.arxiv.warnings"><code class="docutils literal notranslate"><span class="pre">warnings()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/arxiv.html#research_helpers.arxiv.build"><code class="docutils literal notranslate"><span class="pre">build()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/arxiv.html#research_helpers.arxiv.pack"><code class="docutils literal notranslate"><span class="pre">pack()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/arxiv.html#research_helpers.arxiv.preview"><code class="docutils literal notranslate"><span class="pre">preview()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/arxiv.html#research_helpers.arxiv.report"><code class="docutils literal notranslate"><span class="pre">report()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/arxiv.html#research_helpers.arxiv.UnsupportedTeXError"><code class="docutils literal notranslate"><span class="pre">UnsupportedTeXError</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/arxiv.html#research_helpers.arxiv.Form"><code class="docutils literal notranslate"><span class="pre">Form</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/arxiv.html#research_helpers.arxiv.form"><code class="docutils literal notranslate"><span class="pre">form()</span></code></a></li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="../../../api/archive.html"><code class="docutils literal notranslate"><span class="pre">research_helpers.archive</span></code></a><ul>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/archive.html#research_helpers.archive.digest"><code class="docutils literal notranslate"><span class="pre">digest()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/archive.html#research_helpers.archive.normalise"><code class="docutils literal notranslate"><span class="pre">normalise()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/archive.html#research_helpers.archive.write_archive"><code class="docutils literal notranslate"><span class="pre">write_archive()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/archive.html#research_helpers.archive.archive_directory"><code class="docutils literal notranslate"><span class="pre">archive_directory()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/archive.html#research_helpers.archive.write_checksums"><code class="docutils literal notranslate"><span class="pre">write_checksums()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/archive.html#research_helpers.archive.read_checksums"><code class="docutils literal notranslate"><span class="pre">read_checksums()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/archive.html#research_helpers.archive.Verification"><code class="docutils literal notranslate"><span class="pre">Verification</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/archive.html#research_helpers.archive.verify_checksums"><code class="docutils literal notranslate"><span class="pre">verify_checksums()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/archive.html#research_helpers.archive.member_checksums"><code class="docutils literal notranslate"><span class="pre">member_checksums()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/archive.html#research_helpers.archive.unpack"><code class="docutils literal notranslate"><span class="pre">unpack()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/archive.html#research_helpers.archive.dist"><code class="docutils literal notranslate"><span class="pre">dist()</span></code></a></li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="../../../api/zenodo.html"><code class="docutils literal notranslate"><span class="pre">research_helpers.zenodo</span></code></a><ul>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/zenodo.html#research_helpers.zenodo.RecordFile"><code class="docutils literal notranslate"><span class="pre">RecordFile</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/zenodo.html#research_helpers.zenodo.record_id"><code class="docutils literal notranslate"><span class="pre">record_id()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/zenodo.html#research_helpers.zenodo.fetch_record"><code class="docutils literal notranslate"><span class="pre">fetch_record()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/zenodo.html#research_helpers.zenodo.record_files"><code class="docutils literal notranslate"><span class="pre">record_files()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/zenodo.html#research_helpers.zenodo.describe"><code class="docutils literal notranslate"><span class="pre">describe()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/zenodo.html#research_helpers.zenodo.download"><code class="docutils literal notranslate"><span class="pre">download()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/zenodo.html#research_helpers.zenodo.fetch"><code class="docutils literal notranslate"><span class="pre">fetch()</span></code></a></li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="../../../api/log.html"><code class="docutils literal notranslate"><span class="pre">research_helpers.log</span></code></a><ul>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/log.html#research_helpers.log.get_logger"><code class="docutils literal notranslate"><span class="pre">get_logger()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/log.html#research_helpers.log.reset_logging"><code class="docutils literal notranslate"><span class="pre">reset_logging()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/log.html#research_helpers.log.set_log_file"><code class="docutils literal notranslate"><span class="pre">set_log_file()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/log.html#research_helpers.log.setup_logging"><code class="docutils literal notranslate"><span class="pre">setup_logging()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/log.html#research_helpers.log.Renderer"><code class="docutils literal notranslate"><span class="pre">Renderer</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/log.html#research_helpers.log.MultiFileHandler"><code class="docutils literal notranslate"><span class="pre">MultiFileHandler</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/log.html#research_helpers.log.LoggingTqdm"><code class="docutils literal notranslate"><span class="pre">LoggingTqdm</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/log.html#research_helpers.log.progress"><code class="docutils literal notranslate"><span class="pre">progress()</span></code></a></li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="../../../api/sweep.html"><code class="docutils literal notranslate"><span class="pre">research_helpers.sweep</span></code></a><ul>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/sweep.html#research_helpers.sweep.aggregate_runs"><code class="docutils literal notranslate"><span class="pre">aggregate_runs()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/sweep.html#research_helpers.sweep.array_spec"><code class="docutils literal notranslate"><span class="pre">array_spec()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/sweep.html#research_helpers.sweep.collect_results"><code class="docutils literal notranslate"><span class="pre">collect_results()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/sweep.html#research_helpers.sweep.leading_columns"><code class="docutils literal notranslate"><span class="pre">leading_columns()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/sweep.html#research_helpers.sweep.missing_task_indices"><code class="docutils literal notranslate"><span class="pre">missing_task_indices()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/sweep.html#research_helpers.sweep.read_parts"><code class="docutils literal notranslate"><span class="pre">read_parts()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/sweep.html#research_helpers.sweep.run_status"><code class="docutils literal notranslate"><span class="pre">run_status()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/sweep.html#research_helpers.sweep.write_parquet"><code class="docutils literal notranslate"><span class="pre">write_parquet()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/sweep.html#research_helpers.sweep.Manifest"><code class="docutils literal notranslate"><span class="pre">Manifest</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/sweep.html#research_helpers.sweep.SweepManifest"><code class="docutils literal notranslate"><span class="pre">SweepManifest</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/sweep.html#research_helpers.sweep.combination_id"><code class="docutils literal notranslate"><span class="pre">combination_id()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/sweep.html#research_helpers.sweep.expand_grid"><code class="docutils literal notranslate"><span class="pre">expand_grid()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/sweep.html#research_helpers.sweep.restore_tuples"><code class="docutils literal notranslate"><span class="pre">restore_tuples()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/sweep.html#research_helpers.sweep.slice_bounds"><code class="docutils literal notranslate"><span class="pre">slice_bounds()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/sweep.html#research_helpers.sweep.Unit"><code class="docutils literal notranslate"><span class="pre">Unit</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/sweep.html#research_helpers.sweep.build_units"><code class="docutils literal notranslate"><span class="pre">build_units()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/sweep.html#research_helpers.sweep.chunk"><code class="docutils literal notranslate"><span class="pre">chunk()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/sweep.html#research_helpers.sweep.expand_run_dirs"><code class="docutils literal notranslate"><span class="pre">expand_run_dirs()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/sweep.html#research_helpers.sweep.quarantine"><code class="docutils literal notranslate"><span class="pre">quarantine()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/sweep.html#research_helpers.sweep.read_plan_list"><code class="docutils literal notranslate"><span class="pre">read_plan_list()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/sweep.html#research_helpers.sweep.read_units"><code class="docutils literal notranslate"><span class="pre">read_units()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/sweep.html#research_helpers.sweep.select_run_dirs"><code class="docutils literal notranslate"><span class="pre">select_run_dirs()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/sweep.html#research_helpers.sweep.shuffled"><code class="docutils literal notranslate"><span class="pre">shuffled()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/sweep.html#research_helpers.sweep.write_queues"><code class="docutils literal notranslate"><span class="pre">write_queues()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/sweep.html#research_helpers.sweep.artefact_path"><code class="docutils literal notranslate"><span class="pre">artefact_path()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/sweep.html#research_helpers.sweep.completed_ids"><code class="docutils literal notranslate"><span class="pre">completed_ids()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/sweep.html#research_helpers.sweep.jsonable"><code class="docutils literal notranslate"><span class="pre">jsonable()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/sweep.html#research_helpers.sweep.read_artefact"><code class="docutils literal notranslate"><span class="pre">read_artefact()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/sweep.html#research_helpers.sweep.run_slice"><code class="docutils literal notranslate"><span class="pre">run_slice()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/sweep.html#research_helpers.sweep.task_index_from_env"><code class="docutils literal notranslate"><span class="pre">task_index_from_env()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/sweep.html#research_helpers.sweep.Interval"><code class="docutils literal notranslate"><span class="pre">Interval</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/sweep.html#research_helpers.sweep.confidence_interval"><code class="docutils literal notranslate"><span class="pre">confidence_interval()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/sweep.html#research_helpers.sweep.student_t_quantile"><code class="docutils literal notranslate"><span class="pre">student_t_quantile()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/sweep.html#research_helpers.sweep.Sweep"><code class="docutils literal notranslate"><span class="pre">Sweep</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/sweep.html#research_helpers.sweep.estimate_runtime"><code class="docutils literal notranslate"><span class="pre">estimate_runtime()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/sweep.html#research_helpers.sweep.read_config"><code class="docutils literal notranslate"><span class="pre">read_config()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/sweep.html#module-research_helpers.sweep.stats"><code class="docutils literal notranslate"><span class="pre">research_helpers.sweep.stats</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/sweep.html#research-helpers-sweep-queue"><code class="docutils literal notranslate"><span class="pre">research_helpers.sweep.queue</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/sweep.html#research-helpers-sweep-accounting"><code class="docutils literal notranslate"><span class="pre">research_helpers.sweep.accounting</span></code></a></li>
+</ul>
+</li>
+</ul>
+</li>
+</ul>
+
+        </div>
+      </div>
+    </nav>
+
+    <section data-toggle="wy-nav-shift" class="wy-nav-content-wrap"><nav class="wy-nav-top" aria-label="Mobile navigation menu" >
+          <i data-toggle="wy-nav-top" class="fa fa-bars"></i>
+          <a href="../../../index.html">Research Helpers</a>
+      </nav>
+
+      <div class="wy-nav-content">
+        <div class="rst-content">
+          <div role="navigation" aria-label="Page navigation">
+  <ul class="wy-breadcrumbs">
+      <li><a href="../../../index.html" class="icon icon-home" aria-label="Home"></a></li>
+          <li class="breadcrumb-item"><a href="../../index.html">Module code</a></li>
+      <li class="breadcrumb-item active">research_helpers.sweep.accounting</li>
+      <li class="wy-breadcrumbs-aside">
+      </li>
+  </ul>
+  <hr/>
+</div>
+          <div role="main" class="document" itemscope="itemscope" itemtype="http://schema.org/Article">
+           <div itemprop="articleBody">
+             
+  <h1>Source code for research_helpers.sweep.accounting</h1><div class="highlight"><pre>
+<span></span><span class="sd">"""Read the scheduler's accounting: core-hours by job name and state, coverage, and memory against the request.</span>
+
+<span class="sd">'pull' runs 'sacct' on the cluster a day at a time and writes one table, since an accounting database can refuse a</span>
+<span class="sd">wide date range. A job running across midnight appears in two days' output, and the table keeps the job's last row.</span>
+
+<span class="sd">'usage' reads that table. It keeps the allocation rows, since a step such as '.batch' repeats its job's elapsed</span>
+<span class="sd">time, and totals the cores times the elapsed time as core-hours. Failed, cancelled, and timed-out jobs count, since</span>
+<span class="sd">they held their cores whether or not they returned a result. Coverage compares the table with the job logs: a total</span>
+<span class="sd">is complete only when the table spans the logs' job ids and every logged job has a row. A task of an array is</span>
+<span class="sd">written '&lt;array&gt;_&lt;task&gt;' in 'JobID', while a log named by '%j' carries the task's own id, so the table records that</span>
+<span class="sd">id too, in 'JobIDRaw'. A table without 'JobIDRaw' is read as well, and such a log then has no row.</span>
+<span class="sd">"""</span>
+
+<span class="kn">from</span><span class="w"> </span><span class="nn">__future__</span><span class="w"> </span><span class="kn">import</span> <span class="n">annotations</span>
+
+<span class="kn">import</span><span class="w"> </span><span class="nn">getpass</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">math</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">os</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">re</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">subprocess</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">collections</span><span class="w"> </span><span class="kn">import</span> <span class="n">defaultdict</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">dataclasses</span><span class="w"> </span><span class="kn">import</span> <span class="n">dataclass</span><span class="p">,</span> <span class="n">field</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">datetime</span><span class="w"> </span><span class="kn">import</span> <span class="n">date</span><span class="p">,</span> <span class="n">timedelta</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">pathlib</span><span class="w"> </span><span class="kn">import</span> <span class="n">Path</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">Any</span>
+
+<span class="n">__all__</span> <span class="o">=</span> <span class="p">[</span>
+    <span class="s1">'COLUMNS'</span><span class="p">,</span>
+    <span class="s1">'DEFAULT_LOGS'</span><span class="p">,</span>
+    <span class="s1">'SIZING_FACTOR'</span><span class="p">,</span>
+    <span class="s1">'Job'</span><span class="p">,</span>
+    <span class="s1">'Usage'</span><span class="p">,</span>
+    <span class="s1">'elapsed_hours'</span><span class="p">,</span>
+    <span class="s1">'memory_bytes'</span><span class="p">,</span>
+    <span class="s1">'pull'</span><span class="p">,</span>
+    <span class="s1">'read_table'</span><span class="p">,</span>
+    <span class="s1">'suggested_request'</span><span class="p">,</span>
+    <span class="s1">'usage'</span><span class="p">,</span>
+<span class="p">]</span>
+
+<span class="c1"># the columns of the table, in order, requested from 'sacct -P -o' by 'pull'</span>
+<span class="n">COLUMNS</span> <span class="o">=</span> <span class="p">(</span><span class="s1">'JobID'</span><span class="p">,</span> <span class="s1">'JobIDRaw'</span><span class="p">,</span> <span class="s1">'JobName'</span><span class="p">,</span> <span class="s1">'ReqMem'</span><span class="p">,</span> <span class="s1">'MaxRSS'</span><span class="p">,</span> <span class="s1">'NCPUS'</span><span class="p">,</span> <span class="s1">'Elapsed'</span><span class="p">,</span> <span class="s1">'State'</span><span class="p">)</span>
+<span class="c1"># the columns of a table pulled without the raw ids, also read</span>
+<span class="n">WITHOUT_RAW_IDS</span> <span class="o">=</span> <span class="nb">tuple</span><span class="p">(</span><span class="n">column</span> <span class="k">for</span> <span class="n">column</span> <span class="ow">in</span> <span class="n">COLUMNS</span> <span class="k">if</span> <span class="n">column</span> <span class="o">!=</span> <span class="s1">'JobIDRaw'</span><span class="p">)</span>
+
+<span class="c1"># the log names set by the '--output' lines of the job, sweep, and queue templates</span>
+<span class="n">DEFAULT_LOGS</span> <span class="o">=</span> <span class="p">(</span><span class="s1">'sweep_%A_</span><span class="si">%a</span><span class="s1">.out'</span><span class="p">,</span> <span class="s1">'queue_%A_</span><span class="si">%a</span><span class="s1">.out'</span><span class="p">,</span> <span class="s1">'job_%j.out'</span><span class="p">)</span>
+
+<span class="c1"># the request suggested for a job name is its worst job's peak times this</span>
+<span class="n">SIZING_FACTOR</span> <span class="o">=</span> <span class="mf">1.5</span>
+
+<span class="c1"># the placeholders of an 'sbatch --output' name read by the coverage check</span>
+<span class="n">PLACEHOLDERS</span> <span class="o">=</span> <span class="p">{</span><span class="s1">'%A'</span><span class="p">:</span> <span class="sa">r</span><span class="s1">'(?P&lt;array&gt;\d+)'</span><span class="p">,</span> <span class="s1">'</span><span class="si">%a</span><span class="s1">'</span><span class="p">:</span> <span class="sa">r</span><span class="s1">'(?P&lt;task&gt;\d+)'</span><span class="p">,</span> <span class="s1">'%j'</span><span class="p">:</span> <span class="sa">r</span><span class="s1">'(?P&lt;job&gt;\d+)'</span><span class="p">}</span>
+
+<span class="c1"># the binary multipliers of 'sacct' memory values</span>
+<span class="n">UNITS</span> <span class="o">=</span> <span class="p">{</span><span class="s1">'K'</span><span class="p">:</span> <span class="mi">1024</span><span class="p">,</span> <span class="s1">'M'</span><span class="p">:</span> <span class="mi">1024</span><span class="o">**</span><span class="mi">2</span><span class="p">,</span> <span class="s1">'G'</span><span class="p">:</span> <span class="mi">1024</span><span class="o">**</span><span class="mi">3</span><span class="p">,</span> <span class="s1">'T'</span><span class="p">:</span> <span class="mi">1024</span><span class="o">**</span><span class="mi">4</span><span class="p">}</span>
+<span class="n">MEBIBYTE</span> <span class="o">=</span> <span class="mi">1024</span><span class="o">**</span><span class="mi">2</span>
+<span class="c1"># a suggested request is rounded up to this many mebibytes, and written in gibibytes from this many up</span>
+<span class="n">ROUNDING_MIB</span> <span class="o">=</span> <span class="mi">100</span>
+<span class="n">GIBIBYTE_FROM_MIB</span> <span class="o">=</span> <span class="mi">10</span> <span class="o">*</span> <span class="mi">1024</span>
+
+
+<div class="viewcode-block" id="elapsed_hours">
+<a class="viewcode-back" href="../../../api/sweep.html#research_helpers.sweep.accounting.elapsed_hours">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">elapsed_hours</span><span class="p">(</span><span class="n">value</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">float</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Return an 'Elapsed' value, '[D-][HH:]MM:SS', in hours.</span>
+
+<span class="sd">    Raises:</span>
+<span class="sd">        ValueError: if the value cannot be read.</span>
+
+<span class="sd">    """</span>
+    <span class="n">match</span> <span class="o">=</span> <span class="n">re</span><span class="o">.</span><span class="n">fullmatch</span><span class="p">(</span><span class="sa">r</span><span class="s1">'(?:(\d+)-)?(?:(\d+):)?(\d+):(\d\d(?:\.\d+)?)'</span><span class="p">,</span> <span class="n">value</span><span class="o">.</span><span class="n">strip</span><span class="p">())</span>
+    <span class="k">if</span> <span class="n">match</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="n">msg</span> <span class="o">=</span> <span class="sa">f</span><span class="s1">'unreadable Elapsed value </span><span class="si">{</span><span class="n">value</span><span class="si">!r}</span><span class="s1">'</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="n">msg</span><span class="p">)</span>
+    <span class="n">days</span><span class="p">,</span> <span class="n">hours</span><span class="p">,</span> <span class="n">minutes</span><span class="p">,</span> <span class="n">seconds</span> <span class="o">=</span> <span class="n">match</span><span class="o">.</span><span class="n">groups</span><span class="p">()</span>
+    <span class="k">return</span> <span class="nb">int</span><span class="p">(</span><span class="n">days</span> <span class="ow">or</span> <span class="mi">0</span><span class="p">)</span> <span class="o">*</span> <span class="mi">24</span> <span class="o">+</span> <span class="nb">int</span><span class="p">(</span><span class="n">hours</span> <span class="ow">or</span> <span class="mi">0</span><span class="p">)</span> <span class="o">+</span> <span class="nb">int</span><span class="p">(</span><span class="n">minutes</span><span class="p">)</span> <span class="o">/</span> <span class="mi">60</span> <span class="o">+</span> <span class="nb">float</span><span class="p">(</span><span class="n">seconds</span><span class="p">)</span> <span class="o">/</span> <span class="mi">3600</span></div>
+
+
+
+<div class="viewcode-block" id="memory_bytes">
+<a class="viewcode-back" href="../../../api/sweep.html#research_helpers.sweep.accounting.memory_bytes">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">memory_bytes</span><span class="p">(</span><span class="n">value</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">int</span> <span class="o">|</span> <span class="kc">None</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Return a 'ReqMem' or 'MaxRSS' value in bytes, or None if it is empty.</span>
+
+<span class="sd">    A trailing 'c' or 'n', which older versions of Slurm add to 'ReqMem' for per-CPU and per-node requests, is</span>
+<span class="sd">    ignored.</span>
+
+<span class="sd">    Raises:</span>
+<span class="sd">        ValueError: if the value cannot be read.</span>
+
+<span class="sd">    """</span>
+    <span class="n">text</span> <span class="o">=</span> <span class="n">value</span><span class="o">.</span><span class="n">strip</span><span class="p">()</span><span class="o">.</span><span class="n">rstrip</span><span class="p">(</span><span class="s1">'cn'</span><span class="p">)</span>
+    <span class="k">if</span> <span class="ow">not</span> <span class="n">text</span><span class="p">:</span>
+        <span class="k">return</span> <span class="kc">None</span>
+    <span class="n">match</span> <span class="o">=</span> <span class="n">re</span><span class="o">.</span><span class="n">fullmatch</span><span class="p">(</span><span class="sa">r</span><span class="s1">'(\d+(?:\.\d+)?)([KMGT]?)'</span><span class="p">,</span> <span class="n">text</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">match</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="n">msg</span> <span class="o">=</span> <span class="sa">f</span><span class="s1">'unreadable memory value </span><span class="si">{</span><span class="n">value</span><span class="si">!r}</span><span class="s1">'</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="n">msg</span><span class="p">)</span>
+    <span class="k">return</span> <span class="nb">round</span><span class="p">(</span><span class="nb">float</span><span class="p">(</span><span class="n">match</span><span class="p">[</span><span class="mi">1</span><span class="p">])</span> <span class="o">*</span> <span class="n">UNITS</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">match</span><span class="p">[</span><span class="mi">2</span><span class="p">],</span> <span class="mi">1</span><span class="p">))</span></div>
+
+
+
+<div class="viewcode-block" id="Job">
+<a class="viewcode-back" href="../../../api/sweep.html#research_helpers.sweep.accounting.Job">[docs]</a>
+<span class="nd">@dataclass</span><span class="p">(</span><span class="n">frozen</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+<span class="k">class</span><span class="w"> </span><span class="nc">Job</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""One allocation row of the table, with the peak memory of its steps."""</span>
+
+    <span class="n">job_id</span><span class="p">:</span> <span class="nb">str</span>  <span class="c1"># 'JobID': '123', or '123_4' for a task of an array</span>
+    <span class="n">name</span><span class="p">:</span> <span class="nb">str</span>
+    <span class="n">cpus</span><span class="p">:</span> <span class="nb">int</span>
+    <span class="n">hours</span><span class="p">:</span> <span class="nb">float</span>  <span class="c1"># elapsed</span>
+    <span class="n">state</span><span class="p">:</span> <span class="nb">str</span>  <span class="c1"># the first word, so that 'CANCELLED by 1234' is 'CANCELLED'</span>
+    <span class="n">requested</span><span class="p">:</span> <span class="nb">int</span> <span class="o">|</span> <span class="kc">None</span>  <span class="c1"># bytes, for the whole job, as is an older Slurm's per-CPU 'ReqMem' ('4000Mc')</span>
+    <span class="n">peak</span><span class="p">:</span> <span class="nb">int</span> <span class="o">|</span> <span class="kc">None</span>  <span class="c1"># bytes, the largest 'MaxRSS' amongst its steps, None if no step recorded one</span>
+    <span class="n">raw_id</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span>  <span class="c1"># 'JobIDRaw': a task's own id, the job's for any other, None if the table has none</span>
+
+    <span class="nd">@property</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">core_hours</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">float</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""Return the cores times the elapsed hours."""</span>
+        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">cpus</span> <span class="o">*</span> <span class="bp">self</span><span class="o">.</span><span class="n">hours</span>
+
+    <span class="nd">@property</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">first_id</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">int</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""Return the leading number of the id: the job's, or its array's.</span>
+
+<span class="sd">        Raises:</span>
+<span class="sd">            ValueError: if the id does not start with a number.</span>
+
+<span class="sd">        """</span>
+        <span class="n">match</span> <span class="o">=</span> <span class="n">re</span><span class="o">.</span><span class="n">match</span><span class="p">(</span><span class="sa">r</span><span class="s1">'\d+'</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">job_id</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">match</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="n">msg</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"a job id that does not start with a number: </span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">job_id</span><span class="si">!r}</span><span class="s2">. Pull the table again with 'sacct pull'"</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="n">msg</span><span class="p">)</span>
+        <span class="k">return</span> <span class="nb">int</span><span class="p">(</span><span class="n">match</span><span class="p">[</span><span class="mi">0</span><span class="p">])</span></div>
+
+
+
+<div class="viewcode-block" id="read_table">
+<a class="viewcode-back" href="../../../api/sweep.html#research_helpers.sweep.accounting.read_table">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">read_table</span><span class="p">(</span><span class="n">path</span><span class="p">:</span> <span class="n">Path</span> <span class="o">|</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="n">Job</span><span class="p">]:</span>
+<span class="w">    </span><span class="sd">"""Read an accounting table written by 'pull', or by 'sacct -P' with a header and the columns of 'COLUMNS'.</span>
+
+<span class="sd">    A table without 'JobIDRaw' is read too, and its jobs have no raw id.</span>
+
+<span class="sd">    Arguments:</span>
+<span class="sd">        path: the table.</span>
+
+<span class="sd">    Returns:</span>
+<span class="sd">        One job per allocation row, in the table's order.</span>
+
+<span class="sd">    Raises:</span>
+<span class="sd">        FileNotFoundError: if there is no table.</span>
+<span class="sd">        ValueError: if the header is neither 'COLUMNS' nor those without 'JobIDRaw', if a row has another number of</span>
+<span class="sd">            fields, or if two allocation rows share an id, as in a concatenation of daily pulls without its</span>
+<span class="sd">            deduplication, or if a value cannot be read.</span>
+
+<span class="sd">    """</span>
+    <span class="n">source</span> <span class="o">=</span> <span class="n">Path</span><span class="p">(</span><span class="n">path</span><span class="p">)</span>
+    <span class="k">if</span> <span class="ow">not</span> <span class="n">source</span><span class="o">.</span><span class="n">is_file</span><span class="p">():</span>
+        <span class="n">msg</span> <span class="o">=</span> <span class="sa">f</span><span class="s1">'no accounting table at </span><span class="si">{</span><span class="n">source</span><span class="si">}</span><span class="s1">. Pull it on the cluster with research-helpers sacct pull --start YYYY-MM-DD'</span>
+        <span class="k">raise</span> <span class="ne">FileNotFoundError</span><span class="p">(</span><span class="n">msg</span><span class="p">)</span>
+    <span class="n">lines</span> <span class="o">=</span> <span class="n">source</span><span class="o">.</span><span class="n">read_text</span><span class="p">(</span><span class="n">encoding</span><span class="o">=</span><span class="s1">'utf-8'</span><span class="p">)</span><span class="o">.</span><span class="n">splitlines</span><span class="p">()</span>
+    <span class="n">header</span> <span class="o">=</span> <span class="nb">tuple</span><span class="p">(</span><span class="n">lines</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="o">.</span><span class="n">split</span><span class="p">(</span><span class="s1">'|'</span><span class="p">))</span> <span class="k">if</span> <span class="n">lines</span> <span class="k">else</span> <span class="p">()</span>
+    <span class="k">if</span> <span class="n">header</span> <span class="ow">not</span> <span class="ow">in</span> <span class="p">(</span><span class="n">COLUMNS</span><span class="p">,</span> <span class="n">WITHOUT_RAW_IDS</span><span class="p">):</span>
+        <span class="n">msg</span> <span class="o">=</span> <span class="sa">f</span><span class="s1">'</span><span class="si">{</span><span class="n">source</span><span class="si">}</span><span class="s1">: the header is </span><span class="si">{</span><span class="nb">list</span><span class="p">(</span><span class="n">header</span><span class="p">)</span><span class="si">}</span><span class="s1">, not </span><span class="si">{</span><span class="nb">list</span><span class="p">(</span><span class="n">COLUMNS</span><span class="p">)</span><span class="si">}</span><span class="s1">. Write the table with research-helpers sacct pull'</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="n">msg</span><span class="p">)</span>
+
+    <span class="n">allocations</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">str</span><span class="p">]]</span> <span class="o">=</span> <span class="p">{}</span>
+    <span class="n">peaks</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">int</span><span class="p">]</span> <span class="o">=</span> <span class="p">{}</span>
+    <span class="k">for</span> <span class="n">number</span><span class="p">,</span> <span class="n">line</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="n">lines</span><span class="p">[</span><span class="mi">1</span><span class="p">:],</span> <span class="n">start</span><span class="o">=</span><span class="mi">2</span><span class="p">):</span>
+        <span class="n">fields</span> <span class="o">=</span> <span class="n">line</span><span class="o">.</span><span class="n">split</span><span class="p">(</span><span class="s1">'|'</span><span class="p">)</span>
+        <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">fields</span><span class="p">)</span> <span class="o">!=</span> <span class="nb">len</span><span class="p">(</span><span class="n">header</span><span class="p">):</span>
+            <span class="n">msg</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">source</span><span class="si">}</span><span class="s2">:</span><span class="si">{</span><span class="n">number</span><span class="si">}</span><span class="s2">: </span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">fields</span><span class="p">)</span><span class="si">}</span><span class="s2"> fields, not </span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">header</span><span class="p">)</span><span class="si">}</span><span class="s2">. Pull the table again with 'sacct pull'"</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="n">msg</span><span class="p">)</span>
+        <span class="n">row</span> <span class="o">=</span> <span class="nb">dict</span><span class="p">(</span><span class="nb">zip</span><span class="p">(</span><span class="n">header</span><span class="p">,</span> <span class="n">fields</span><span class="p">,</span> <span class="n">strict</span><span class="o">=</span><span class="kc">True</span><span class="p">))</span>
+        <span class="n">job_id</span> <span class="o">=</span> <span class="n">row</span><span class="p">[</span><span class="s1">'JobID'</span><span class="p">]</span>
+        <span class="k">if</span> <span class="s1">'.'</span> <span class="ow">in</span> <span class="n">job_id</span><span class="p">:</span>  <span class="c1"># a step: its elapsed time repeats its job's</span>
+            <span class="k">if</span> <span class="p">(</span><span class="n">peak</span> <span class="o">:=</span> <span class="n">memory_bytes</span><span class="p">(</span><span class="n">row</span><span class="p">[</span><span class="s1">'MaxRSS'</span><span class="p">]))</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+                <span class="n">owner</span> <span class="o">=</span> <span class="n">job_id</span><span class="o">.</span><span class="n">split</span><span class="p">(</span><span class="s1">'.'</span><span class="p">)[</span><span class="mi">0</span><span class="p">]</span>
+                <span class="n">peaks</span><span class="p">[</span><span class="n">owner</span><span class="p">]</span> <span class="o">=</span> <span class="nb">max</span><span class="p">(</span><span class="n">peaks</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">owner</span><span class="p">,</span> <span class="mi">0</span><span class="p">),</span> <span class="n">peak</span><span class="p">)</span>
+            <span class="k">continue</span>
+        <span class="k">if</span> <span class="n">job_id</span> <span class="ow">in</span> <span class="n">allocations</span><span class="p">:</span>
+            <span class="n">msg</span> <span class="o">=</span> <span class="sa">f</span><span class="s1">'</span><span class="si">{</span><span class="n">source</span><span class="si">}</span><span class="s1">:</span><span class="si">{</span><span class="n">number</span><span class="si">}</span><span class="s1">: a second row for job </span><span class="si">{</span><span class="n">job_id</span><span class="si">}</span><span class="s1">. Deduplicate the table, or pull it again'</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="n">msg</span><span class="p">)</span>
+        <span class="n">allocations</span><span class="p">[</span><span class="n">job_id</span><span class="p">]</span> <span class="o">=</span> <span class="n">row</span>
+
+    <span class="k">return</span> <span class="p">[</span>
+        <span class="n">Job</span><span class="p">(</span>
+            <span class="n">job_id</span><span class="o">=</span><span class="n">job_id</span><span class="p">,</span>
+            <span class="n">name</span><span class="o">=</span><span class="n">row</span><span class="p">[</span><span class="s1">'JobName'</span><span class="p">],</span>
+            <span class="n">cpus</span><span class="o">=</span><span class="nb">int</span><span class="p">(</span><span class="n">row</span><span class="p">[</span><span class="s1">'NCPUS'</span><span class="p">]),</span>
+            <span class="n">hours</span><span class="o">=</span><span class="n">elapsed_hours</span><span class="p">(</span><span class="n">row</span><span class="p">[</span><span class="s1">'Elapsed'</span><span class="p">]),</span>
+            <span class="n">state</span><span class="o">=</span><span class="n">row</span><span class="p">[</span><span class="s1">'State'</span><span class="p">]</span><span class="o">.</span><span class="n">split</span><span class="p">()[</span><span class="mi">0</span><span class="p">]</span> <span class="k">if</span> <span class="n">row</span><span class="p">[</span><span class="s1">'State'</span><span class="p">]</span><span class="o">.</span><span class="n">split</span><span class="p">()</span> <span class="k">else</span> <span class="s1">''</span><span class="p">,</span>
+            <span class="n">requested</span><span class="o">=</span><span class="n">memory_bytes</span><span class="p">(</span><span class="n">row</span><span class="p">[</span><span class="s1">'ReqMem'</span><span class="p">]),</span>
+            <span class="n">peak</span><span class="o">=</span><span class="n">peaks</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">job_id</span><span class="p">),</span>
+            <span class="n">raw_id</span><span class="o">=</span><span class="n">row</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">'JobIDRaw'</span><span class="p">)</span> <span class="ow">or</span> <span class="kc">None</span><span class="p">,</span>
+        <span class="p">)</span>
+        <span class="k">for</span> <span class="n">job_id</span><span class="p">,</span> <span class="n">row</span> <span class="ow">in</span> <span class="n">allocations</span><span class="o">.</span><span class="n">items</span><span class="p">()</span>
+    <span class="p">]</span></div>
+
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_log_pattern</span><span class="p">(</span><span class="n">pattern</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">re</span><span class="o">.</span><span class="n">Pattern</span><span class="p">[</span><span class="nb">str</span><span class="p">]:</span>
+<span class="w">    </span><span class="sd">"""Return the expression matching the log names produced from an 'sbatch --output' name.</span>
+
+<span class="sd">    Raises:</span>
+<span class="sd">        ValueError: if the name has a placeholder other than '%A', '%a', and '%j', or neither '%j' nor '%A'.</span>
+
+<span class="sd">    """</span>
+    <span class="n">parts</span> <span class="o">=</span> <span class="n">re</span><span class="o">.</span><span class="n">split</span><span class="p">(</span><span class="sa">r</span><span class="s1">'(%[A-Za-z])'</span><span class="p">,</span> <span class="n">pattern</span><span class="p">)</span>
+    <span class="n">unknown</span> <span class="o">=</span> <span class="nb">sorted</span><span class="p">({</span><span class="n">part</span> <span class="k">for</span> <span class="n">part</span> <span class="ow">in</span> <span class="n">parts</span><span class="p">[</span><span class="mi">1</span><span class="p">::</span><span class="mi">2</span><span class="p">]</span> <span class="k">if</span> <span class="n">part</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">PLACEHOLDERS</span><span class="p">})</span>
+    <span class="k">if</span> <span class="n">unknown</span><span class="p">:</span>
+        <span class="n">msg</span> <span class="o">=</span> <span class="sa">f</span><span class="s1">'</span><span class="si">{</span><span class="n">pattern</span><span class="si">!r}</span><span class="s1">: only %A, %a, and %j are read, not </span><span class="si">{</span><span class="s2">", "</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">unknown</span><span class="p">)</span><span class="si">}</span><span class="s1">'</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="n">msg</span><span class="p">)</span>
+    <span class="k">if</span> <span class="s1">'%j'</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">parts</span> <span class="ow">and</span> <span class="s1">'%A'</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">parts</span><span class="p">:</span>
+        <span class="n">msg</span> <span class="o">=</span> <span class="sa">f</span><span class="s1">'</span><span class="si">{</span><span class="n">pattern</span><span class="si">!r}</span><span class="s1"> has neither %j nor %A, so no job id can be read from it. Give a log name with %j, or with %A and %a'</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="n">msg</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">re</span><span class="o">.</span><span class="n">compile</span><span class="p">(</span><span class="s1">''</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">PLACEHOLDERS</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">part</span><span class="p">,</span> <span class="n">re</span><span class="o">.</span><span class="n">escape</span><span class="p">(</span><span class="n">part</span><span class="p">))</span> <span class="k">for</span> <span class="n">part</span> <span class="ow">in</span> <span class="n">parts</span><span class="p">))</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_logged</span><span class="p">(</span><span class="n">logs_dir</span><span class="p">:</span> <span class="n">Path</span><span class="p">,</span> <span class="n">patterns</span><span class="p">:</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="o">...</span><span class="p">])</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">int</span><span class="p">]:</span>
+<span class="w">    </span><span class="sd">"""Return each logged job's id in the form of 'JobID', with the leading number of the log's id."""</span>
+    <span class="n">expressions</span> <span class="o">=</span> <span class="p">[</span><span class="n">_log_pattern</span><span class="p">(</span><span class="n">pattern</span><span class="p">)</span> <span class="k">for</span> <span class="n">pattern</span> <span class="ow">in</span> <span class="n">patterns</span><span class="p">]</span>
+    <span class="n">logged</span> <span class="o">=</span> <span class="p">{}</span>
+    <span class="k">for</span> <span class="n">path</span> <span class="ow">in</span> <span class="nb">sorted</span><span class="p">(</span><span class="n">logs_dir</span><span class="o">.</span><span class="n">iterdir</span><span class="p">())</span> <span class="k">if</span> <span class="n">logs_dir</span><span class="o">.</span><span class="n">is_dir</span><span class="p">()</span> <span class="k">else</span> <span class="p">[]:</span>
+        <span class="k">for</span> <span class="n">expression</span> <span class="ow">in</span> <span class="n">expressions</span><span class="p">:</span>
+            <span class="k">if</span> <span class="p">(</span><span class="n">match</span> <span class="o">:=</span> <span class="n">expression</span><span class="o">.</span><span class="n">fullmatch</span><span class="p">(</span><span class="n">path</span><span class="o">.</span><span class="n">name</span><span class="p">))</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+                <span class="k">continue</span>
+            <span class="n">found</span> <span class="o">=</span> <span class="n">match</span><span class="o">.</span><span class="n">groupdict</span><span class="p">()</span>
+            <span class="k">if</span> <span class="n">found</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">'job'</span><span class="p">):</span>
+                <span class="n">logged</span><span class="p">[</span><span class="n">found</span><span class="p">[</span><span class="s1">'job'</span><span class="p">]]</span> <span class="o">=</span> <span class="nb">int</span><span class="p">(</span><span class="n">found</span><span class="p">[</span><span class="s1">'job'</span><span class="p">])</span>
+            <span class="k">else</span><span class="p">:</span>
+                <span class="n">task</span> <span class="o">=</span> <span class="sa">f</span><span class="s1">'_</span><span class="si">{</span><span class="n">found</span><span class="p">[</span><span class="s2">"task"</span><span class="p">]</span><span class="si">}</span><span class="s1">'</span> <span class="k">if</span> <span class="n">found</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">'task'</span><span class="p">)</span> <span class="k">else</span> <span class="s1">''</span>
+                <span class="n">logged</span><span class="p">[</span><span class="n">found</span><span class="p">[</span><span class="s1">'array'</span><span class="p">]</span> <span class="o">+</span> <span class="n">task</span><span class="p">]</span> <span class="o">=</span> <span class="nb">int</span><span class="p">(</span><span class="n">found</span><span class="p">[</span><span class="s1">'array'</span><span class="p">])</span>
+            <span class="k">break</span>
+    <span class="k">return</span> <span class="n">logged</span>
+
+
+<div class="viewcode-block" id="Usage">
+<a class="viewcode-back" href="../../../api/sweep.html#research_helpers.sweep.accounting.Usage">[docs]</a>
+<span class="nd">@dataclass</span>
+<span class="k">class</span><span class="w"> </span><span class="nc">Usage</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""The jobs of an accounting table, the jobs left out, and the coverage of the logs."""</span>
+
+    <span class="n">jobs</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="n">Job</span><span class="p">]</span>  <span class="c1"># counted</span>
+    <span class="n">excluded</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="n">Job</span><span class="p">]</span> <span class="o">=</span> <span class="n">field</span><span class="p">(</span><span class="n">default_factory</span><span class="o">=</span><span class="nb">list</span><span class="p">)</span>  <span class="c1"># left out by name</span>
+    <span class="n">table_range</span><span class="p">:</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="nb">int</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span>  <span class="c1"># every allocation row's leading id and raw id, excluded rows included</span>
+    <span class="n">logs_range</span><span class="p">:</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="nb">int</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span>
+    <span class="n">logged</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">0</span>  <span class="c1"># the number of logged jobs</span>
+    <span class="n">missing</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">=</span> <span class="n">field</span><span class="p">(</span><span class="n">default_factory</span><span class="o">=</span><span class="nb">list</span><span class="p">)</span>  <span class="c1"># logged jobs without a row</span>
+
+    <span class="nd">@property</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">core_hours</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">float</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""Return the core-hours of the jobs counted."""</span>
+        <span class="k">return</span> <span class="nb">sum</span><span class="p">(</span><span class="n">job</span><span class="o">.</span><span class="n">core_hours</span> <span class="k">for</span> <span class="n">job</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">jobs</span><span class="p">)</span>
+
+    <span class="nd">@property</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">by_name</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">float</span><span class="p">]:</span>
+<span class="w">        </span><span class="sd">"""Return the core-hours by job name, largest first."""</span>
+        <span class="k">return</span> <span class="n">_largest_first</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">jobs</span><span class="p">,</span> <span class="k">lambda</span> <span class="n">job</span><span class="p">:</span> <span class="n">job</span><span class="o">.</span><span class="n">name</span><span class="p">)</span>
+
+    <span class="nd">@property</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">by_state</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">float</span><span class="p">]:</span>
+<span class="w">        </span><span class="sd">"""Return the core-hours by final state, largest first."""</span>
+        <span class="k">return</span> <span class="n">_largest_first</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">jobs</span><span class="p">,</span> <span class="k">lambda</span> <span class="n">job</span><span class="p">:</span> <span class="n">job</span><span class="o">.</span><span class="n">state</span><span class="p">)</span>
+
+    <span class="nd">@property</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">coverage_complete</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bool</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""Report whether the table spans the logs' job ids and holds a row for every logged job."""</span>
+        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">logs_range</span> <span class="ow">is</span> <span class="kc">None</span> <span class="ow">or</span> <span class="bp">self</span><span class="o">.</span><span class="n">table_range</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="k">return</span> <span class="kc">False</span>
+        <span class="n">spans</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">table_range</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="o">&lt;=</span> <span class="bp">self</span><span class="o">.</span><span class="n">logs_range</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="ow">and</span> <span class="bp">self</span><span class="o">.</span><span class="n">table_range</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span> <span class="o">&gt;=</span> <span class="bp">self</span><span class="o">.</span><span class="n">logs_range</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span>
+        <span class="k">return</span> <span class="n">spans</span> <span class="ow">and</span> <span class="ow">not</span> <span class="bp">self</span><span class="o">.</span><span class="n">missing</span>
+
+<div class="viewcode-block" id="Usage.memory">
+<a class="viewcode-back" href="../../../api/sweep.html#research_helpers.sweep.accounting.Usage.memory">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">memory</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]]:</span>
+<span class="w">        </span><span class="sd">"""Return, for each job name with a recorded peak, its largest request per CPU and the peak per CPU of its worst job.</span>
+
+<span class="sd">        Returns:</span>
+<span class="sd">            One entry per job name, by name: the number of jobs with a peak, the largest request per CPU, the</span>
+<span class="sd">            largest peak per CPU and its job, and the suggested '--mem-per-cpu', the request and the peak in bytes.</span>
+
+<span class="sd">        """</span>
+        <span class="n">worst</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="n">Job</span><span class="p">]]</span> <span class="o">=</span> <span class="p">{}</span>
+        <span class="n">counts</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">int</span><span class="p">]</span> <span class="o">=</span> <span class="n">defaultdict</span><span class="p">(</span><span class="nb">int</span><span class="p">)</span>
+        <span class="n">requests</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">int</span><span class="p">]</span> <span class="o">=</span> <span class="p">{}</span>
+        <span class="k">for</span> <span class="n">job</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">jobs</span><span class="p">:</span>
+            <span class="n">cpus</span> <span class="o">=</span> <span class="nb">max</span><span class="p">(</span><span class="n">job</span><span class="o">.</span><span class="n">cpus</span><span class="p">,</span> <span class="mi">1</span><span class="p">)</span>
+            <span class="k">if</span> <span class="n">job</span><span class="o">.</span><span class="n">requested</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+                <span class="n">requests</span><span class="p">[</span><span class="n">job</span><span class="o">.</span><span class="n">name</span><span class="p">]</span> <span class="o">=</span> <span class="nb">max</span><span class="p">(</span><span class="n">requests</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">job</span><span class="o">.</span><span class="n">name</span><span class="p">,</span> <span class="mi">0</span><span class="p">),</span> <span class="n">job</span><span class="o">.</span><span class="n">requested</span> <span class="o">//</span> <span class="n">cpus</span><span class="p">)</span>
+            <span class="k">if</span> <span class="n">job</span><span class="o">.</span><span class="n">peak</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+                <span class="k">continue</span>
+            <span class="n">counts</span><span class="p">[</span><span class="n">job</span><span class="o">.</span><span class="n">name</span><span class="p">]</span> <span class="o">+=</span> <span class="mi">1</span>
+            <span class="n">per_cpu</span> <span class="o">=</span> <span class="n">job</span><span class="o">.</span><span class="n">peak</span> <span class="o">//</span> <span class="n">cpus</span>
+            <span class="k">if</span> <span class="n">job</span><span class="o">.</span><span class="n">name</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">worst</span> <span class="ow">or</span> <span class="n">per_cpu</span> <span class="o">&gt;</span> <span class="n">worst</span><span class="p">[</span><span class="n">job</span><span class="o">.</span><span class="n">name</span><span class="p">][</span><span class="mi">0</span><span class="p">]:</span>
+                <span class="n">worst</span><span class="p">[</span><span class="n">job</span><span class="o">.</span><span class="n">name</span><span class="p">]</span> <span class="o">=</span> <span class="p">(</span><span class="n">per_cpu</span><span class="p">,</span> <span class="n">job</span><span class="p">)</span>
+        <span class="n">rows</span> <span class="o">=</span> <span class="p">[]</span>
+        <span class="k">for</span> <span class="n">name</span> <span class="ow">in</span> <span class="nb">sorted</span><span class="p">(</span><span class="n">worst</span><span class="p">):</span>
+            <span class="n">peak</span><span class="p">,</span> <span class="n">job</span> <span class="o">=</span> <span class="n">worst</span><span class="p">[</span><span class="n">name</span><span class="p">]</span>
+            <span class="n">rows</span><span class="o">.</span><span class="n">append</span><span class="p">(</span>
+                <span class="p">{</span>
+                    <span class="s1">'name'</span><span class="p">:</span> <span class="n">name</span><span class="p">,</span>
+                    <span class="s1">'jobs'</span><span class="p">:</span> <span class="n">counts</span><span class="p">[</span><span class="n">name</span><span class="p">],</span>
+                    <span class="s1">'requested_per_cpu'</span><span class="p">:</span> <span class="n">requests</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">name</span><span class="p">),</span>
+                    <span class="s1">'peak_per_cpu'</span><span class="p">:</span> <span class="n">peak</span><span class="p">,</span>
+                    <span class="s1">'worst_job'</span><span class="p">:</span> <span class="n">job</span><span class="o">.</span><span class="n">job_id</span><span class="p">,</span>
+                    <span class="s1">'suggested'</span><span class="p">:</span> <span class="n">suggested_request</span><span class="p">(</span><span class="n">peak</span><span class="p">),</span>
+                <span class="p">},</span>
+            <span class="p">)</span>
+        <span class="k">return</span> <span class="n">rows</span></div>
+
+
+<div class="viewcode-block" id="Usage.as_dict">
+<a class="viewcode-back" href="../../../api/sweep.html#research_helpers.sweep.accounting.Usage.as_dict">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">as_dict</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]:</span>
+<span class="w">        </span><span class="sd">"""Return the totals, the coverage, the memory, and the jobs left out, for writing as JSON."""</span>
+        <span class="k">return</span> <span class="p">{</span>
+            <span class="s1">'jobs'</span><span class="p">:</span> <span class="nb">len</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">jobs</span><span class="p">),</span>
+            <span class="s1">'core_hours_total'</span><span class="p">:</span> <span class="bp">self</span><span class="o">.</span><span class="n">core_hours</span><span class="p">,</span>
+            <span class="s1">'core_hours_by_name'</span><span class="p">:</span> <span class="bp">self</span><span class="o">.</span><span class="n">by_name</span><span class="p">,</span>
+            <span class="s1">'core_hours_by_state'</span><span class="p">:</span> <span class="bp">self</span><span class="o">.</span><span class="n">by_state</span><span class="p">,</span>
+            <span class="s1">'table_job_id_range'</span><span class="p">:</span> <span class="bp">self</span><span class="o">.</span><span class="n">table_range</span><span class="p">,</span>
+            <span class="s1">'logs_job_id_range'</span><span class="p">:</span> <span class="bp">self</span><span class="o">.</span><span class="n">logs_range</span><span class="p">,</span>
+            <span class="s1">'logged_jobs'</span><span class="p">:</span> <span class="bp">self</span><span class="o">.</span><span class="n">logged</span><span class="p">,</span>
+            <span class="s1">'logged_jobs_missing'</span><span class="p">:</span> <span class="bp">self</span><span class="o">.</span><span class="n">missing</span><span class="p">,</span>
+            <span class="s1">'coverage_complete'</span><span class="p">:</span> <span class="bp">self</span><span class="o">.</span><span class="n">coverage_complete</span><span class="p">,</span>
+            <span class="s1">'memory_per_cpu'</span><span class="p">:</span> <span class="bp">self</span><span class="o">.</span><span class="n">memory</span><span class="p">(),</span>
+            <span class="s1">'excluded'</span><span class="p">:</span> <span class="p">{</span>
+                <span class="s1">'jobs'</span><span class="p">:</span> <span class="nb">len</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">excluded</span><span class="p">),</span>
+                <span class="s1">'core_hours_total'</span><span class="p">:</span> <span class="nb">sum</span><span class="p">(</span><span class="n">job</span><span class="o">.</span><span class="n">core_hours</span> <span class="k">for</span> <span class="n">job</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">excluded</span><span class="p">),</span>
+                <span class="s1">'core_hours_by_name'</span><span class="p">:</span> <span class="n">_largest_first</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">excluded</span><span class="p">,</span> <span class="k">lambda</span> <span class="n">job</span><span class="p">:</span> <span class="n">job</span><span class="o">.</span><span class="n">name</span><span class="p">),</span>
+            <span class="p">},</span>
+        <span class="p">}</span></div>
+
+
+<div class="viewcode-block" id="Usage.report">
+<a class="viewcode-back" href="../../../api/sweep.html#research_helpers.sweep.accounting.Usage.report">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">report</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""Return the command's output: the totals, the coverage, the jobs left out, and the memory."""</span>
+        <span class="n">states</span> <span class="o">=</span> <span class="s1">', '</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="sa">f</span><span class="s1">'</span><span class="si">{</span><span class="n">state</span><span class="si">}</span><span class="s1"> </span><span class="si">{</span><span class="n">hours</span><span class="si">:</span><span class="s1">,.1f</span><span class="si">}</span><span class="s1">'</span> <span class="k">for</span> <span class="n">state</span><span class="p">,</span> <span class="n">hours</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">by_state</span><span class="o">.</span><span class="n">items</span><span class="p">())</span>
+        <span class="n">lines</span> <span class="o">=</span> <span class="p">[</span><span class="sa">f</span><span class="s1">'</span><span class="si">{</span><span class="n">_count</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">jobs</span><span class="p">),</span><span class="w"> </span><span class="s2">"job"</span><span class="p">)</span><span class="si">}</span><span class="s1">, </span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">core_hours</span><span class="si">:</span><span class="s1">,.1f</span><span class="si">}</span><span class="s1"> core-hours (</span><span class="si">{</span><span class="n">states</span><span class="si">}</span><span class="s1">)'</span><span class="p">]</span>
+        <span class="n">width</span> <span class="o">=</span> <span class="nb">max</span><span class="p">([</span><span class="nb">len</span><span class="p">(</span><span class="n">name</span><span class="p">)</span> <span class="k">for</span> <span class="n">name</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">by_name</span><span class="p">]</span> <span class="o">+</span> <span class="p">[</span><span class="nb">len</span><span class="p">(</span><span class="s1">'job name'</span><span class="p">)])</span>
+        <span class="n">lines</span> <span class="o">+=</span> <span class="p">[</span><span class="sa">f</span><span class="s1">'  </span><span class="si">{</span><span class="n">name</span><span class="si">:</span><span class="s1">&lt;</span><span class="si">{</span><span class="n">width</span><span class="si">}}</span><span class="s1">  </span><span class="si">{</span><span class="n">hours</span><span class="si">:</span><span class="s1">&gt;12,.1f</span><span class="si">}</span><span class="s1">'</span> <span class="k">for</span> <span class="n">name</span><span class="p">,</span> <span class="n">hours</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">by_name</span><span class="o">.</span><span class="n">items</span><span class="p">()]</span>
+        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">excluded</span><span class="p">:</span>
+            <span class="n">names</span> <span class="o">=</span> <span class="nb">len</span><span class="p">({</span><span class="n">job</span><span class="o">.</span><span class="n">name</span> <span class="k">for</span> <span class="n">job</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">excluded</span><span class="p">})</span>
+            <span class="n">hours</span> <span class="o">=</span> <span class="nb">sum</span><span class="p">(</span><span class="n">job</span><span class="o">.</span><span class="n">core_hours</span> <span class="k">for</span> <span class="n">job</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">excluded</span><span class="p">)</span>
+            <span class="n">lines</span><span class="o">.</span><span class="n">append</span><span class="p">(</span>
+                <span class="sa">f</span><span class="s1">'left out by name: </span><span class="si">{</span><span class="n">_count</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">excluded</span><span class="p">),</span><span class="w"> </span><span class="s2">"job"</span><span class="p">)</span><span class="si">}</span><span class="s1">, </span><span class="si">{</span><span class="n">hours</span><span class="si">:</span><span class="s1">,.1f</span><span class="si">}</span><span class="s1"> core-hours, '</span>
+                <span class="sa">f</span><span class="s1">'</span><span class="si">{</span><span class="n">_count</span><span class="p">(</span><span class="n">names</span><span class="p">,</span><span class="w"> </span><span class="s2">"job name"</span><span class="p">)</span><span class="si">}</span><span class="s1">'</span><span class="p">,</span>
+            <span class="p">)</span>
+
+        <span class="n">table</span> <span class="o">=</span> <span class="sa">f</span><span class="s1">'</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">table_range</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="si">}</span><span class="s1">-</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">table_range</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span><span class="si">}</span><span class="s1">'</span> <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">table_range</span> <span class="k">else</span> <span class="s1">'none'</span>
+        <span class="n">logs</span> <span class="o">=</span> <span class="sa">f</span><span class="s1">'</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">logs_range</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="si">}</span><span class="s1">-</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">logs_range</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span><span class="si">}</span><span class="s1">'</span> <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">logs_range</span> <span class="k">else</span> <span class="s1">'none'</span>
+        <span class="n">lines</span><span class="o">.</span><span class="n">append</span><span class="p">(</span>
+            <span class="sa">f</span><span class="s1">'</span><span class="se">\n</span><span class="s1">table ids </span><span class="si">{</span><span class="n">table</span><span class="si">}</span><span class="s1">, logs </span><span class="si">{</span><span class="n">logs</span><span class="si">}</span><span class="s1">, </span><span class="si">{</span><span class="n">_count</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">logged</span><span class="p">,</span><span class="w"> </span><span class="s2">"logged job"</span><span class="p">)</span><span class="si">}</span><span class="s1">, </span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">missing</span><span class="p">)</span><span class="si">:</span><span class="s1">,</span><span class="si">}</span><span class="s1"> without a row'</span><span class="p">,</span>
+        <span class="p">)</span>
+        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">missing</span><span class="p">:</span>
+            <span class="n">lines</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="sa">f</span><span class="s1">'  first without a row: </span><span class="si">{</span><span class="s2">", "</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">missing</span><span class="p">[:</span><span class="mi">5</span><span class="p">])</span><span class="si">}</span><span class="s1">'</span><span class="p">)</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="bp">self</span><span class="o">.</span><span class="n">coverage_complete</span><span class="p">:</span>
+            <span class="n">fix</span> <span class="o">=</span> <span class="p">(</span>
+                <span class="s1">'pull the table again over the dates of the logs before quoting the total'</span>
+                <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">logs_range</span>
+                <span class="k">else</span> <span class="s1">'no job logs read. Pass the directory of the job logs with --logs-dir'</span>
+            <span class="p">)</span>
+            <span class="n">lines</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="sa">f</span><span class="s1">'coverage incomplete: </span><span class="si">{</span><span class="n">fix</span><span class="si">}</span><span class="s1">'</span><span class="p">)</span>
+
+        <span class="n">memory</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">memory</span><span class="p">()</span>
+        <span class="k">if</span> <span class="n">memory</span><span class="p">:</span>
+            <span class="n">width</span> <span class="o">=</span> <span class="nb">max</span><span class="p">([</span><span class="nb">len</span><span class="p">(</span><span class="n">row</span><span class="p">[</span><span class="s1">'name'</span><span class="p">])</span> <span class="k">for</span> <span class="n">row</span> <span class="ow">in</span> <span class="n">memory</span><span class="p">]</span> <span class="o">+</span> <span class="p">[</span><span class="nb">len</span><span class="p">(</span><span class="s1">'job name'</span><span class="p">)])</span>
+            <span class="n">lines</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="se">\n</span><span class="s2">memory per CPU, by job name (suggested: the worst job's peak times </span><span class="si">{</span><span class="n">SIZING_FACTOR</span><span class="si">}</span><span class="s2">):"</span><span class="p">)</span>
+            <span class="n">lines</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="sa">f</span><span class="s1">'  </span><span class="si">{</span><span class="s2">"job name"</span><span class="si">:</span><span class="s1">&lt;</span><span class="si">{</span><span class="n">width</span><span class="si">}}</span><span class="s1">  </span><span class="si">{</span><span class="s2">"jobs"</span><span class="si">:</span><span class="s1">&gt;7</span><span class="si">}</span><span class="s1">  </span><span class="si">{</span><span class="s2">"requested"</span><span class="si">:</span><span class="s1">&gt;9</span><span class="si">}</span><span class="s1">  </span><span class="si">{</span><span class="s2">"peak"</span><span class="si">:</span><span class="s1">&gt;8</span><span class="si">}</span><span class="s1">  suggested'</span><span class="p">)</span>
+            <span class="k">for</span> <span class="n">row</span> <span class="ow">in</span> <span class="n">memory</span><span class="p">:</span>
+                <span class="n">requested</span> <span class="o">=</span> <span class="n">_readable</span><span class="p">(</span><span class="n">row</span><span class="p">[</span><span class="s1">'requested_per_cpu'</span><span class="p">])</span>
+                <span class="n">lines</span><span class="o">.</span><span class="n">append</span><span class="p">(</span>
+                    <span class="sa">f</span><span class="s1">'  </span><span class="si">{</span><span class="n">row</span><span class="p">[</span><span class="s2">"name"</span><span class="p">]</span><span class="si">:</span><span class="s1">&lt;</span><span class="si">{</span><span class="n">width</span><span class="si">}}</span><span class="s1">  </span><span class="si">{</span><span class="n">row</span><span class="p">[</span><span class="s2">"jobs"</span><span class="p">]</span><span class="si">:</span><span class="s1">&gt;7,</span><span class="si">}</span><span class="s1">  </span><span class="si">{</span><span class="n">requested</span><span class="si">:</span><span class="s1">&gt;9</span><span class="si">}</span><span class="s1">  </span><span class="si">{</span><span class="n">_readable</span><span class="p">(</span><span class="n">row</span><span class="p">[</span><span class="s2">"peak_per_cpu"</span><span class="p">])</span><span class="si">:</span><span class="s1">&gt;8</span><span class="si">}</span><span class="s1">  '</span>
+                    <span class="sa">f</span><span class="s1">'--mem-per-cpu=</span><span class="si">{</span><span class="n">row</span><span class="p">[</span><span class="s2">"suggested"</span><span class="p">]</span><span class="si">}</span><span class="s1">'</span><span class="p">,</span>
+                <span class="p">)</span>
+        <span class="k">return</span> <span class="s1">'</span><span class="se">\n</span><span class="s1">'</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">lines</span><span class="p">)</span> <span class="o">+</span> <span class="s1">'</span><span class="se">\n</span><span class="s1">'</span></div>
+</div>
+
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_count</span><span class="p">(</span><span class="n">number</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span> <span class="n">noun</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Return a number with its noun, in the plural unless the number is one."""</span>
+    <span class="k">return</span> <span class="sa">f</span><span class="s1">'</span><span class="si">{</span><span class="n">number</span><span class="si">:</span><span class="s1">,</span><span class="si">}</span><span class="s1"> </span><span class="si">{</span><span class="n">noun</span><span class="si">}</span><span class="s1">'</span> <span class="k">if</span> <span class="n">number</span> <span class="o">==</span> <span class="mi">1</span> <span class="k">else</span> <span class="sa">f</span><span class="s1">'</span><span class="si">{</span><span class="n">number</span><span class="si">:</span><span class="s1">,</span><span class="si">}</span><span class="s1"> </span><span class="si">{</span><span class="n">noun</span><span class="si">}</span><span class="s1">s'</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_largest_first</span><span class="p">(</span><span class="n">jobs</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="n">Job</span><span class="p">],</span> <span class="n">key</span><span class="p">:</span> <span class="n">Any</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">float</span><span class="p">]:</span>
+<span class="w">    </span><span class="sd">"""Return the core-hours of the jobs by a key, largest first."""</span>
+    <span class="n">totals</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">float</span><span class="p">]</span> <span class="o">=</span> <span class="n">defaultdict</span><span class="p">(</span><span class="nb">float</span><span class="p">)</span>
+    <span class="k">for</span> <span class="n">job</span> <span class="ow">in</span> <span class="n">jobs</span><span class="p">:</span>
+        <span class="n">totals</span><span class="p">[</span><span class="n">key</span><span class="p">(</span><span class="n">job</span><span class="p">)]</span> <span class="o">+=</span> <span class="n">job</span><span class="o">.</span><span class="n">core_hours</span>
+    <span class="k">return</span> <span class="nb">dict</span><span class="p">(</span><span class="nb">sorted</span><span class="p">(</span><span class="n">totals</span><span class="o">.</span><span class="n">items</span><span class="p">(),</span> <span class="n">key</span><span class="o">=</span><span class="k">lambda</span> <span class="n">item</span><span class="p">:</span> <span class="o">-</span><span class="n">item</span><span class="p">[</span><span class="mi">1</span><span class="p">]))</span>
+
+
+<div class="viewcode-block" id="suggested_request">
+<a class="viewcode-back" href="../../../api/sweep.html#research_helpers.sweep.accounting.suggested_request">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">suggested_request</span><span class="p">(</span><span class="n">peak</span><span class="p">:</span> <span class="nb">int</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Return the '--mem-per-cpu' suggested for a peak: times 'SIZING_FACTOR', rounded up to 100M.</span>
+
+<span class="sd">    From 10G up, the request is rounded up to whole gibibytes.</span>
+<span class="sd">    """</span>
+    <span class="n">mebibytes</span> <span class="o">=</span> <span class="n">peak</span> <span class="o">*</span> <span class="n">SIZING_FACTOR</span> <span class="o">/</span> <span class="n">MEBIBYTE</span>
+    <span class="k">if</span> <span class="n">mebibytes</span> <span class="o">&gt;=</span> <span class="n">GIBIBYTE_FROM_MIB</span><span class="p">:</span>
+        <span class="k">return</span> <span class="sa">f</span><span class="s1">'</span><span class="si">{</span><span class="n">math</span><span class="o">.</span><span class="n">ceil</span><span class="p">(</span><span class="n">mebibytes</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="mi">1024</span><span class="p">)</span><span class="si">}</span><span class="s1">G'</span>
+    <span class="k">return</span> <span class="sa">f</span><span class="s1">'</span><span class="si">{</span><span class="n">math</span><span class="o">.</span><span class="n">ceil</span><span class="p">(</span><span class="n">mebibytes</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="n">ROUNDING_MIB</span><span class="p">)</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">ROUNDING_MIB</span><span class="si">}</span><span class="s1">M'</span></div>
+
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_readable</span><span class="p">(</span><span class="n">size</span><span class="p">:</span> <span class="nb">int</span> <span class="o">|</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Return a size in bytes as mebibytes, or gibibytes from 1G up, or '-' if there is none."""</span>
+    <span class="k">if</span> <span class="n">size</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="k">return</span> <span class="s1">'-'</span>
+    <span class="k">if</span> <span class="n">size</span> <span class="o">&gt;=</span> <span class="n">UNITS</span><span class="p">[</span><span class="s1">'G'</span><span class="p">]:</span>
+        <span class="k">return</span> <span class="sa">f</span><span class="s1">'</span><span class="si">{</span><span class="n">size</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="n">UNITS</span><span class="p">[</span><span class="s2">"G"</span><span class="p">]</span><span class="si">:</span><span class="s1">.1f</span><span class="si">}</span><span class="s1">G'</span>
+    <span class="k">return</span> <span class="sa">f</span><span class="s1">'</span><span class="si">{</span><span class="n">size</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="n">MEBIBYTE</span><span class="si">:</span><span class="s1">.0f</span><span class="si">}</span><span class="s1">M'</span>
+
+
+<div class="viewcode-block" id="usage">
+<a class="viewcode-back" href="../../../api/sweep.html#research_helpers.sweep.accounting.usage">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">usage</span><span class="p">(</span>
+    <span class="n">table</span><span class="p">:</span> <span class="n">Path</span> <span class="o">|</span> <span class="nb">str</span><span class="p">,</span>
+    <span class="o">*</span><span class="p">,</span>
+    <span class="n">logs_dir</span><span class="p">:</span> <span class="n">Path</span> <span class="o">|</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+    <span class="n">logs</span><span class="p">:</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="o">...</span><span class="p">]</span> <span class="o">=</span> <span class="n">DEFAULT_LOGS</span><span class="p">,</span>
+    <span class="n">exclude</span><span class="p">:</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="o">...</span><span class="p">]</span> <span class="o">=</span> <span class="p">(),</span>
+<span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Usage</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Total an accounting table, leave out jobs by name, and check it against the job logs.</span>
+
+<span class="sd">    Arguments:</span>
+<span class="sd">        table: the table written by 'pull'.</span>
+<span class="sd">        logs_dir: the directory of the job logs. Without one, the coverage is not checked and is incomplete.</span>
+<span class="sd">        logs: the log names, written like the '--output' line of a template, with '%A', '%a', and '%j'.</span>
+<span class="sd">        exclude: expressions matching the whole name of a job to leave out, such as another project's under the</span>
+<span class="sd">            same account.</span>
+
+<span class="sd">    Returns:</span>
+<span class="sd">        The jobs counted, those left out, and the coverage.</span>
+
+<span class="sd">    Raises:</span>
+<span class="sd">        FileNotFoundError: if there is no table.</span>
+<span class="sd">        ValueError: if the table cannot be read (see 'read_table'), or a log name has a placeholder other than</span>
+<span class="sd">            '%A', '%a', and '%j', or neither '%j' nor '%A'.</span>
+
+<span class="sd">    """</span>
+    <span class="n">jobs</span> <span class="o">=</span> <span class="n">read_table</span><span class="p">(</span><span class="n">table</span><span class="p">)</span>
+    <span class="n">expressions</span> <span class="o">=</span> <span class="p">[</span><span class="n">re</span><span class="o">.</span><span class="n">compile</span><span class="p">(</span><span class="n">pattern</span><span class="p">)</span> <span class="k">for</span> <span class="n">pattern</span> <span class="ow">in</span> <span class="n">exclude</span><span class="p">]</span>
+    <span class="n">counted</span><span class="p">,</span> <span class="n">excluded</span> <span class="o">=</span> <span class="p">[],</span> <span class="p">[]</span>
+    <span class="k">for</span> <span class="n">job</span> <span class="ow">in</span> <span class="n">jobs</span><span class="p">:</span>
+        <span class="p">(</span><span class="n">excluded</span> <span class="k">if</span> <span class="nb">any</span><span class="p">(</span><span class="n">expression</span><span class="o">.</span><span class="n">fullmatch</span><span class="p">(</span><span class="n">job</span><span class="o">.</span><span class="n">name</span><span class="p">)</span> <span class="k">for</span> <span class="n">expression</span> <span class="ow">in</span> <span class="n">expressions</span><span class="p">)</span> <span class="k">else</span> <span class="n">counted</span><span class="p">)</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">job</span><span class="p">)</span>
+    <span class="c1"># a task's raw id can lie beyond every array id in the table</span>
+    <span class="n">ids</span> <span class="o">=</span> <span class="p">[</span><span class="n">job</span><span class="o">.</span><span class="n">first_id</span> <span class="k">for</span> <span class="n">job</span> <span class="ow">in</span> <span class="n">jobs</span><span class="p">]</span> <span class="o">+</span> <span class="p">[</span><span class="nb">int</span><span class="p">(</span><span class="n">job</span><span class="o">.</span><span class="n">raw_id</span><span class="p">)</span> <span class="k">for</span> <span class="n">job</span> <span class="ow">in</span> <span class="n">jobs</span> <span class="k">if</span> <span class="n">job</span><span class="o">.</span><span class="n">raw_id</span> <span class="ow">and</span> <span class="n">job</span><span class="o">.</span><span class="n">raw_id</span><span class="o">.</span><span class="n">isdigit</span><span class="p">()]</span>
+
+    <span class="n">logged</span> <span class="o">=</span> <span class="n">_logged</span><span class="p">(</span><span class="n">Path</span><span class="p">(</span><span class="n">logs_dir</span><span class="p">),</span> <span class="n">logs</span><span class="p">)</span> <span class="k">if</span> <span class="n">logs_dir</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="k">else</span> <span class="p">{}</span>
+    <span class="n">rows</span> <span class="o">=</span> <span class="p">{</span><span class="n">job</span><span class="o">.</span><span class="n">job_id</span> <span class="k">for</span> <span class="n">job</span> <span class="ow">in</span> <span class="n">jobs</span><span class="p">}</span> <span class="o">|</span> <span class="p">{</span><span class="n">job</span><span class="o">.</span><span class="n">raw_id</span> <span class="k">for</span> <span class="n">job</span> <span class="ow">in</span> <span class="n">jobs</span> <span class="k">if</span> <span class="n">job</span><span class="o">.</span><span class="n">raw_id</span><span class="p">}</span>
+    <span class="k">return</span> <span class="n">Usage</span><span class="p">(</span>
+        <span class="n">jobs</span><span class="o">=</span><span class="n">counted</span><span class="p">,</span>
+        <span class="n">excluded</span><span class="o">=</span><span class="n">excluded</span><span class="p">,</span>
+        <span class="n">table_range</span><span class="o">=</span><span class="p">(</span><span class="nb">min</span><span class="p">(</span><span class="n">ids</span><span class="p">),</span> <span class="nb">max</span><span class="p">(</span><span class="n">ids</span><span class="p">))</span> <span class="k">if</span> <span class="n">ids</span> <span class="k">else</span> <span class="kc">None</span><span class="p">,</span>
+        <span class="n">logs_range</span><span class="o">=</span><span class="p">(</span><span class="nb">min</span><span class="p">(</span><span class="n">logged</span><span class="o">.</span><span class="n">values</span><span class="p">()),</span> <span class="nb">max</span><span class="p">(</span><span class="n">logged</span><span class="o">.</span><span class="n">values</span><span class="p">()))</span> <span class="k">if</span> <span class="n">logged</span> <span class="k">else</span> <span class="kc">None</span><span class="p">,</span>
+        <span class="n">logged</span><span class="o">=</span><span class="nb">len</span><span class="p">(</span><span class="n">logged</span><span class="p">),</span>
+        <span class="n">missing</span><span class="o">=</span><span class="nb">sorted</span><span class="p">(</span><span class="n">job_id</span> <span class="k">for</span> <span class="n">job_id</span> <span class="ow">in</span> <span class="n">logged</span> <span class="k">if</span> <span class="n">job_id</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">rows</span><span class="p">),</span>
+    <span class="p">)</span></div>
+
+
+
+<div class="viewcode-block" id="pull">
+<a class="viewcode-back" href="../../../api/sweep.html#research_helpers.sweep.accounting.pull">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">pull</span><span class="p">(</span>
+    <span class="n">start</span><span class="p">:</span> <span class="n">date</span><span class="p">,</span>
+    <span class="n">end</span><span class="p">:</span> <span class="n">date</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+    <span class="o">*</span><span class="p">,</span>
+    <span class="n">out</span><span class="p">:</span> <span class="n">Path</span> <span class="o">|</span> <span class="nb">str</span><span class="p">,</span>
+    <span class="n">user</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+<span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Path</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Write an accounting table, running 'sacct' once for each day from 'start' to 'end'.</span>
+
+<span class="sd">    Run on the cluster. The rows of every day are joined, and a job appearing on several days keeps its last row.</span>
+
+<span class="sd">    Arguments:</span>
+<span class="sd">        start: the first day.</span>
+<span class="sd">        end: the last day, included. Defaults to today.</span>
+<span class="sd">        out: the table to write.</span>
+<span class="sd">        user: the owner of the jobs pulled. Defaults to the current user.</span>
+
+<span class="sd">    Returns:</span>
+<span class="sd">        The table written.</span>
+
+<span class="sd">    Raises:</span>
+<span class="sd">        RuntimeError: if 'sacct' cannot be run or fails.</span>
+<span class="sd">        ValueError: if 'end' is before 'start'.</span>
+
+<span class="sd">    """</span>
+    <span class="n">last</span> <span class="o">=</span> <span class="n">end</span> <span class="ow">or</span> <span class="n">date</span><span class="o">.</span><span class="n">today</span><span class="p">()</span>  <span class="c1"># noqa: DTZ011 -- the scheduler's dates are local</span>
+    <span class="k">if</span> <span class="n">last</span> <span class="o">&lt;</span> <span class="n">start</span><span class="p">:</span>
+        <span class="n">msg</span> <span class="o">=</span> <span class="sa">f</span><span class="s1">'the end, </span><span class="si">{</span><span class="n">last</span><span class="si">}</span><span class="s1">, is before the start, </span><span class="si">{</span><span class="n">start</span><span class="si">}</span><span class="s1">. Give an end on or after the start'</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="n">msg</span><span class="p">)</span>
+    <span class="n">who</span> <span class="o">=</span> <span class="n">user</span> <span class="ow">or</span> <span class="n">os</span><span class="o">.</span><span class="n">environ</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">'USER'</span><span class="p">)</span> <span class="ow">or</span> <span class="n">getpass</span><span class="o">.</span><span class="n">getuser</span><span class="p">()</span>
+
+    <span class="n">rows</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">str</span><span class="p">]</span> <span class="o">=</span> <span class="p">{}</span>
+    <span class="n">day</span> <span class="o">=</span> <span class="n">start</span>
+    <span class="k">while</span> <span class="n">day</span> <span class="o">&lt;=</span> <span class="n">last</span><span class="p">:</span>
+        <span class="n">following</span> <span class="o">=</span> <span class="n">day</span> <span class="o">+</span> <span class="n">timedelta</span><span class="p">(</span><span class="n">days</span><span class="o">=</span><span class="mi">1</span><span class="p">)</span>
+        <span class="n">command</span> <span class="o">=</span> <span class="p">[</span>
+            <span class="s1">'sacct'</span><span class="p">,</span>
+            <span class="s1">'-u'</span><span class="p">,</span>
+            <span class="n">who</span><span class="p">,</span>
+            <span class="s1">'-S'</span><span class="p">,</span>
+            <span class="n">day</span><span class="o">.</span><span class="n">isoformat</span><span class="p">(),</span>
+            <span class="s1">'-E'</span><span class="p">,</span>
+            <span class="n">following</span><span class="o">.</span><span class="n">isoformat</span><span class="p">(),</span>
+            <span class="s1">'-P'</span><span class="p">,</span>
+            <span class="s1">'-n'</span><span class="p">,</span>
+            <span class="s1">'-o'</span><span class="p">,</span>
+            <span class="s1">','</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">COLUMNS</span><span class="p">),</span>
+        <span class="p">]</span>
+        <span class="k">try</span><span class="p">:</span>
+            <span class="n">result</span> <span class="o">=</span> <span class="n">subprocess</span><span class="o">.</span><span class="n">run</span><span class="p">(</span><span class="n">command</span><span class="p">,</span> <span class="n">capture_output</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">text</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">check</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
+        <span class="k">except</span> <span class="ne">FileNotFoundError</span> <span class="k">as</span> <span class="n">error</span><span class="p">:</span>
+            <span class="n">msg</span> <span class="o">=</span> <span class="s1">'sacct cannot be run on this machine. Pull the table on the cluster, and copy it back'</span>
+            <span class="k">raise</span> <span class="ne">RuntimeError</span><span class="p">(</span><span class="n">msg</span><span class="p">)</span> <span class="kn">from</span><span class="w"> </span><span class="nn">error</span>
+        <span class="k">if</span> <span class="n">result</span><span class="o">.</span><span class="n">returncode</span> <span class="o">!=</span> <span class="mi">0</span><span class="p">:</span>
+            <span class="n">msg</span> <span class="o">=</span> <span class="sa">f</span><span class="s1">'sacct failed for </span><span class="si">{</span><span class="n">day</span><span class="si">}</span><span class="s1">: </span><span class="si">{</span><span class="n">result</span><span class="o">.</span><span class="n">stderr</span><span class="o">.</span><span class="n">strip</span><span class="p">()</span><span class="si">}</span><span class="s1">'</span>
+            <span class="k">raise</span> <span class="ne">RuntimeError</span><span class="p">(</span><span class="n">msg</span><span class="p">)</span>
+        <span class="k">for</span> <span class="n">line</span> <span class="ow">in</span> <span class="n">result</span><span class="o">.</span><span class="n">stdout</span><span class="o">.</span><span class="n">splitlines</span><span class="p">():</span>
+            <span class="k">if</span> <span class="n">line</span><span class="o">.</span><span class="n">strip</span><span class="p">():</span>
+                <span class="n">job_id</span> <span class="o">=</span> <span class="n">line</span><span class="o">.</span><span class="n">split</span><span class="p">(</span><span class="s1">'|'</span><span class="p">,</span> <span class="mi">1</span><span class="p">)[</span><span class="mi">0</span><span class="p">]</span>
+                <span class="n">rows</span><span class="o">.</span><span class="n">pop</span><span class="p">(</span><span class="n">job_id</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span>  <span class="c1"># the last row wins, and takes the last place</span>
+                <span class="n">rows</span><span class="p">[</span><span class="n">job_id</span><span class="p">]</span> <span class="o">=</span> <span class="n">line</span>
+        <span class="n">day</span> <span class="o">=</span> <span class="n">following</span>
+
+    <span class="n">target</span> <span class="o">=</span> <span class="n">Path</span><span class="p">(</span><span class="n">out</span><span class="p">)</span>
+    <span class="n">target</span><span class="o">.</span><span class="n">parent</span><span class="o">.</span><span class="n">mkdir</span><span class="p">(</span><span class="n">parents</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">exist_ok</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+    <span class="n">target</span><span class="o">.</span><span class="n">write_text</span><span class="p">(</span><span class="s1">'</span><span class="se">\n</span><span class="s1">'</span><span class="o">.</span><span class="n">join</span><span class="p">([</span><span class="s1">'|'</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">COLUMNS</span><span class="p">),</span> <span class="o">*</span><span class="n">rows</span><span class="o">.</span><span class="n">values</span><span class="p">()])</span> <span class="o">+</span> <span class="s1">'</span><span class="se">\n</span><span class="s1">'</span><span class="p">,</span> <span class="n">encoding</span><span class="o">=</span><span class="s1">'utf-8'</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">target</span></div>
+
+</pre></div>
+
+           </div>
+          </div>
+          <footer>
+
+  <hr/>
+
+  <div role="contentinfo">
+    <p>&#169; Copyright 2026, Gabe Pizzorno.</p>
+  </div>
+
+   
+
+</footer>
+        </div>
+      </div>
+    </section>
+  </div>
+  <script>
+      jQuery(function () {
+          SphinxRtdTheme.Navigation.enable(true);
+      });
+  </script> 
+
+</body>
+</html>
