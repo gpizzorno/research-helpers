@@ -133,7 +133,7 @@ class LogSettings:
 
 @dataclass(frozen=True)
 class SweepSettings:
-    """The directory for parameter sweeps, and the assumptions about a shared node."""
+    """The directory for parameter sweeps, the assumptions about a shared node, and the job templates submitted."""
 
     runs_dir: Path = Path('runs')  # directory holding one subdirectory per planned sweep
     # deliberately unset by default: it depends on the partition, the array width, and the workload,
@@ -141,6 +141,9 @@ class SweepSettings:
     contention_factor: float | None = None  # a combination's runtime in a full array over its runtime alone on a node
     # the largest number of elements in one array: caps a sweep's planned width and splits a queue across files
     max_array: int = 1000
+    # the job templates named in the printed 'sbatch' lines, which name a placeholder in their place when unset
+    sweep_script: Path | None = None  # the array template running a sweep's slices, such as a copy of sweep.sbatch
+    queue_script: Path | None = None  # the array template running a queue's units, such as a copy of queue.sbatch
 
 
 @dataclass(frozen=True)

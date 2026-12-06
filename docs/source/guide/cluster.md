@@ -30,7 +30,7 @@ sacct -j 1234567 --format=JobID,State,Elapsed,MaxRSS
 sbatch --array=1-500 --mem-per-cpu=3G sweep.sbatch runs/my-sweep
 ```
 
-**Forcing a re-run.** `SWEEP_NO_RESUME=1` on the `sbatch` line recomputes combinations already recorded. After a change to the code or the environment, a resumed task that finds everything done exits cleanly, exactly like a success.
+**Forcing a re-run.** `SWEEP_NO_RESUME=1` on the `sbatch` line recomputes combinations already recorded. A combination's id is hashed from its parameters alone, so after a change to the code or the environment, a resumed task finds every combination recorded and exits cleanly, exactly like a success. Its log then reads "nothing to do", followed by an explanation on how to force a re-run.
 
 ## Single Jobs
 

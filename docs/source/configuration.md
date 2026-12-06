@@ -54,6 +54,8 @@ colour        = "auto"
 runs-dir          = "runs"
 contention-factor = 1.8          # no default is provided, has to be measured
 max-array         = 1000
+sweep-script      = "scripts/slurm/sweep.sbatch"   # omit for a placeholder in the printed sbatch lines
+queue-script      = "scripts/slurm/queue.sbatch"
 
 [tool.research-helpers.arxiv]
 engine     = "xelatex"
@@ -142,6 +144,8 @@ Settings are stored in inches internally, because that is the unit of `matplotli
 | `runs-dir` | path | `runs` | The folder holding each sweep's manifest, parts, and results. |
 | `contention-factor` | float | *(unset)* | A task's slowdown on a full node, as a factor, defined in the note below. |
 | `max-array` | int | `1000` | The largest number of elements in one array. Caps a sweep's planned width, and splits a [queue](guide/queues.md) across files. |
+| `sweep-script` | path | *(unset)* | The job template running a sweep's slices, such as a copy of `sweep.sbatch` ([Cluster Jobs](guide/cluster.md)), named in the `sbatch` lines printed by `plan` and `status`. Left unset, they print `<your sweep script>`. |
+| `queue-script` | path | *(unset)* | The job template running a queue's units, such as a copy of `queue.sbatch`, named in the `sbatch` lines printed by `queue`. Left unset, they print `<your queue script>`. |
 
 :::{note}
 `contention-factor` is a task's runtime with every core busy divided by its runtime alone on a node, and it depends on the specifics of the setup (*i.e.* the code, the node, and the scheduler). No default is provided since a wrong one would lead to incorrect wall-time estimates that either waste a queue slot or get the job killed before completion. When the factor is unset, {py:func}`~research_helpers.sweep.estimate_runtime` reports its numbers as optimistic and lists instructions on how to measure the factor.

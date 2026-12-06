@@ -65,7 +65,8 @@ class Typed:
 class TypedSweep(Sweep):
     """A sweep planned from a project's own config schema."""
 
-    def plan_config(self, config, run_dir, n_tasks=None):
+    # annotated, so that ty checks the override against the base class
+    def plan_config(self, config: Path | str, run_dir: Path | str, n_tasks: int | None = None) -> Typed:
         """Write a typed manifest from a JSON config."""
         settings = json.loads(Path(config).read_text(encoding='utf-8'))
         combinations = expand_grid(settings['grid'], {'dataset': settings['dataset']})

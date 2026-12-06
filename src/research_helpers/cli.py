@@ -18,8 +18,8 @@ from research_helpers.sweep import accounting
 # location for 'sacct pull' to write the accounting table
 SACCT_TABLE = Path('logs/sacct_usage.tsv')
 
-# 'python -OO' strips docstrings, leaving __doc__ as None
-DESCRIPTION = __doc__.splitlines()[0] if __doc__ else 'Command line entry point.'
+# the package's description in pyproject.toml
+DESCRIPTION = 'Utilities for managing code-intensive research projects and their accompanying papers.'
 
 
 def doctor(args: argparse.Namespace) -> int:
@@ -299,7 +299,7 @@ def main(argv: list[str] | None = None) -> int:
 
 def _add_sacct(subcommands: argparse._SubParsersAction) -> None:
     """Register 'sacct pull' and 'sacct report'."""
-    accounts = subcommands.add_parser('sacct', help="the scheduler's accounting: pull it, then report from it")
+    accounts = subcommands.add_parser('sacct', help="Pull the scheduler's accounting, or report from it.")
     actions = accounts.add_subparsers(dest='action', required=True)
 
     pull = actions.add_parser('pull', help=sacct_pull.__doc__)
@@ -338,7 +338,7 @@ def _add_sacct(subcommands: argparse._SubParsersAction) -> None:
 
 def _add_zenodo(subcommands: argparse._SubParsersAction) -> None:
     """Register 'zenodo fetch' and 'zenodo list'."""
-    records = subcommands.add_parser('zenodo', help='fetch or list the files of a Zenodo record')
+    records = subcommands.add_parser('zenodo', help='Fetch or list the files of a Zenodo record.')
     actions = records.add_subparsers(dest='action', required=True)
 
     fetch = actions.add_parser('fetch', help=zenodo_fetch.__doc__)

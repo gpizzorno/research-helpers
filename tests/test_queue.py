@@ -192,6 +192,19 @@ def test_the_array_width_comes_from_the_project_settings(tmp_path):
     assert [width for _path, width in written] == [2, 2, 1]
 
 
+@pytest.mark.usefixtures('campaign')
+def test_the_sbatch_lines_name_the_configured_queue_template(sweep, tmp_path, capsys):
+    (tmp_path / 'pyproject.toml').write_text(
+        '[tool.research-helpers.sweep]\nqueue-script = "scripts/slurm/queue.sbatch"\n',
+        encoding='utf-8',
+    )
+    _load.cache_clear()
+    planned(sweep)
+
+    assert sweep.main(['queue', '--list', 'PLAN.tsv', '--out', 'queues/toy', '--per-task', '3']) == 0
+    assert 'sbatch --array=1-2 scripts/slurm/queue.sbatch queues/toy.01.units 3' in capsys.readouterr().out
+
+
 def test_a_shuffled_queue_is_the_same_units_in_a_seeded_order():
     units = [Unit(f'runs/s{n // 10}', n % 10 + 1) for n in range(100)]
     mixed = shuffled(units, 7)
@@ -342,6 +355,34 @@ def test_collecting_many_sweeps_names_the_ones_with_nothing_yet(sweep, capsys):
     printed = capsys.readouterr().out
     assert 'collected 1 of 2 sweeps' in printed
     assert 'no results yet: runs/beta' in printed
+
+
+@pytest.mark.usefixtures('campaign')
+def test_collecting_many_sweeps_names_one_never_run(sweep, capsys):
+    """A sweep planned but never run has no parts directory, and is listed rather than stopping the collect."""
+    runs = planned(sweep)
+    run_slice(runs[0], score, task_index=1, context={'label': 'fast'}, quiet=True)
+    assert not (runs[1] / PARTS_DIR).exists()
+
+    assert sweep.main(['collect', '--run-dir', 'runs/*']) == 1
+
+    printed = capsys.readouterr().out
+    assert 'collected 1 of 2 sweeps' in printed
+    assert 'no results yet: runs/beta' in printed
+    assert (runs[0] / 'results.csv').exists()
+
+
+@pytest.mark.usefixtures('campaign')
+def test_collecting_one_sweep_never_run_says_so_without_a_traceback(sweep, capsys):
+    runs = planned(sweep)
+    capsys.readouterr()
+
+    assert sweep.main(['collect', '--run-dir', str(runs[1])]) == 1
+    assert sweep.main(['collect', '--run-dir', 'runs/b*']) == 1, 'a glob matching one sweep takes the same path'
+
+    errors = capsys.readouterr().err
+    assert errors.count('no parts directory at') == 2
+    assert 'Submit the array first' in errors
 
 
 # --- elements that ran twice at once -------------------------------------------------------------

@@ -234,6 +234,30 @@ def test_resume_skips_combinations_already_recorded(sweep, planned):
     assert len(read_parts(planned)) == first, 'the second run should have found nothing to do'
 
 
+def test_a_slice_resumed_into_nothing_says_so(sweep, planned, capsys):
+    """An id is hashed from the parameters alone, so a rerun after a change of code finds every combination recorded."""
+    run_slice(planned, sweep.evaluation, task_index=1, quiet=True)
+    assert 'nothing to do' not in capsys.readouterr().out
+
+    run_slice(planned, sweep.evaluation, task_index=1, quiet=True)
+
+    printed = capsys.readouterr().out
+    assert '[task 1/3] nothing to do' in printed, 'the warning is printed even when quiet'
+    assert '--no-resume' in printed
+    assert 'SWEEP_NO_RESUME=1' in printed
+    # the variable named by the warning is the one read by the templates
+    templates = Path(__file__).parent.parent / 'src' / 'research_helpers' / 'templates'
+    for name in ('sweep.sbatch', 'queue.sbatch'):
+        assert '${SWEEP_NO_RESUME:+--no-resume}' in (templates / name).read_text(encoding='utf-8')
+
+
+def test_a_slice_with_work_or_run_without_resuming_gives_no_warning(sweep, planned, capsys):
+    run_slice(planned, sweep.evaluation, task_index=1)
+    run_slice(planned, sweep.evaluation, task_index=1, resume=False)
+
+    assert 'nothing to do' not in capsys.readouterr().out
+
+
 def test_no_resume_recomputes_and_collect_de_duplicates(sweep, planned):
     run_slice(planned, sweep.evaluation, task_index=1, quiet=True)
     run_slice(planned, sweep.evaluation, task_index=1, resume=False, quiet=True)
@@ -668,6 +692,45 @@ def test_every_template_ships_with_the_package(name):
 # --- the dependency tier ---------------------------------------------------------------------
 
 
+SWEEP_MAIN = 'from research_helpers.sweep import Sweep\n\nraise SystemExit(Sweep().main())\n'
+
+
+def test_the_usage_line_names_a_package_run_with_dash_m(tmp_path):
+    """Before Python 3.14, argparse named a package run with '-m' by its '__main__.py'."""
+    package = tmp_path / 'demo_sweep'
+    package.mkdir()
+    (package / '__init__.py').write_text('', encoding='utf-8')
+    (package / '__main__.py').write_text(SWEEP_MAIN, encoding='utf-8')
+
+    result = subprocess.run(
+        [sys.executable, '-m', 'demo_sweep', '--help'],
+        cwd=tmp_path,
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+
+    assert result.returncode == 0, result.stderr
+    assert result.stdout.startswith(f'usage: {Path(sys.executable).name} -m demo_sweep ')
+    assert '__main__.py' not in result.stdout
+
+
+def test_the_usage_line_names_a_script_by_its_file(tmp_path):
+    script = tmp_path / 'sweep_demo.py'
+    script.write_text(SWEEP_MAIN, encoding='utf-8')
+
+    result = subprocess.run(
+        [sys.executable, str(script), '--help'],
+        cwd=tmp_path,
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+
+    assert result.returncode == 0, result.stderr
+    assert result.stdout.startswith('usage: sweep_demo.py ')
+
+
 def test_importing_the_sweep_engine_pulls_in_nothing_third_party():
     """The path that runs on a cluster should have no dependencies outside the standard library."""
     subprocess.run(
@@ -934,6 +997,29 @@ def test_runs_dir_comes_from_the_project_settings(sweep, tmp_path, monkeypatch):
     # resolved against the project root, not left relative to the working directory
     assert sweep.runs_dir().is_absolute()
     assert sweep.runs_dir().name == 'experiments'
+
+
+def test_the_sbatch_lines_name_the_configured_template(sweep, tmp_path, monkeypatch, capsys):
+    (tmp_path / 'pyproject.toml').write_text(
+        '[tool.research-helpers.sweep]\nsweep-script = "scripts/slurm/sweep.sbatch"\n',
+        encoding='utf-8',
+    )
+    (tmp_path / 'config.toml').write_text('[grid]\nalpha = [0.1, 0.2]\nbeta = [1, 2, 3]\n', encoding='utf-8')
+    monkeypatch.chdir(tmp_path)
+    _load.cache_clear()
+
+    assert sweep.main(['plan', '--config', 'config.toml', '--run-dir', 'runs/demo', '--tasks', '3']) == 0
+    assert 'sbatch --array=1-3 scripts/slurm/sweep.sbatch runs/demo' in capsys.readouterr().out
+
+    run_slice('runs/demo', sweep.evaluation, task_index=2, quiet=True)
+    assert sweep.main(['status', '--run-dir', 'runs/demo']) == 0
+    assert 'sbatch --array=1,3 scripts/slurm/sweep.sbatch runs/demo' in capsys.readouterr().out
+
+
+def test_the_sbatch_lines_name_a_placeholder_without_a_template(sweep, planned, capsys):
+    sweep.main(['status', '--run-dir', str(planned)])
+
+    assert f'sbatch --array=1-3 <your sweep script> {planned}' in capsys.readouterr().out
 
 
 # --- jsonable as public API ----------------------------------------------------------------------

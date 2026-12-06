@@ -29,7 +29,7 @@ from research_helpers.sweep.queue import (
     shuffled,
     write_queues,
 )
-from research_helpers.sweep.runner import ARTEFACTS_DIR, run_slice, task_index_from_env
+from research_helpers.sweep.runner import ARTEFACTS_DIR, PARTS_DIR, run_slice, task_index_from_env
 from research_helpers.sweep.stats import confidence_interval
 
 if TYPE_CHECKING:
@@ -237,7 +237,7 @@ class Sweep:
         manifest.save(run_dir)
         return manifest
 
-    def plan_config(self, config: Path | str, run_dir: Path | str, n_tasks: int | None = None) -> Manifest:
+    def plan_config(self, config: Path | str, run_dir: Path | str, n_tasks: int | None = None) -> SweepManifest:
         """Plan a sweep from a config file, like the 'plan' command.
 
         Arguments:
@@ -355,7 +355,7 @@ class Sweep:
                 f"note: {manifest.n_tasks} array tasks exceed the project's max-array of {limit}. "
                 f'Plan again with --tasks {limit} or fewer.',
             )
-        print(f'\nsubmit with:\n  sbatch --array=1-{manifest.n_tasks} <your sbatch script> {run_dir}')
+        print(f'\nsubmit with:\n  sbatch --array=1-{manifest.n_tasks} {_script("sweep")} {run_dir}')
         return 0
 
     def _run(self, args: argparse.Namespace) -> int:
@@ -381,7 +381,10 @@ class Sweep:
         if len(run_dirs) > 1:
             empty = []
             for number, run_dir in enumerate(run_dirs, start=1):
-                if collect_results(run_dir, leading=self._leading_for(args), manifest_class=self._manifest_class).empty:
+                # a sweep planned but never run has no parts directory to read, and is listed with the empty ones
+                ran = (run_dir / PARTS_DIR).is_dir()
+                leading = self._leading_for(args)
+                if not ran or collect_results(run_dir, leading=leading, manifest_class=self._manifest_class).empty:
                     empty.append(run_dir)
                 if number % COLLECT_PROGRESS == 0:
                     print(f'  {number} of {len(run_dirs)} sweeps', flush=True)
@@ -391,7 +394,11 @@ class Sweep:
             return 1 if empty else 0
 
         [run_dir] = run_dirs
-        frame = collect_results(run_dir, leading=self._leading_for(args), manifest_class=self._manifest_class)
+        try:
+            frame = collect_results(run_dir, leading=self._leading_for(args), manifest_class=self._manifest_class)
+        except FileNotFoundError as error:  # no parts directory: the sweep never ran, or the path is wrong
+            print(error, file=sys.stderr)
+            return 1
         if frame.empty:
             print('no results found.')
             return 1
@@ -413,7 +420,7 @@ class Sweep:
         unfinished = status.get('unfinished_tasks')
         if unfinished:
             print('\nResubmit the unfinished slices. Resuming skips the combinations already recorded:')
-            print(f'  sbatch --array={unfinished} <your sbatch script> {run_dir}')
+            print(f'  sbatch --array={unfinished} {_script("sweep")} {run_dir}')
             print(
                 f'\nThe range comes from the MANIFEST (n_tasks={status["manifest_n_tasks"]}), not from the\n'
                 "config. If the config's task cap changed after this run was planned the two disagree,\n"
@@ -528,8 +535,9 @@ class Sweep:
             f'{args.per_task} per array element, {len(written)} queue file(s)',
         )
         print('\nsubmit with:')
+        script = _script('queue')
         for path, width in written:
-            print(f'  sbatch --array=1-{width} <your queue script> {path} {args.per_task}')
+            print(f'  sbatch --array=1-{width} {script} {path} {args.per_task}')
         return 0
 
     def _run_units(self, args: argparse.Namespace) -> int:
@@ -580,7 +588,7 @@ class Sweep:
     @staticmethod
     def _parser() -> tuple[argparse.ArgumentParser, Any]:
         """Return the command line's parser, and its subcommands."""
-        parser = argparse.ArgumentParser(description='Plan, run, and collect a parameter sweep.')
+        parser = argparse.ArgumentParser(prog=_prog(), description='Plan, run, and collect a parameter sweep.')
         commands = parser.add_subparsers(dest='command', required=True)
 
         plan = commands.add_parser('plan', help='expand a grid into a run manifest')
@@ -651,6 +659,36 @@ def _add_campaign_commands(commands: Any) -> None:
         action='store_true',
         help='rename the files. Without --apply, the command only counts them',
     )
+
+
+def _script(kind: str) -> str:
+    """Return the job template set as 'sweep-script' or 'queue-script', or a placeholder when it is unset.
+
+    Arguments:
+        kind: 'sweep' or 'queue'.
+
+    Returns:
+        The template's path, relative to the project root when inside it, or '<your sweep script>' or
+        '<your queue script>'.
+
+    """
+    project = current_project()
+    path = getattr(project.sweep, f'{kind}_script')
+    if path is None:
+        return f'<your {kind} script>'
+    return str(path.relative_to(project.root) if path.is_relative_to(project.root) else path)
+
+
+def _prog() -> str | None:
+    """Return the command's name for the usage line, or None for argparse's own.
+
+    Before Python 3.14, argparse names the command by the file run, which is '__main__.py' for a
+    package run with 'python -m', so a module run that way is named 'python -m module', like 3.14's.
+    """
+    spec = getattr(sys.modules.get('__main__'), '__spec__', None)
+    if spec is None or spec.name == '__main__':
+        return None
+    return f'{Path(sys.executable).name} -m {spec.name.removesuffix(".__main__")}'
 
 
 def _pair(text: str) -> tuple[str, str]:

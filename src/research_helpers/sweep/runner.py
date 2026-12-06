@@ -195,6 +195,15 @@ def run_slice(  # noqa: PLR0913
             f'({len(assigned)} assigned, {len(assigned) - len(todo)} already done, {len(todo)} to run)',
             flush=True,
         )
+    # printed even when quiet: an id is hashed from the parameters alone, so after a change of code or environment
+    # every combination still counts as recorded, and the slice ends at once without recomputing anything
+    if resume and assigned and not todo:
+        print(
+            f'[task {task_index}/{n_tasks}] nothing to do: every combination in this slice is already recorded in '
+            f'{PARTS_DIR}/. If the code or the environment has changed since, run it again with --no-resume, or with '
+            "SWEEP_NO_RESUME=1 under the package's job templates",
+            flush=True,
+        )
 
     with part.open('a', encoding='utf-8') as handle:
         for position, params in enumerate(todo, start=1):

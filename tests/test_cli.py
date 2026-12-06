@@ -3,9 +3,11 @@
 from __future__ import annotations
 
 import os
+import re
 import shutil
 import subprocess
 import sys
+import tomllib
 from pathlib import Path
 
 import pytest
@@ -102,6 +104,28 @@ def test_help_exits_cleanly():
     assert exit_.value.code == 0
 
 
+def test_every_command_is_described_by_a_sentence(monkeypatch, capsys):
+    """Five commands take their help from a docstring, and the two groups of subcommands are written in the same style."""
+    monkeypatch.setenv('COLUMNS', '300')  # one line per command
+    with pytest.raises(SystemExit):
+        main(['--help'])
+
+    commands = dict(re.findall(r'^ {4}([a-z]+) {2,}(.+)$', capsys.readouterr().out, flags=re.MULTILINE))
+    assert set(commands) == {'doctor', 'arxiv', 'sty', 'floats', 'textmath', 'sacct', 'zenodo'}
+    for name, text in commands.items():
+        assert text[0].isupper(), name
+        assert text.endswith('.'), name
+
+
+def test_the_help_opens_with_the_package_description(capsys):
+    """The description in pyproject.toml, as a sentence, so that PyPI and the help describe the package alike."""
+    pyproject = tomllib.loads((Path(__file__).parent.parent / 'pyproject.toml').read_text(encoding='utf-8'))
+    with pytest.raises(SystemExit):
+        main(['--help'])
+
+    assert f'{pyproject["project"]["description"]}.' in ' '.join(capsys.readouterr().out.split())
+
+
 def test_each_subcommand_has_its_own_help():
     with pytest.raises(SystemExit) as exit_:
         main(['arxiv', '--help'])
@@ -128,7 +152,7 @@ def test_the_installed_console_script_runs():
 
 
 def test_the_parser_builds_with_docstrings_stripped():
-    """'python -OO' sets every __doc__ to None, and the parser reads __doc__ for its description.
+    """'python -OO' sets every __doc__ to None, and the parser reads __doc__ for five commands' help.
 
     Run in a subprocess because -OO is an interpreter flag: it cannot be simulated in-process,
     and monkeypatching the constant afterwards would only test the assignment, not the guard.

@@ -76,8 +76,10 @@ planned 12 combinations over 4 array tasks (~3 per task)
 manifest: runs/demo/manifest.json
 
 submit with:
-  sbatch --array=1-4 <your sbatch script> runs/demo
+  sbatch --array=1-4 <your sweep script> runs/demo
 ```
+
+The `sbatch` line names the job template set as `sweep-script` under [`[tool.research-helpers.sweep]`](../configuration.md#sweep), such as a copy of `sweep.sbatch` ([Cluster Jobs](cluster.md)), and a placeholder when none is set.
 
 The manifest is the run's record. It holds the grid, every expanded combination with its `id`, the array width, the metadata, and the notes. It is written once and read by every task, and nothing recomputes the partition.
 
@@ -135,7 +137,7 @@ $ python sweep_demo.py status --run-dir runs/demo
   unfinished_tasks       2-4
 
 Resubmit the unfinished slices. Resuming skips the combinations already recorded:
-  sbatch --array=2-4 <your sbatch script> runs/demo
+  sbatch --array=2-4 <your sweep script> runs/demo
 
 The range comes from the MANIFEST (n_tasks=4), not from the
 config. If the config's task cap changed after this run was planned the two disagree,

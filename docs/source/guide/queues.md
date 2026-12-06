@@ -52,7 +52,7 @@ runs/g02-slow	1
 
 ## Running the Queue
 
-A queue runs from a copy of `queue.sbatch` ([Cluster Jobs](cluster.md)) with its `SWEEP_MODULE` set, submitted with the line printed by `queue`. Each element calls `run-units`, which runs its block:
+A queue runs from a copy of `queue.sbatch` ([Cluster Jobs](cluster.md)) with its `SWEEP_MODULE` set, submitted with the line printed by `queue`, which names the copy when `queue-script` is set under [`[tool.research-helpers.sweep]`](../configuration.md#sweep). Each element calls `run-units`, which runs its block:
 
 ```bash
 $ python sweep_demo.py run-units --units queues/slow.01.units --per-task 3 --element 1
@@ -103,7 +103,7 @@ queues/slow.01.units exists. Give this queue a new stem (e.g. slow_r1), or rewri
 ```
 :::
 
-`collect` over many sweeps collects each one, and exits non-zero if any has no results yet.
+`collect` over many sweeps collects each one and lists those with no results yet, including any that never ran. It exits non-zero if the list includes any sweep without results.
 
 ## Elements That Ran Twice
 

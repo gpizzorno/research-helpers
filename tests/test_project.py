@@ -348,6 +348,23 @@ def test_doctor_reports_every_setting_its_source_and_what_is_missing(project_dir
     assert str(project_dir) in report
 
 
+def test_doctor_reports_a_job_template_set_but_missing(tmp_path):
+    (tmp_path / 'pyproject.toml').write_text(
+        '[tool.research-helpers.sweep]\nsweep-script = "scripts/slurm/sweep.sbatch"\n',
+        encoding='utf-8',
+    )
+
+    project = Project.from_pyproject(tmp_path)
+    entries = {line.split()[0]: line for line in project.doctor().splitlines() if line.startswith('  ')}
+
+    assert project.sweep.sweep_script == tmp_path / 'scripts/slurm/sweep.sbatch'
+    assert 'scripts/slurm/sweep.sbatch' in entries['sweep.sweep_script']
+    assert '[pyproject]' in entries['sweep.sweep_script']
+    assert 'MISSING' in entries['sweep.sweep_script']
+    assert project.sweep.queue_script is None
+    assert '[default]' in entries['sweep.queue_script']
+
+
 def test_doctor_says_so_when_there_are_no_settings(tmp_path):
     (tmp_path / '.git').mkdir()
 
