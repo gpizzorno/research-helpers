@@ -2,6 +2,18 @@
 
 All notable changes to this project are documented in this file. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.6.1] — 2026-12-06
+
+### Fixed
+
+- **`collect` over several sweeps lists a sweep never run.** A sweep planned but never run has no parts directory, and `collect` given several sweeps stopped at it with `FileNotFoundError`. It now lists that sweep under "no results yet", beside those run without a result.
+- **`collect` on one sweep never run says so without a traceback.** It prints the missing parts directory and exits with `1`, like a sweep run without a result.
+- **A slice resumed into nothing says so.** A combination's id is hashed from its parameters alone, so after a change to the code or the environment, a resumed task finds every combination recorded and runs nothing. It exited exactly like a success. `run_slice` now prints a warning, even when quiet, giving `--no-resume` and `SWEEP_NO_RESUME=1`.
+- **`Sweep.plan_config` is annotated as returning a `SweepManifest`.** It was annotated as returning `Manifest`, so a type checker refused an override returning a project's own manifest class.
+- **The sweep command line's usage line names a package run with `-m`.** Before Python 3.14, argparse named the command by the file run, so a sweep run as `python -m project.cluster` showed `__main__.py`. It now shows `python -m project.cluster`, like Python 3.14.
+- **Every command in `research-helpers --help` is described by a sentence.** `sacct` and `zenodo` were described in lower case without a full stop, unlike the other five.
+- **The job templates in the printed `sbatch` lines.** `sweep-script` and `queue-script` under `[tool.research-helpers.sweep]` give a project's copies of `sweep.sbatch` and `queue.sbatch`, named in the `sbatch` lines printed by `plan`, `status`, and `queue` in place of `<your sweep script>` and `<your queue script>`. `doctor` reports a template set but missing.
+
 ## [1.6.0] — 2026-12-05
 
 ### Added
