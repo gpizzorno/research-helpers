@@ -7,10 +7,12 @@ import functools
 import re
 import shutil
 import sys
+import tempfile
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, NamedTuple, TypeVar
 
+from research_helpers import markdown
 from research_helpers.latex import check_placement, place
 from research_helpers.project import DOCUMENTS_TABLE, PAPER_DOCUMENT, TOOL_TABLE, current_project
 from research_helpers.prose import COMMENT
@@ -24,7 +26,21 @@ if TYPE_CHECKING:
     from research_helpers.project import PaperSettings
     from research_helpers.prose import ProseCheck, ProseRegistry
 
-__all__ = ['FIGURES', 'TABLES', 'Artefact', 'Document', 'Drift', 'Kind', 'Registry']
+__all__ = [
+    'FIGURES',
+    'MARKDOWN_FIGURES',
+    'MARKDOWN_TABLES',
+    'TABLES',
+    'Artefact',
+    'Document',
+    'Drift',
+    'Kind',
+    'Registry',
+]
+
+# the markups of a manuscript
+LATEX = 'latex'
+MARKDOWN = 'markdown'
 
 LABEL = re.compile(r'\\label\{([^}]*)\}')
 
@@ -55,6 +71,15 @@ def _graphics_reference(directory: str) -> re.Pattern[str]:
     return re.compile(r'\\includegraphics(?:\[[^\]]*\])?\{' + re.escape(directory) + r'/([^}]+)\}')
 
 
+def _image_reference(directory: str) -> re.Pattern[str]:
+    """Match the basenames of images shown by a Markdown document from a directory of that name, by link or by tag."""
+    return re.compile(
+        r'(?:!\[[^\]]*\]\(\s*<?|<img\b[^>]*?\bsrc\s*=\s*["\'])(?:[^)\s"\'<>]*/)?'
+        + re.escape(directory)
+        + r'/([^)\s"\'<>/]+)',
+    )
+
+
 def _float_block(environment: str) -> re.Pattern[str]:
     """Match a float of a given environment."""
     return re.compile(r'\n[ \t]*\\begin\{' + environment + r'\*?\}.*?\\end\{' + environment + r'\*?\}', re.DOTALL)
@@ -66,15 +91,18 @@ class Kind:
 
     name: str  # plural, for messages, e.g. 'tables'
     suffix: str  # file extension including the dot, e.g. '.tex'
-    directory: (
-        str  # directory name in the paper's '\input' or '\includegraphics', e.g. 'tables' in '\input{tables/scores}'
-    )
+    # directory name in the paper's '\input' or '\includegraphics', e.g. 'tables' in '\input{tables/scores}', or
+    # the last directory of a Markdown image's path, e.g. 'figures' in '![A curve](results/figures/curve.png)'
+    directory: str
     label_prefix: str  # required start of every label of this kind, e.g. 'tab:'
     setting: str  # name of the '~research_helpers.project.PaperSettings' field holding the install directory
-    reference: re.Pattern[str]  # matches how the paper pulls one in, capturing the basename
-    block: re.Pattern[str]  # matches a whole float of the corresponding environment
+    reference: re.Pattern[str]  # matches how the paper pulls one in, capturing the basename (or the label, embedded)
+    block: re.Pattern[str] | None  # matches a whole float written by hand, or None where a float has no label to find
     float_is_generated: bool  # whether the emitter produces the float itself, or only the contents of one
     binary: bool = False  # compare and write bytes rather than text
+    markup: str = LATEX  # the manuscript's markup, LATEX or MARKDOWN, told by its suffix (markdown.SUFFIXES)
+    # installed between two markers inside the manuscript ('research_helpers.markdown'), not as a file of its own
+    embedded: bool = False
 
     def stem(self, label: str) -> str:
         """Return the name of the file written for 'label', without its extension."""
@@ -95,7 +123,9 @@ class Kind:
         produces only the contents, a float counts as hand-written when nothing inside it is
         pulled in from this kind's directory.
         """
-        found = {}
+        found: dict[str, str] = {}
+        if self.block is None:
+            return found
         for match in self.block.finditer(paper):
             text = match.group(0)
             if not self.float_is_generated and self.reference.search(text):
@@ -139,6 +169,32 @@ FIGURES = Kind(
     block=_float_block('figure'),
     float_is_generated=False,
     binary=True,
+)
+
+MARKDOWN_TABLES = Kind(
+    name='markdown tables',
+    suffix='.md',
+    directory='tables',
+    label_prefix='tab:',
+    setting='tables_dir',
+    reference=markdown.BEGIN,
+    block=None,
+    float_is_generated=True,
+    markup=MARKDOWN,
+    embedded=True,
+)
+
+MARKDOWN_FIGURES = Kind(
+    name='figures',
+    suffix='.png',
+    directory='figures',
+    label_prefix='fig:',
+    setting='figures_dir',
+    reference=_image_reference('figures'),
+    block=None,
+    float_is_generated=False,
+    binary=True,
+    markup=MARKDOWN,
 )
 
 
@@ -347,19 +403,27 @@ class Registry:
     ) -> list[Path]:
         """Copy built artefacts to the directory read by the paper.
 
+        An embedded kind (MARKDOWN_TABLES) is installed into the blocks of its manuscript instead: only the text
+        between each table's markers changes, and the manuscript is written once, through a temporary file, or not at
+        all if its markers do not pair or it is already current.
+
         Arguments:
-            destination: the directory read by the paper. Defaults to the project's setting.
+            destination: the directory read by the paper, or for an embedded kind the manuscript. Defaults to the
+                project's setting, or the paper's manuscript.
             source: the build directory. Defaults to the project's.
 
         Returns:
-            The paths written.
+            The paths written: for an embedded kind, the manuscript if it changed.
 
         Raises:
-            FileNotFoundError: if an artefact has not been built.
+            FileNotFoundError: if an artefact has not been built, or an embedded kind's manuscript is not there.
+            ValueError: if an embedded kind's manuscript is not Markdown, or its markers do not pair.
 
         """
-        target = self.install_dir(destination)
         built = self.build_dir(source)
+        if self.kind.embedded:
+            return self._embed(self._host(destination), built)
+        target = self.install_dir(destination)
         target.mkdir(parents=True, exist_ok=True)
 
         copied = []
@@ -374,6 +438,35 @@ class Registry:
             shutil.copyfile(origin, path)
             copied.append(path)
         return copied
+
+    def _host(self, given: Path | str | None) -> Path:
+        """Return the manuscript holding an embedded kind's blocks: the one given, or else the paper's."""
+        if given is not None:
+            return Path(given)
+        paper = current_project().paper
+        if not paper.manuscript:
+            msg = (
+                f'the {self.kind.name} are installed into the blocks of a manuscript, and the paper has none: '
+                f"install them through the Document that carries them, e.g. Document('readme', registry).main()"
+            )
+            raise FileNotFoundError(msg)
+        return paper.main
+
+    def _embed(self, host: Path, built: Path) -> list[Path]:
+        """Write each built artefact into its block in the manuscript, and return the manuscript if it changed."""
+        text = _manuscript_text(host, self.kind)
+        contents = {}
+        for artefact in self:
+            origin = built / self.kind.filename(artefact.label)
+            if not origin.exists():
+                msg = f'{origin} does not exist. Build the {self.kind.name} before installing them'
+                raise FileNotFoundError(msg)
+            contents[artefact.label] = origin.read_text(encoding='utf-8')
+        updated = markdown.embed(text, contents)
+        if updated == text:
+            return []
+        _replace(host, updated)
+        return [host]
 
     def drift(
         self,
@@ -395,7 +488,8 @@ class Registry:
 
         Raises:
             FileNotFoundError: if a manuscript is expected and is not there.
-            ValueError: if 'paper' is given while 'manuscript' is False.
+            ValueError: if 'paper' is given while 'manuscript' is False, if the kind is embedded and there is no
+                manuscript, if the manuscript's markup is not the kind's, or if an embedded kind's markers do not pair.
 
         """
         if manuscript is None:
@@ -405,6 +499,12 @@ class Registry:
             raise ValueError(msg)
         target = self.install_dir(destination)
         if not manuscript:
+            if self.kind.embedded:
+                msg = (
+                    f'the {self.kind.name} live in the blocks of a manuscript, and there is none to check: '
+                    "set the document's main to the Markdown file carrying them"
+                )
+                raise ValueError(msg)
             return self._against_installed(target)
 
         source = Path(paper) if paper is not None else current_project().paper.main
@@ -415,7 +515,10 @@ class Registry:
                 f"the paper's floats without its source, manuscript = false in the same table."
             )
             raise FileNotFoundError(msg)
-        text = _uncommented(source.read_text(encoding='utf-8'))
+        raw = _manuscript_text(source, self.kind)
+        if self.kind.embedded:
+            return self._against_blocks(raw)
+        text = _uncommented(raw) if self.kind.markup == LATEX else markdown.visible(raw)
         referenced = self.kind.referenced(text)
         written_in = set(self.kind.hand_written(text))
 
@@ -435,6 +538,19 @@ class Registry:
             label for label in self._hand_made if label not in written_in and self.kind.stem(label) not in referenced
         ]
         ungenerated = sorted((written_in | read_unemitted) - set(self._hand_made))
+        return Drift(stale=stale, missing=missing, ungenerated=ungenerated)
+
+    def _against_blocks(self, text: str) -> Drift:
+        """Compare every registered artefact with its block in the manuscript, for an embedded kind."""
+        found = markdown.blocks(text)
+        stale, missing = [], []
+        for artefact in self:
+            if artefact.label not in found:
+                missing.append(artefact.label)
+            elif not markdown.same(found[artefact.label].content, str(artefact.emitter())):
+                stale.append(artefact.label)
+        missing += [label for label in self._hand_made if label not in found]
+        ungenerated = [label for label in found if label not in self and label not in self._hand_made]
         return Drift(stale=stale, missing=missing, ungenerated=ungenerated)
 
     def _against_installed(self, target: Path) -> Drift:
@@ -503,18 +619,14 @@ class Registry:
         args = parser.parse_args(argv)
 
         if args.list:
-            width = max((len(label) for label in [*self.labels, *self._hand_made]), default=0)
-            for artefact in self:
-                print(f'  {artefact.label:<{width}}  {artefact.description}')
-            for label, reason in self._hand_made.items():
-                print(f'  {label:<{width}}  made by hand: {reason}')
+            self._list()
             return 0
 
         root = current_project().root
         if args.check:
             try:
                 found = self.drift()
-            except FileNotFoundError as error:
+            except (FileNotFoundError, ValueError) as error:
                 print(error, file=sys.stderr)
                 return 1
             print(self.report(found, destination=_relative(self.install_dir(), root)), end='')
@@ -524,12 +636,71 @@ class Registry:
             print(f'wrote {_relative(path, root)}')
 
         if args.install is not None:
-            installed = self.install(args.install or None)
+            try:
+                installed = self.install(args.install or None)
+            except (FileNotFoundError, ValueError) as error:
+                print(error, file=sys.stderr)
+                return 1
             for path in installed:
                 print(f'installed {_relative(path, root)}')
             if len(self) and not installed:
-                print(f'nothing to install: the {self.kind.name} are read from where they are built')
+                print(_nothing_installed(self.kind.name, embedded=self.kind.embedded))
         return 0
+
+    def _list(self) -> None:
+        """Print the registered artefacts, and those declared made by hand."""
+        width = max((len(label) for label in [*self.labels, *self._hand_made]), default=0)
+        for artefact in self:
+            print(f'  {artefact.label:<{width}}  {artefact.description}')
+        for label, reason in self._hand_made.items():
+            print(f'  {label:<{width}}  made by hand: {reason}')
+
+
+MARKUP_NAMES = {LATEX: 'LaTeX', MARKDOWN: 'Markdown'}
+FITTING_KINDS = {LATEX: 'TABLES or FIGURES', MARKDOWN: 'MARKDOWN_TABLES or MARKDOWN_FIGURES'}
+
+
+def _manuscript_text(path: Path, kind: Kind) -> str:
+    """Read a manuscript as written, its line endings kept, refusing one in another markup than the kind's."""
+    markup = MARKDOWN if markdown.is_markdown(path) else LATEX
+    if markup != kind.markup:
+        msg = (
+            f'{path} is {MARKUP_NAMES[markup]}, but its registry holds {kind.name} for {MARKUP_NAMES[kind.markup]}: '
+            f'give the document a registry of {FITTING_KINDS[markup]}'
+        )
+        raise ValueError(msg)
+    if not path.exists():
+        msg = f"no manuscript at {path}, so there is nowhere to install the {kind.name}: set the document's main"
+        raise FileNotFoundError(msg)
+    with path.open(encoding='utf-8', newline='') as handle:
+        return handle.read()
+
+
+def _replace(path: Path, text: str) -> None:
+    """Write a file in one step, through a temporary file beside it, keeping its permissions."""
+    with tempfile.NamedTemporaryFile(
+        'w',
+        encoding='utf-8',
+        newline='',
+        dir=path.parent,
+        prefix=f'.{path.name}.',
+        delete=False,
+    ) as handle:
+        handle.write(text)
+    temporary = Path(handle.name)
+    try:
+        shutil.copymode(path, temporary)
+        temporary.replace(path)
+    except OSError:
+        temporary.unlink(missing_ok=True)
+        raise
+
+
+def _nothing_installed(name: str, *, embedded: bool) -> str:
+    """Return the line printed when an install writes nothing."""
+    if embedded:
+        return f'nothing to install: every block of the {name} is current'
+    return f'nothing to install: the {name} are read from where they are built'
 
 
 def _findings(registry: Registry, found: Drift, document: str, destination: Path | str | None) -> list[str]:
@@ -561,7 +732,12 @@ def _findings(registry: Registry, found: Drift, document: str, destination: Path
         where = behind if no_manuscript else f'the {document} is'
         lines.append(f'stale, {where} behind the data: {", ".join(found.stale)}')
     if emitted:
-        lines.append(f'emitted but never used by the {document}: {", ".join(emitted)}')
+        unused = (
+            f'registered but with no block in the {document}'
+            if kind.embedded
+            else f'emitted but never used by the {document}'
+        )
+        lines.append(f'{unused}: {", ".join(emitted)}')
     if declared:
         lines.append(f'declared as made by hand, but not in the {document}: {", ".join(declared)}')
     if found.ungenerated:
@@ -580,8 +756,14 @@ def _remedies(kind: Kind, found: Drift, document: str, *, emitted: list[str], de
         remedies.append('delete the files without an emitter, or declare them made by hand')
     elif found.ungenerated:
         remedies.append(f'edit the {document}, or give each of those floats an emitter or a by_hand declaration')
-    elif emitted:
+    elif emitted and not kind.embedded:
         remedies.append(f'edit the {document}')
+    if emitted and kind.embedded:
+        first = emitted[0]
+        remedies.append(
+            f"add each one's markers to the {document}, e.g. {markdown.begin_marker(first)} and "
+            f'{markdown.end_marker(first)}',
+        )
     if declared:
         remedies.append(f'drop the declarations no longer needed by the {document}')
     return remedies
@@ -676,11 +858,14 @@ class Document:
         return [path for registry in self.registries for path in registry.write_all(self.build_dir(registry))]
 
     def install(self) -> list[Path]:
-        """Copy every built artefact to the directory read by the document, and return the paths."""
+        """Copy every built artefact to the directory read by the document, or into its block, and return the paths."""
         return [
             path
             for registry in self.registries
-            for path in registry.install(self.install_dir(registry), self.build_dir(registry))
+            for path in registry.install(
+                self.manuscript() if registry.kind.embedded else self.install_dir(registry),
+                self.build_dir(registry),
+            )
         ]
 
     def manuscript(self) -> Path:
@@ -786,7 +971,7 @@ class Document:
             try:
                 drift = self.drift()
                 prose = self.check_prose()
-            except (FileNotFoundError, KeyError) as error:
+            except (FileNotFoundError, KeyError, ValueError) as error:
                 print(error.args[0] if error.args else error, file=sys.stderr)
                 return 1
             print(self.report(drift, prose), end='')
@@ -796,11 +981,17 @@ class Document:
         for path in self.write_all():
             print(f'wrote {_relative(path, root)}')
         if args.install:
-            installed = self.install()
+            try:
+                installed = self.install()
+            except (FileNotFoundError, KeyError, ValueError) as error:
+                print(error.args[0] if error.args else error, file=sys.stderr)
+                return 1
             for path in installed:
                 print(f'installed {_relative(path, root)}')
             if not installed and any(len(registry) for registry in self.registries):
-                print(f'nothing to install: the {self.name} reads its artefacts from where they are built')
+                embedded = any(registry.kind.embedded for registry in self.registries)
+                reads = f'nothing to install: the {self.name} reads its artefacts from where they are built'
+                print(f'nothing to install: the {self.name} is current' if embedded else reads)
         return 0
 
     def _list(self) -> None:

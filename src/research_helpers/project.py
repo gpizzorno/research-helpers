@@ -22,6 +22,8 @@ from pathlib import Path
 from types import MappingProxyType
 from typing import TYPE_CHECKING, Any, TypeVar, get_args, get_origin, get_type_hints
 
+from research_helpers.markdown import is_markdown
+
 if TYPE_CHECKING:
     from _typeshed import DataclassInstance
 
@@ -59,6 +61,9 @@ COLOURS = ('auto', 'always', 'never')
 
 # the settings of a document used only with a manuscript
 MANUSCRIPT_FIELDS = ('main', 'bbl')
+
+# document settings not used with a Markdown manuscript
+MARKDOWN_UNUSED = ('tables_dir', 'bbl')
 
 # settings restricted to a fixed set of values, in any section
 CHOICES: Mapping[str, tuple[str, ...]] = MappingProxyType({'profile': PROFILES, 'colour': COLOURS})
@@ -279,11 +284,11 @@ class Project:
         groups += [(f'{DOCUMENTS_TABLE}.{name}', settings) for name, settings in self.documents.items()]
         width = max(len(f'{section}.{f.name}') for section, settings in groups for f in fields(settings))
         for section, settings in groups:
-            unused = MANUSCRIPT_FIELDS if isinstance(settings, PaperSettings) and not settings.manuscript else ()
+            unused, reason = _unused(settings)
             for field_ in fields(settings):
                 dotted = f'{section}.{field_.name}'
                 if field_.name in unused:
-                    lines.append(f'  {dotted:<{width}}  {"-":<28}  [no manuscript]')
+                    lines.append(f'  {dotted:<{width}}  {"-":<28}  [{reason}]')
                     continue
                 value = getattr(settings, field_.name)
                 source = self.sources.get(dotted, self.sources.get(f'{section}.*', 'default'))
@@ -300,6 +305,17 @@ class Project:
                 lines.append(f'  {dotted:<{width}}  {value!s:<28}  [{source}]{note}')
             lines.append('')
         return '\n'.join(lines).rstrip() + '\n'
+
+
+def _unused(settings: Settings) -> tuple[tuple[str, ...], str]:
+    """Return the fields of a settings group left unused by its document, and the reason shown by 'doctor'."""
+    if not isinstance(settings, PaperSettings):
+        return (), ''
+    if not settings.manuscript:
+        return MANUSCRIPT_FIELDS, 'no manuscript'
+    if is_markdown(settings.main):
+        return MARKDOWN_UNUSED, 'Markdown manuscript'
+    return (), ''
 
 
 def current_project() -> Project:
@@ -428,9 +444,11 @@ def _documents(
 
     Only 'main' is required. The rest follows the manuscript unless given: 'tables' and 'figures'
     directories beside it, 'out_dir/<stem>.bbl' beside it, and a build directory named after the
-    document inside the paper's. The widths are the paper's, since a second document set in the
-    same class has the same geometry. A document configured without a manuscript needs no 'main',
-    and reads its artefacts from its build directory unless told otherwise.
+    document inside the paper's. A Markdown manuscript derives only the figures directory, since its
+    tables are embedded in it and it has no '.bbl' (MARKDOWN_UNUSED). The widths are the paper's,
+    since a second document set in the same class has the same geometry. A document configured
+    without a manuscript needs no 'main', and reads its artefacts from its build directory unless
+    told otherwise.
 
     Arguments:
         raw: the 'documents' table, or None if absent.
@@ -487,11 +505,9 @@ def _derived(values: dict[str, Any], paper: PaperSettings, name: str) -> dict[st
     derived = {'build_dir': paper.build_dir / name}
     if values.get('manuscript', True):
         main = values['main']
-        derived |= {
-            'tables_dir': main.parent / 'tables',
-            'figures_dir': main.parent / 'figures',
-            'bbl': main.parent / 'out_dir' / f'{main.stem}.bbl',
-        }
+        derived['figures_dir'] = main.parent / 'figures'
+        if not is_markdown(main):
+            derived |= {'tables_dir': main.parent / 'tables', 'bbl': main.parent / 'out_dir' / f'{main.stem}.bbl'}
     return derived
 
 

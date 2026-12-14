@@ -193,6 +193,8 @@ Each takes the same keys as `paper`. Only `main` is required, unless the documen
 
 `doctor` marks a value that follows from `main` as `[derived]`, and one taken from the paper as `[inherited]` ([Several Documents](guide/documents.md)).
 
+A Markdown `main` derives neither `tables-dir` nor `bbl`, since its tables are embedded in the document and it has no `.bbl`. `doctor` shows both as `[Markdown manuscript]` ([Tables and Figures in a README](guide/readme.md)).
+
 ### Without the Manuscript
 
 A repository can publish a document's tables and figures without its source using `manuscript = false`:

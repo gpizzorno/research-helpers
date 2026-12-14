@@ -11,6 +11,7 @@ results
 prose
 latex
 numbers
+markdown
 textmath
 floats
 display

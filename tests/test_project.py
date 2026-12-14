@@ -517,6 +517,62 @@ def test_doctor_marks_what_a_document_without_a_manuscript_does_not_use(tmp_path
     assert 'False' in entries['documents.note.manuscript']
 
 
+# --- a Markdown manuscript ----------------------------------------------------------------------
+
+
+def _entries(report):
+    return {line.split()[0]: line for line in report.splitlines() if line.startswith('  ') and line.strip()}
+
+
+@pytest.mark.parametrize('main', ['docs/README.md', 'docs/report.qmd', 'docs/analysis.Rmd'])
+def test_a_markdown_document_derives_no_tables_directory_and_no_bbl(tmp_path, main):
+    project = _documents(tmp_path, f'[tool.research-helpers.documents.readme]\nmain = "{main}"\n')
+    readme = project.document('readme')
+
+    assert readme.figures_dir == tmp_path / 'docs' / 'figures'
+    assert project.sources['documents.readme.figures_dir'] == 'derived'
+    assert project.sources['documents.readme.tables_dir'] == 'default'
+    assert project.sources['documents.readme.bbl'] == 'default'
+    assert readme.build_dir == tmp_path / 'build' / 'readme'
+
+
+def test_doctor_marks_what_a_markdown_document_does_not_use(tmp_path):
+    entries = _entries(_documents(tmp_path, '[tool.research-helpers.documents.readme]\nmain = "README.md"\n').doctor())
+
+    assert '[Markdown manuscript]' in entries['documents.readme.tables_dir']
+    assert '[Markdown manuscript]' in entries['documents.readme.bbl']
+    assert 'MISSING' not in entries['documents.readme.tables_dir']
+    assert 'MISSING' not in entries['documents.readme.bbl']
+    assert '[derived]' in entries['documents.readme.figures_dir']
+    assert '[pyproject]' in entries['documents.readme.main']
+
+
+def test_doctor_marks_a_tables_directory_given_to_a_markdown_document_as_unused(tmp_path):
+    body = '[tool.research-helpers.documents.readme]\nmain = "README.md"\ntables-dir = "tables"\n'
+    entries = _entries(_documents(tmp_path, body).doctor())
+
+    assert '[Markdown manuscript]' in entries['documents.readme.tables_dir']
+
+
+def test_doctor_marks_what_a_markdown_paper_does_not_use(tmp_path):
+    entries = _entries(_documents(tmp_path, '[tool.research-helpers.paper]\nmain = "README.md"\n').doctor())
+
+    assert '[Markdown manuscript]' in entries['paper.tables_dir']
+    assert '[Markdown manuscript]' in entries['paper.bbl']
+    assert '[Markdown manuscript]' not in entries['paper.figures_dir']
+
+
+def test_a_markdown_document_without_a_manuscript_follows_the_rule_for_no_manuscript(tmp_path):
+    body = '[tool.research-helpers.documents.readme]\nmain = "README.md"\nmanuscript = false\n'
+    project = _documents(tmp_path, body)
+    entries = _entries(project.doctor())
+
+    assert project.document('readme').tables_dir == tmp_path / 'build' / 'readme' / 'tables'
+    assert '[no manuscript]' in entries['documents.readme.main']
+    assert '[no manuscript]' in entries['documents.readme.bbl']
+    assert '[Markdown manuscript]' not in entries['documents.readme.tables_dir']
+
+
 # --- markers ------------------------------------------------------------------------------------
 
 

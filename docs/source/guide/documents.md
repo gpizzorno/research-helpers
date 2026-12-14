@@ -22,7 +22,7 @@ main = "tex/note/note.tex"
 | `build-dir` | the paper's build directory, then the document's name |
 | `text-width-*`, `column-width-*` | the paper's geometry: a second document set in the same class has the same parameters |
 
-Any of them can be set, exactly as under `[paper]`. `research-helpers doctor` shows the source of each value:
+A Markdown manuscript derives no `tables-dir` and no `bbl` ([Tables and Figures in a README](readme.md)). Any of them can be set manually, just as under `[paper]`. `research-helpers doctor` shows the source of each value:
 
 ```text
   documents.note.main             tex/note/note.tex             [pyproject]

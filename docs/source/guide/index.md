@@ -6,6 +6,7 @@
 generated-table
 prose
 documents
+readme
 results
 figures
 tables
