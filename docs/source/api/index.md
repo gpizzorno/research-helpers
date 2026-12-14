@@ -10,6 +10,7 @@ build
 results
 prose
 latex
+numbers
 textmath
 floats
 display

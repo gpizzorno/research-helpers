@@ -7,7 +7,8 @@ The {py:mod}`research_helpers.latex` module assembles tables, while {py:mod}`res
 {py:func}`~research_helpers.latex.table` is keyword-only:
 
 ```python
-from research_helpers.latex import bare, dash_range, half_up, header, table
+from research_helpers.latex import header, table
+from research_helpers.numbers import bare, dash_range, half_up
 
 table(
     spec='lrr',
@@ -32,22 +33,24 @@ table(
 
 ## The Helpers
 
-{py:func}`~research_helpers.latex.half_up`
+The number helpers are in `research_helpers.numbers`, shared with [Markdown tables](readme.md), and also exported by `research_helpers.latex`.
+
+{py:func}`~research_helpers.numbers.half_up`
 : Python's {py:func}`round` rounds half to *even*: `round(0.125, 2)` is `0.12`, and `round(0.375, 2)` is `0.38`. `half_up` rounds halves up, so `half_up(0.125, 2)` is `0.13`.
 
 {py:func}`~research_helpers.latex.header`
 : Sets a heading in the header's size and in bold, and pads a short heading on either side with `expand`.
 
-{py:func}`~research_helpers.latex.bare`
+{py:func}`~research_helpers.numbers.bare`
 : Drops the leading zero from every number in a string: `bare('0.82')` gives `.82`.
 
-{py:func}`~research_helpers.latex.dash_range`
+{py:func}`~research_helpers.numbers.dash_range`
 : Turns `1990-2000` into `1990--2000`, with an en dash.
 
 `EM_DASH`
 : For use on empty cells.
 
-{py:func}`~research_helpers.latex.minus`
+{py:func}`~research_helpers.numbers.minus`
 : Sets a hyphen in a formatted number as a real minus sign, `MINUS` (U+2212): `minus('-0.82')` gives `−0.82`.
 
 {py:func}`~research_helpers.latex.rule`, {py:func}`~research_helpers.latex.grouped_rows`, {py:func}`~research_helpers.latex.spanning`

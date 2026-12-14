@@ -34,7 +34,8 @@ import json
 from pathlib import Path
 
 from research_helpers.build import TABLES, Registry
-from research_helpers.latex import half_up, header, table
+from research_helpers.latex import header, table
+from research_helpers.numbers import half_up
 
 tables = Registry(TABLES)
 
@@ -70,7 +71,7 @@ Three things to note:
 The docstring
 : It becomes the description in `--list`. It is the only place for a table's description.
 
-{py:func}`~research_helpers.latex.half_up`
+{py:func}`~research_helpers.numbers.half_up`
 : This function rounds halves up, unlike Python's `round`, which rounds them to even: `round(0.125, 2)` is `0.12`, and `half_up(0.125, 2)` is `0.13`.
 
 :::{warning}
