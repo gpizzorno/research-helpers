@@ -2,6 +2,24 @@
 
 All notable changes to this project are documented in this file. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.7.0] — 2026-12-14
+
+### Added
+
+- **Markdown Tables.** `MARKDOWN_TABLES` keeps tables as an artefact inside a Markdown document, such as a README. Each table sits between two markers: `<!-- research-helpers: tab:scores (generated: edit its emitter, not this table) -->` and `<!-- research-helpers: end tab:scores -->`. Installing a table rewrites only the text between a table's markers and keeps the rest of the file byte for byte. The check reports a block behind its emitter as stale. It reports a registered table with no block as missing, with the markers to add, and a block with no emitter as not generated. Markers inside fenced code are ignored.
+- **Figures in Markdown.** `MARKDOWN_FIGURES` checks the figures shown by a Markdown document through image links or `<img>` tags. It ignores links inside comments and fenced code and installs the figures like `FIGURES`.
+- **Markdown documents.** A document under `[tool.research-helpers.documents.<name>]` whose `main` is Markdown (`.md`, `.markdown`, `.qmd`, or `.rmd`) takes registries of `MARKDOWN_TABLES` and `MARKDOWN_FIGURES`. `Document.main` builds, installs, and checks them like a paper's.
+- **`research_helpers.markdown`.** `markdown.table` assembles a pipe table from a column specification read like LaTeX's (`l`, `c`, `r`, and `L`, `C`, `R`, `J`, `X`), and body rows. The dialect is a `Flavour`, GitHub's (`GFM`) by default. `blocks`, `embed`, `begin_marker`, and `end_marker` read and write the blocks.
+- **`research_helpers.numbers`** holds the number formatting shared by LaTeX and Markdown tables: `half_up`, `bare`, `minus`, `dash_range`, `MINUS`, and `EM_DASH`. These functions moved from `research_helpers.latex`, which still exports them.
+
+### Changed
+
+- **`Kind`** has two new fields, `markup` (`'latex'` or `'markdown'`) and `embedded`, and its `block` may be `None` for a kind with no float.
+
+### Fixed
+
+- **`Job.first_id`.** The API reference showed the first half of its summary as the type, since the summary contained a colon. A test now ensures there are no colons in property summary lines.
+
 ## [1.6.1] — 2026-12-06
 
 ### Fixed
