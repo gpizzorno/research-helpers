@@ -1,0 +1,1117 @@
+
+
+<!DOCTYPE html>
+<html class="writer-html5" lang="en" data-content_root="../../">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>research_helpers.markdown &mdash; Research Helpers v1.7</title>
+      <link rel="stylesheet" type="text/css" href="../../_static/pygments.css?v=b86133f3" />
+      <link rel="stylesheet" type="text/css" href="../../_static/css/theme.css?v=9edc463e" />
+      <link rel="stylesheet" type="text/css" href="../../_static/custom.css?v=b93aa178" />
+
+  
+      <script src="../../_static/jquery.js?v=5d32c60e"></script>
+      <script src="../../_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
+      <script src="../../_static/documentation_options.js?v=030dc6f6"></script>
+      <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
+      <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
+      <script type="module">import mermaid from "https://cdn.jsdelivr.net/npm/mermaid@11.12.1/dist/mermaid.esm.min.mjs";
+
+
+
+
+
+const initStyles = () => {
+    const defaultStyle = document.createElement('style');
+    defaultStyle.textContent = "pre.mermaid {\n    /* Same as .mermaid-container > pre */\n    display: block;\n    width: 100%;\n}\n\npre.mermaid > svg {\n    /* Same as .mermaid-container > pre > svg */\n    height: 500px;\n    width: 100%;\n    max-width: 100% !important;\n}";
+    document.head.appendChild(defaultStyle);
+
+    const fullscreenStyle = document.createElement('style');
+    fullscreenStyle.textContent = ".mermaid-container {\n    position: relative;\n    display: flex;\n    flex-direction: row;\n    width: 100%;\n}\n\n.mermaid-container > pre {\n    display: block;\n    width: 100%;\n}\n\n.mermaid-container > pre > svg {\n    height: 500px;\n    width: 100%;\n    max-width: 100% !important;\n}\n\n.mermaid-fullscreen-btn {\n    position: absolute;\n    width: 28px;\n    height: 28px;\n    background: rgba(255, 255, 255, 0.95);\n    border: 1px solid rgba(0, 0, 0, 0.3);\n    border-radius: 4px;\n    cursor: pointer;\n    display: flex;\n    align-items: center;\n    justify-content: center;\n    transition: all 0.2s;\n    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.2);\n    font-size: 14px;\n    line-height: 1;\n    padding: 0;\n    color: #333;\n}\n\n.mermaid-fullscreen-btn:hover {\n    opacity: 100% !important;\n    background: rgba(255, 255, 255, 1);\n    box-shadow: 0 3px 10px rgba(0, 0, 0, 0.3);\n    transform: scale(1.1);\n}\n\n.mermaid-fullscreen-btn.dark-theme {\n    background: rgba(50, 50, 50, 0.95);\n    border: 1px solid rgba(255, 255, 255, 0.3);\n    color: #e0e0e0;\n}\n\n.mermaid-fullscreen-btn.dark-theme:hover {\n    background: rgba(60, 60, 60, 1);\n    box-shadow: 0 3px 10px rgba(255, 255, 255, 0.2);\n}\n\n.mermaid-fullscreen-modal {\n    display: none;\n    position: fixed !important;\n    top: 0 !important;\n    left: 0 !important;\n    width: 95vw;\n    height: 100vh;\n    background: rgba(255, 255, 255, 0.98);\n    z-index: 9999;\n    padding: 20px;\n    overflow: auto;\n}\n\n.mermaid-fullscreen-modal.dark-theme {\n    background: rgba(0, 0, 0, 0.98);\n}\n\n.mermaid-fullscreen-modal.active {\n    display: flex;\n    align-items: center;\n    justify-content: center;\n}\n\n.mermaid-container-fullscreen {\n    position: relative;\n    width: 95vw;\n    height: 90vh;\n    max-width: 95vw;\n    max-height: 90vh;\n    background: white;\n    border-radius: 8px;\n    padding: 20px;\n    box-shadow: 0 10px 40px rgba(0, 0, 0, 0.3);\n    overflow: auto;\n    display: flex;\n    align-items: center;\n    justify-content: center;\n}\n\n.mermaid-container-fullscreen.dark-theme {\n    background: #1a1a1a;\n    box-shadow: 0 10px 40px rgba(0, 0, 0, 0.8);\n}\n\n.mermaid-container-fullscreen pre.mermaid {\n    width: 100%;\n    height: 100%;\n    display: flex;\n    align-items: center;\n    justify-content: center;\n}\n\n.mermaid-container-fullscreen .mermaid svg {\n    height: 100% !important;\n    width: 100% !important;\n    cursor: grab;\n}\n\n.mermaid-fullscreen-close {\n    position: fixed !important;\n    top: 20px !important;\n    right: 20px !important;\n    width: 40px;\n    height: 40px;\n    background: rgba(255, 255, 255, 0.95);\n    border: 1px solid rgba(0, 0, 0, 0.2);\n    border-radius: 50%;\n    cursor: pointer;\n    z-index: 10000;\n    display: flex;\n    align-items: center;\n    justify-content: center;\n    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);\n    transition: all 0.2s;\n    font-size: 24px;\n    line-height: 1;\n    color: #333;\n}\n\n.mermaid-fullscreen-close:hover {\n    background: white;\n    box-shadow: 0 6px 16px rgba(0, 0, 0, 0.4);\n    transform: scale(1.1);\n}\n\n.mermaid-fullscreen-close.dark-theme {\n    background: rgba(50, 50, 50, 0.95);\n    border: 1px solid rgba(255, 255, 255, 0.2);\n    color: #e0e0e0;\n}\n\n.mermaid-fullscreen-close.dark-theme:hover {\n    background: rgba(60, 60, 60, 1);\n    box-shadow: 0 6px 16px rgba(255, 255, 255, 0.2);\n}\n\n.mermaid-fullscreen-modal .mermaid-fullscreen-btn {\n    display: none !important;\n}";
+    document.head.appendChild(fullscreenStyle);
+}
+
+// Detect if page has dark background
+const isDarkTheme = () => {
+    // We use a set of heuristics:
+    // 1. Check for common dark mode classes or attributes
+    // 2. Check computed background color brightness
+    if (document.documentElement.classList.contains('dark') ||
+        document.documentElement.getAttribute('data-theme') === 'dark' ||
+        document.body.classList.contains('dark') ||
+        document.body.getAttribute('data-theme') === 'dark') {
+        // console.log("Dark theme detected via class/attribute");
+        return true;
+    }
+    if (document.documentElement.classList.contains('light') ||
+        document.documentElement.getAttribute('data-theme') === 'light' ||
+        document.body.classList.contains('light') ||
+        document.body.getAttribute('data-theme') === 'light') {
+        // console.log("Light theme detected via class/attribute");
+        return false;
+    }
+    if (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) {
+        // console.log("Dark theme detected via prefers-color-scheme");
+        return true;
+    }
+    const bgColor = window.getComputedStyle(document.body).backgroundColor;
+    const match = bgColor.match(/rgb\((\d+),\s*(\d+),\s*(\d+)/);
+    if (match) {
+        const r = parseInt(match[1]);
+        const g = parseInt(match[2]);
+        const b = parseInt(match[3]);
+        const brightness = (r * 299 + g * 587 + b * 114) / 1000;
+        // console.log("Background color brightness:", brightness);
+        return brightness < 128;
+    }
+    // console.log("No dark or light theme detected, defaulting to light theme");
+    return false;
+};
+
+let darkTheme = isDarkTheme();
+let modal = null;
+let modalContent = null;
+let previousScrollOffset = [window.scrollX, window.scrollY];
+let _lazyObserver = null;
+let _renderQueue = Promise.resolve();
+let closeModal = () => {};
+
+document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && modal?.classList.contains('active')) {
+        closeModal();
+    }
+});
+
+// Apply d3 zoom to each SVG. Idempotent: an SVG already wrapped is skipped,
+// so this is safe to call both for the initial batch and for diagrams that
+// render lazily once they become visible.
+const addZoomToSvgs = (svgs) => {
+    svgs.each(function() {
+        if (this.getAttribute('data-zoom-applied') === 'true') return;
+        var svg = d3.select(this);
+        svg.html("<g class='wrapper'>" + svg.html() + "</g>");
+        var inner = svg.select("g");
+        var zoom = d3.zoom().on("zoom", function(event) {
+            inner.attr("transform", event.transform);
+        });
+        svg.call(zoom);
+        this.setAttribute('data-zoom-applied', 'true');
+    });
+};
+
+const runMermaid = async (rerun) => {
+    console.log("Running mermaid diagrams, rerun =", rerun);
+    // clear all existing mermaid charts
+    let all_mermaids = document.querySelectorAll(".mermaid");
+
+    if (rerun) {
+        // Disconnect any previous lazy rendering observer
+        if (_lazyObserver) {
+            _lazyObserver.disconnect();
+            _lazyObserver = null;
+        }
+
+        all_mermaids.forEach((el) => {
+            el.removeAttribute('data-mermaid-deferred');
+            el.removeAttribute('data-mermaid-render-failed');
+            if(!el.hasAttribute("data-original-code")) {
+                // store original code
+                // console.log(`Storing original code for first run: `, el.innerHTML);
+                el.setAttribute('data-original-code', el.innerHTML);
+            }
+            if(el.getAttribute("data-processed") === "true") {
+                // remove and restore original
+                el.removeAttribute("data-processed");
+                // console.log(`Restoring original code for re-run: `, el.getAttribute('data-original-code'));
+                el.innerHTML = el.getAttribute('data-original-code');
+            } else {
+                // store original code
+                // console.log(`Storing original code for re-run: `, el.innerHTML);
+                el.setAttribute('data-original-code', el.innerHTML);
+            }
+        });
+
+        // Separate visible and hidden elements. Mermaid's layout engine measures
+        // text dimensions via the DOM, which fails for elements hidden by a parent
+        // (e.g., Reveal.js non-active slides, sphinx-design unopened tabs),
+        // producing broken SVGs. Render visible elements now, defer hidden ones.
+        const visible = [];
+        const hidden = [];
+        all_mermaids.forEach((el) => {
+            // offsetParent is null for display:none ancestors.
+            // getClientRects().length > 0 catches position:fixed elements
+            // (which also have null offsetParent but are still visible).
+            if (el.offsetParent !== null || el.getClientRects().length > 0) {
+                visible.push(el);
+            } else {
+                hidden.push(el);
+                el.setAttribute('data-mermaid-deferred', 'true');
+            }
+        });
+
+        if (visible.length > 0) {
+            try {
+                await mermaid.run({ nodes: visible });
+            } catch (e) {
+                console.error("Mermaid rendering failed:", e);
+            }
+        }
+
+        // Lazily render hidden elements when they become visible.
+        // Uses a promise chain (_renderQueue) to serialize rendering,
+        // since IntersectionObserver may report multiple entries at once
+        // and mermaid.run() is not safe to call concurrently.
+        if (hidden.length > 0) {
+            if (typeof IntersectionObserver === 'undefined') {
+                console.warn("IntersectionObserver not available; hidden mermaid diagrams will not render.");
+            } else {
+                _renderQueue = Promise.resolve();
+                _lazyObserver = new IntersectionObserver((entries) => {
+                    for (const entry of entries) {
+                        if (entry.isIntersecting && entry.target.getAttribute("data-processed") !== "true") {
+                            _lazyObserver.unobserve(entry.target);
+                            const el = entry.target;
+                            _renderQueue = _renderQueue.then(async () => {
+                                try {
+                                    await mermaid.run({ nodes: [el] });
+                                    el.removeAttribute('data-mermaid-deferred');
+                                    // Apply zoom to the now-rendered diagram, matching
+                                    // the decoration visible diagrams receive.
+                                    if (false) {
+                                        addZoomToSvgs(d3.selectAll("").select(function() {
+                                            return this.querySelector("svg");
+                                        }));
+                                    }
+                                } catch (e) {
+                                    console.error("Mermaid deferred rendering failed:", e);
+                                    el.removeAttribute('data-mermaid-deferred');
+                                    el.setAttribute('data-mermaid-render-failed', 'true');
+                                }
+                            });
+                        }
+                    }
+                });
+                hidden.forEach((el) => _lazyObserver.observe(el));
+            }
+        }
+    }
+
+    all_mermaids = document.querySelectorAll(".mermaid");
+    // Exclude deferred (hidden) and render-failed elements from completion checks
+    const mermaids_active = document.querySelectorAll(".mermaid:not([data-mermaid-deferred]):not([data-mermaid-render-failed])");
+    const mermaids_processed = document.querySelectorAll(".mermaid:not([data-mermaid-deferred]):not([data-mermaid-render-failed])[data-processed='true']");
+
+    if (false) {
+        const mermaids_to_add_zoom = 0 === -1 ? mermaids_active.length : 0;
+        if(mermaids_to_add_zoom > 0) {
+            var svgs = d3.selectAll("").select(function() {
+                return this.querySelector("svg");
+            });
+            // Wait until every active (visible) diagram has rendered. Deferred
+            // diagrams are excluded, so a fixed d3_node_count that counts a
+            // hidden diagram no longer loops forever waiting for its SVG.
+            if(mermaids_active.length !== mermaids_processed.length) {
+                setTimeout(() => runMermaid(false), 200);
+                return;
+            }
+            addZoomToSvgs(svgs);
+        }
+    } else if(mermaids_active.length !== mermaids_processed.length) {
+        // Wait for mermaid to process all diagrams
+        setTimeout(() => runMermaid(false), 200);
+        return;
+    }
+
+    // Stop here if not adding fullscreen capability
+    if (!true) return;
+
+    if (modal !== null ) {
+        // Destroy existing modal
+        modal.remove();
+        modal = null;
+        modalContent = null;
+    }
+
+    modal = document.createElement('div');
+    modal.className = 'mermaid-fullscreen-modal' + (darkTheme ? ' dark-theme' : '');
+    modal.setAttribute('role', 'dialog');
+    modal.setAttribute('aria-modal', 'true');
+    modal.setAttribute('aria-label', 'Fullscreen diagram viewer');
+    modal.innerHTML = `
+        <button class="mermaid-fullscreen-close${darkTheme ? ' dark-theme' : ''}" aria-label="Close fullscreen">✕</button>
+        <div class="mermaid-container-fullscreen${darkTheme ? ' dark-theme' : ''}"></div>
+    `;
+    document.body.appendChild(modal);
+
+    modalContent = modal.querySelector('.mermaid-container-fullscreen');
+    const closeBtn = modal.querySelector('.mermaid-fullscreen-close');
+
+    closeModal = () => {
+        modal.classList.remove('active');
+        modalContent.innerHTML = '';
+        document.body.style.overflow = ''
+        window.scrollTo({left: previousScrollOffset[0], top: previousScrollOffset[1], behavior: 'instant'});
+    };
+
+    closeBtn.addEventListener('click', closeModal);
+    modal.addEventListener('click', (e) => {
+        if (e.target === modal) closeModal();
+    });
+    document.querySelectorAll('.mermaid').forEach((mermaidDiv) => {
+        if (mermaidDiv.parentNode.classList.contains('mermaid-container') ||
+            mermaidDiv.closest('.mermaid-fullscreen-modal')) {
+            // Already processed, adjust button class if needed
+            const existingBtn = mermaidDiv.parentNode.querySelector('.mermaid-fullscreen-btn');
+            if (existingBtn) {
+                existingBtn.className = 'mermaid-fullscreen-btn' + (darkTheme ? ' dark-theme' : '');
+            }
+            return;
+        }
+
+        const container = document.createElement('div');
+        container.className = 'mermaid-container';
+        mermaidDiv.parentNode.insertBefore(container, mermaidDiv);
+        container.appendChild(mermaidDiv);
+
+        const fullscreenBtn = document.createElement('button');
+        fullscreenBtn.className = 'mermaid-fullscreen-btn' + (darkTheme ? ' dark-theme' : '');
+        fullscreenBtn.setAttribute('aria-label', 'View diagram in fullscreen');
+        fullscreenBtn.textContent = "\u26f6";
+        fullscreenBtn.style.opacity = "50%";
+
+        // Calculate dynamic position based on diagram's margin and padding
+        const diagramStyle = window.getComputedStyle(mermaidDiv);
+        const marginTop = parseFloat(diagramStyle.marginTop) || 0;
+        const marginRight = parseFloat(diagramStyle.marginRight) || 0;
+        const paddingTop = parseFloat(diagramStyle.paddingTop) || 0;
+        const paddingRight = parseFloat(diagramStyle.paddingRight) || 0;
+        fullscreenBtn.style.top = `${marginTop + paddingTop + 4}px`;
+        fullscreenBtn.style.right = `${marginRight + paddingRight + 4}px`;
+
+        fullscreenBtn.addEventListener('click', () => {
+            previousScrollOffset = [window.scrollX, window.scrollY];
+            const clone = mermaidDiv.cloneNode(true);
+            modalContent.innerHTML = '';
+            modalContent.appendChild(clone);
+
+            const svg = clone.querySelector('svg');
+            if (svg) {
+                svg.removeAttribute('width');
+                svg.removeAttribute('height');
+                svg.style.width = '100%';
+                svg.style.height = 'auto';
+                svg.style.maxWidth = '100%';
+                svg.style.display = 'block';
+
+                if (false) {
+                    setTimeout(() => {
+                        const g = svg.querySelector('g');
+                        if (g) {
+                            var svgD3 = d3.select(svg);
+                            svgD3.html("<g class='wrapper'>" + svgD3.html() + "</g>");
+                            var inner = svgD3.select("g");
+                            var zoom = d3.zoom().on("zoom", function(event) {
+                                inner.attr("transform", event.transform);
+                            });
+                            svgD3.call(zoom);
+                        }
+                    }, 100);
+                }
+            }
+
+            modal.classList.add('active');
+            document.body.style.overflow = 'hidden';
+        });
+        container.appendChild(fullscreenBtn);
+    });
+};
+
+
+
+const load = async () => {
+    initStyles();
+
+
+    await runMermaid(true);
+
+    const reRunIfThemeChanges = async () => {
+        const newDarkTheme = isDarkTheme();
+        if (newDarkTheme !== darkTheme) {
+            darkTheme = newDarkTheme;
+            console.log("Theme change detected, re-running mermaid with", darkTheme ? "dark" : "default", "theme");
+            await mermaid.initialize(
+                {...{"startOnLoad": false},
+                ...{ darkMode: darkTheme, theme: darkTheme ? "dark" : "default" },
+                }
+            );
+            await runMermaid(true);
+        }
+    };
+
+    // Update theme classes when theme changes
+    const themeObserver = new MutationObserver(reRunIfThemeChanges);
+    themeObserver.observe(document.documentElement, {
+        attributes: true,
+        attributeFilter: ['class', 'style', 'data-theme']
+    });
+    themeObserver.observe(document.body, {
+        attributes: true,
+        attributeFilter: ['class', 'style', 'data-theme']
+    });
+};
+
+
+
+
+
+console.log("Initializing mermaid with", darkTheme ? "dark" : "default", "theme");
+mermaid.initialize(
+    {...{"startOnLoad": false},
+    ...{ darkMode: darkTheme, theme: darkTheme ? "dark" : "default" },
+    }
+);
+
+window.addEventListener("load", load);
+window.runMermaid = runMermaid;</script>
+    <script src="../../_static/js/theme.js"></script>
+    <link rel="index" title="Index" href="../../genindex.html" />
+    <link rel="search" title="Search" href="../../search.html" /> 
+</head>
+
+<body class="wy-body-for-nav"> 
+  <div class="wy-grid-for-nav">
+    <nav data-toggle="wy-nav-shift" class="wy-nav-side">
+      <div class="wy-side-scroll">
+        <div class="wy-side-nav-search" >
+
+          
+          
+          <a href="../../index.html" class="icon icon-home">
+            Research Helpers
+          </a>
+<div role="search">
+  <form id="rtd-search-form" class="wy-form" action="../../search.html" method="get">
+    <input type="text" name="q" placeholder="Search docs" aria-label="Search docs" />
+    <input type="hidden" name="check_keywords" value="yes" />
+    <input type="hidden" name="area" value="default" />
+  </form>
+</div>
+        </div><div class="wy-menu wy-menu-vertical" data-spy="affix" role="navigation" aria-label="Navigation menu">
+              <p class="caption" role="heading"><span class="caption-text">Documentation</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="../../configuration.html">Configuration</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="../../configuration.html#three-layers-of-resolution">Three Layers of Resolution</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../configuration.html#complete-example">Complete Example</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../configuration.html#subsections">Subsections</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="../../configuration.html#paper"><code class="docutils literal notranslate"><span class="pre">paper</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../configuration.html#units">Units</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../configuration.html#figures"><code class="docutils literal notranslate"><span class="pre">figures</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../configuration.html#log"><code class="docutils literal notranslate"><span class="pre">log</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../configuration.html#sweep"><code class="docutils literal notranslate"><span class="pre">sweep</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../configuration.html#arxiv"><code class="docutils literal notranslate"><span class="pre">arxiv</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../configuration.html#latex"><code class="docutils literal notranslate"><span class="pre">latex</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../configuration.html#floats"><code class="docutils literal notranslate"><span class="pre">floats</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../configuration.html#documents"><code class="docutils literal notranslate"><span class="pre">documents</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../configuration.html#without-the-manuscript">Without the Manuscript</a></li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="../../configuration.html#checking-the-resolution-of-settings">Checking the Resolution of Settings</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../configuration.html#overriding-the-root">Overriding the Root</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../configuration.html#reading-settings">Reading Settings</a></li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="../../guide/index.html">Guides</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="../../guide/generated-table.html">Adding a Generated Table</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="../../guide/generated-table.html#wiring-the-project">1. Wiring the Project</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../guide/generated-table.html#writing-the-emitter">2. Writing the Emitter</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../guide/generated-table.html#referencing-the-table-from-the-paper">3. Referencing the Table from the Paper</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../guide/generated-table.html#building-the-table">4. Building the Table</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../guide/generated-table.html#installing-the-table">5. Installing the Table</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../guide/generated-table.html#scenarios-covered-by-the-check">6. Scenarios Covered by the Check</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../guide/generated-table.html#the-check-in-continuous-integration">7. The Check in Continuous Integration</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../guide/generated-table.html#publishing-the-floats-without-the-paper">8. Publishing the Floats Without the Paper</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../guide/generated-table.html#figures">Figures</a></li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="../../guide/prose.html">Numbers in the Prose</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="../../guide/prose.html#registering-a-sentence">Registering a Sentence</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../guide/prose.html#the-check">The Check</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../guide/prose.html#known-discrepancies">Known Discrepancies</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../guide/prose.html#finding-untraced-values">Finding Untraced Values</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../guide/prose.html#in-a-test-suite">In a Test Suite</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../guide/prose.html#more-than-one-document">More Than One Document</a></li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="../../guide/documents.html">Several Documents</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="../../guide/documents.html#configuring-a-second-document">Configuring a Second Document</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../guide/documents.html#one-document-per-manuscript">One <code class="docutils literal notranslate"><span class="pre">Document</span></code> per Manuscript</a></li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="../../guide/readme.html">Tables and Figures in a README</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="../../guide/readme.html#wiring-the-readme">1. Wiring the README</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../guide/readme.html#writing-the-emitters">2. Writing the Emitters</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../guide/readme.html#placing-the-table-in-the-readme">3. Placing the Table in the README</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../guide/readme.html#installing">4. Installing</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../guide/readme.html#checking">5. Checking</a></li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="../../guide/results.html">Result Files</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="../../guide/results.html#registering-the-commands">Registering the Commands</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../guide/results.html#reading-a-result">Reading a Result</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../guide/results.html#checking-the-commands">Checking the Commands</a></li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="../../guide/figures.html">Figures</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="../../guide/figures.html#profiles">Profiles</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../guide/figures.html#scoped-styling">Scoped Styling</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../guide/figures.html#maths-in-the-figure-s-font">Maths in the Figure’s Font</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../guide/figures.html#figures-outside-pyplot">Figures Outside pyplot</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../guide/figures.html#saving-versus-rendering">Saving Versus Rendering</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../guide/figures.html#fitting-the-horizontal-axis">Fitting the Horizontal Axis</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../guide/figures.html#checking-the-current-settings">Checking the Current Settings</a></li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="../../guide/tables.html">LaTeX Tables</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="../../guide/tables.html#assembling">Assembling</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../guide/tables.html#the-helpers">The Helpers</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../guide/tables.html#groups-of-rows-and-spanning-headings">Groups of Rows and Spanning Headings</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../guide/tables.html#maths-in-the-table-s-typeface">Maths in the Table’s Typeface</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../guide/tables.html#reading-a-table-back">Reading a Table Back</a></li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="../../guide/placement.html">Float Placement</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="../../guide/placement.html#placing-a-document-s-tables">Placing a Document’s Tables</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../guide/placement.html#wrapped-floats-beside-headings">Wrapped Floats Beside Headings</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../guide/placement.html#auditing-the-layout">Auditing the Layout</a></li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="../../guide/sweeps.html">Parameter Sweeps</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="../../guide/sweeps.html#defining-the-sweep">Defining the Sweep</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../guide/sweeps.html#configuring-the-grid">Configuring the Grid</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../guide/sweeps.html#planning">Planning</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../guide/sweeps.html#running">Running</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../guide/sweeps.html#status">Status</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../guide/sweeps.html#collecting">Collecting</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../guide/sweeps.html#artefacts">Artefacts</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../guide/sweeps.html#aggregating-several-runs">Aggregating Several Runs</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../guide/sweeps.html#sizing-the-array">Sizing the Array</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../guide/sweeps.html#a-project-s-own-manifest">A Project’s Own Manifest</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../guide/sweeps.html#a-project-s-own-options">A Project’s Own Options</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../guide/sweeps.html#submitting">Submitting</a></li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="../../guide/queues.html">Many Sweeps Through Few Arrays</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="../../guide/queues.html#planning-the-campaign">Planning the Campaign</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../guide/queues.html#writing-the-queue">Writing the Queue</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../guide/queues.html#running-the-queue">Running the Queue</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../guide/queues.html#resuming">Resuming</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../guide/queues.html#elements-that-ran-twice">Elements That Ran Twice</a></li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="../../guide/cluster.html">Cluster Jobs</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="../../guide/cluster.html#safeguards-in-the-templates">Safeguards in the Templates</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../guide/cluster.html#single-jobs">Single Jobs</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../guide/cluster.html#resubmitting">Resubmitting</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../guide/cluster.html#accounting">Accounting</a></li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="../../guide/submission.html">arXiv and Zenodo</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="../../guide/submission.html#arxiv">arXiv</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../guide/submission.html#reproducible-archives">Reproducible Archives</a></li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="../../guide/logging.html">Logging</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="../../guide/logging.html#setup">Setup</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../guide/logging.html#console-and-file-levels">Console and File Levels</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../guide/logging.html#other-libraries">Other Libraries</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../guide/logging.html#colour">Colour</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../guide/logging.html#multiple-concurrent-log-files">Multiple Concurrent Log Files</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../guide/logging.html#progress-bars">Progress Bars</a></li>
+</ul>
+</li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="../../api/index.html">Reference</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="../../api/project.html"><code class="docutils literal notranslate"><span class="pre">research_helpers.project</span></code></a><ul>
+<li class="toctree-l3"><a class="reference internal" href="../../api/project.html#research_helpers.project.ConfigWarning"><code class="docutils literal notranslate"><span class="pre">ConfigWarning</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../api/project.html#research_helpers.project.ProjectRootNotFoundError"><code class="docutils literal notranslate"><span class="pre">ProjectRootNotFoundError</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../api/project.html#research_helpers.project.PaperSettings"><code class="docutils literal notranslate"><span class="pre">PaperSettings</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../api/project.html#research_helpers.project.FigureSettings"><code class="docutils literal notranslate"><span class="pre">FigureSettings</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../api/project.html#research_helpers.project.LogSettings"><code class="docutils literal notranslate"><span class="pre">LogSettings</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../api/project.html#research_helpers.project.SweepSettings"><code class="docutils literal notranslate"><span class="pre">SweepSettings</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../api/project.html#research_helpers.project.ArxivSettings"><code class="docutils literal notranslate"><span class="pre">ArxivSettings</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../api/project.html#research_helpers.project.LatexSettings"><code class="docutils literal notranslate"><span class="pre">LatexSettings</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../api/project.html#research_helpers.project.FloatSettings"><code class="docutils literal notranslate"><span class="pre">FloatSettings</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../api/project.html#research_helpers.project.Project"><code class="docutils literal notranslate"><span class="pre">Project</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../api/project.html#research_helpers.project.current_project"><code class="docutils literal notranslate"><span class="pre">current_project()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../api/project.html#research_helpers.project.resolve"><code class="docutils literal notranslate"><span class="pre">resolve()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../api/project.html#research_helpers.project.find_project_root"><code class="docutils literal notranslate"><span class="pre">find_project_root()</span></code></a></li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="../../api/build.html"><code class="docutils literal notranslate"><span class="pre">research_helpers.build</span></code></a><ul>
+<li class="toctree-l3"><a class="reference internal" href="../../api/build.html#research_helpers.build.Kind"><code class="docutils literal notranslate"><span class="pre">Kind</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../api/build.html#research_helpers.build.Artefact"><code class="docutils literal notranslate"><span class="pre">Artefact</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../api/build.html#research_helpers.build.Drift"><code class="docutils literal notranslate"><span class="pre">Drift</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../api/build.html#research_helpers.build.Registry"><code class="docutils literal notranslate"><span class="pre">Registry</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../api/build.html#research_helpers.build.Document"><code class="docutils literal notranslate"><span class="pre">Document</span></code></a></li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="../../api/results.html"><code class="docutils literal notranslate"><span class="pre">research_helpers.results</span></code></a><ul>
+<li class="toctree-l3"><a class="reference internal" href="../../api/results.html#research_helpers.results.MissingResultError"><code class="docutils literal notranslate"><span class="pre">MissingResultError</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../api/results.html#research_helpers.results.Results"><code class="docutils literal notranslate"><span class="pre">Results</span></code></a></li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="../../api/prose.html"><code class="docutils literal notranslate"><span class="pre">research_helpers.prose</span></code></a><ul>
+<li class="toctree-l3"><a class="reference internal" href="../../api/prose.html#research_helpers.prose.normalise_prose"><code class="docutils literal notranslate"><span class="pre">normalise_prose()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../api/prose.html#research_helpers.prose.ProseNumber"><code class="docutils literal notranslate"><span class="pre">ProseNumber</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../api/prose.html#research_helpers.prose.Mismatch"><code class="docutils literal notranslate"><span class="pre">Mismatch</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../api/prose.html#research_helpers.prose.ProseCheck"><code class="docutils literal notranslate"><span class="pre">ProseCheck</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../api/prose.html#research_helpers.prose.Occurrence"><code class="docutils literal notranslate"><span class="pre">Occurrence</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../api/prose.html#research_helpers.prose.ProseRegistry"><code class="docutils literal notranslate"><span class="pre">ProseRegistry</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../api/prose.html#research_helpers.prose.audit"><code class="docutils literal notranslate"><span class="pre">audit()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../api/prose.html#research_helpers.prose.audit_report"><code class="docutils literal notranslate"><span class="pre">audit_report()</span></code></a></li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="../../api/latex.html"><code class="docutils literal notranslate"><span class="pre">research_helpers.latex</span></code></a><ul>
+<li class="toctree-l3"><a class="reference internal" href="../../api/latex.html#research_helpers.latex.table"><code class="docutils literal notranslate"><span class="pre">table()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../api/latex.html#research_helpers.latex.header"><code class="docutils literal notranslate"><span class="pre">header()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../api/latex.html#research_helpers.latex.rule"><code class="docutils literal notranslate"><span class="pre">rule()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../api/latex.html#research_helpers.latex.grouped_rows"><code class="docutils literal notranslate"><span class="pre">grouped_rows()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../api/latex.html#research_helpers.latex.spanning"><code class="docutils literal notranslate"><span class="pre">spanning()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../api/latex.html#research_helpers.latex.place"><code class="docutils literal notranslate"><span class="pre">place()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../api/latex.html#research_helpers.latex.check_placement"><code class="docutils literal notranslate"><span class="pre">check_placement()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../api/latex.html#research_helpers.latex.packages"><code class="docutils literal notranslate"><span class="pre">packages()</span></code></a></li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="../../api/numbers.html"><code class="docutils literal notranslate"><span class="pre">research_helpers.numbers</span></code></a><ul>
+<li class="toctree-l3"><a class="reference internal" href="../../api/numbers.html#research_helpers.numbers.half_up"><code class="docutils literal notranslate"><span class="pre">half_up()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../api/numbers.html#research_helpers.numbers.bare"><code class="docutils literal notranslate"><span class="pre">bare()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../api/numbers.html#research_helpers.numbers.dash_range"><code class="docutils literal notranslate"><span class="pre">dash_range()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../api/numbers.html#research_helpers.numbers.minus"><code class="docutils literal notranslate"><span class="pre">minus()</span></code></a></li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="../../api/markdown.html"><code class="docutils literal notranslate"><span class="pre">research_helpers.markdown</span></code></a><ul>
+<li class="toctree-l3"><a class="reference internal" href="../../api/markdown.html#research_helpers.markdown.Flavour"><code class="docutils literal notranslate"><span class="pre">Flavour</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../api/markdown.html#research_helpers.markdown.table"><code class="docutils literal notranslate"><span class="pre">table()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../api/markdown.html#research_helpers.markdown.begin_marker"><code class="docutils literal notranslate"><span class="pre">begin_marker()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../api/markdown.html#research_helpers.markdown.end_marker"><code class="docutils literal notranslate"><span class="pre">end_marker()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../api/markdown.html#research_helpers.markdown.is_markdown"><code class="docutils literal notranslate"><span class="pre">is_markdown()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../api/markdown.html#research_helpers.markdown.MalformedBlockError"><code class="docutils literal notranslate"><span class="pre">MalformedBlockError</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../api/markdown.html#research_helpers.markdown.Block"><code class="docutils literal notranslate"><span class="pre">Block</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../api/markdown.html#research_helpers.markdown.blocks"><code class="docutils literal notranslate"><span class="pre">blocks()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../api/markdown.html#research_helpers.markdown.embed"><code class="docutils literal notranslate"><span class="pre">embed()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../api/markdown.html#research_helpers.markdown.filled"><code class="docutils literal notranslate"><span class="pre">filled()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../api/markdown.html#research_helpers.markdown.same"><code class="docutils literal notranslate"><span class="pre">same()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../api/markdown.html#research_helpers.markdown.visible"><code class="docutils literal notranslate"><span class="pre">visible()</span></code></a></li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="../../api/textmath.html"><code class="docutils literal notranslate"><span class="pre">research_helpers.textmath</span></code></a><ul>
+<li class="toctree-l3"><a class="reference internal" href="../../api/textmath.html#research_helpers.textmath.UnsupportedMathError"><code class="docutils literal notranslate"><span class="pre">UnsupportedMathError</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../api/textmath.html#research_helpers.textmath.render"><code class="docutils literal notranslate"><span class="pre">render()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../api/textmath.html#research_helpers.textmath.to_text"><code class="docutils literal notranslate"><span class="pre">to_text()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../api/textmath.html#research_helpers.textmath.convert"><code class="docutils literal notranslate"><span class="pre">convert()</span></code></a></li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="../../api/floats.html"><code class="docutils literal notranslate"><span class="pre">research_helpers.floats</span></code></a><ul>
+<li class="toctree-l3"><a class="reference internal" href="../../api/floats.html#research_helpers.floats.Placed"><code class="docutils literal notranslate"><span class="pre">Placed</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../api/floats.html#research_helpers.floats.Audit"><code class="docutils literal notranslate"><span class="pre">Audit</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../api/floats.html#research_helpers.floats.audit"><code class="docutils literal notranslate"><span class="pre">audit()</span></code></a></li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="../../api/display.html"><code class="docutils literal notranslate"><span class="pre">research_helpers.display</span></code></a><ul>
+<li class="toctree-l3"><a class="reference internal" href="../../api/display.html#research_helpers.display.Row"><code class="docutils literal notranslate"><span class="pre">Row</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../api/display.html#research_helpers.display.Table"><code class="docutils literal notranslate"><span class="pre">Table</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../api/display.html#research_helpers.display.parse"><code class="docutils literal notranslate"><span class="pre">parse()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../api/display.html#research_helpers.display.show"><code class="docutils literal notranslate"><span class="pre">show()</span></code></a></li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="../../api/figures.html"><code class="docutils literal notranslate"><span class="pre">research_helpers.figures</span></code></a><ul>
+<li class="toctree-l3"><a class="reference internal" href="../../api/figures.html#research_helpers.figures.current_settings"><code class="docutils literal notranslate"><span class="pre">current_settings()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../api/figures.html#research_helpers.figures.apply_style"><code class="docutils literal notranslate"><span class="pre">apply_style()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../api/figures.html#research_helpers.figures.style"><code class="docutils literal notranslate"><span class="pre">style()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../api/figures.html#research_helpers.figures.subplots"><code class="docutils literal notranslate"><span class="pre">subplots()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../api/figures.html#research_helpers.figures.save"><code class="docutils literal notranslate"><span class="pre">save()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../api/figures.html#research_helpers.figures.render"><code class="docutils literal notranslate"><span class="pre">render()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../api/figures.html#research_helpers.figures.reproducible_png"><code class="docutils literal notranslate"><span class="pre">reproducible_png()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../api/figures.html#research_helpers.figures.fit_x"><code class="docutils literal notranslate"><span class="pre">fit_x()</span></code></a></li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="../../api/arxiv.html"><code class="docutils literal notranslate"><span class="pre">research_helpers.arxiv</span></code></a><ul>
+<li class="toctree-l3"><a class="reference internal" href="../../api/arxiv.html#research_helpers.arxiv.manifest"><code class="docutils literal notranslate"><span class="pre">manifest()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../api/arxiv.html#research_helpers.arxiv.unused"><code class="docutils literal notranslate"><span class="pre">unused()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../api/arxiv.html#research_helpers.arxiv.bbl_format"><code class="docutils literal notranslate"><span class="pre">bbl_format()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../api/arxiv.html#research_helpers.arxiv.check"><code class="docutils literal notranslate"><span class="pre">check()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../api/arxiv.html#research_helpers.arxiv.warnings"><code class="docutils literal notranslate"><span class="pre">warnings()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../api/arxiv.html#research_helpers.arxiv.build"><code class="docutils literal notranslate"><span class="pre">build()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../api/arxiv.html#research_helpers.arxiv.pack"><code class="docutils literal notranslate"><span class="pre">pack()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../api/arxiv.html#research_helpers.arxiv.preview"><code class="docutils literal notranslate"><span class="pre">preview()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../api/arxiv.html#research_helpers.arxiv.report"><code class="docutils literal notranslate"><span class="pre">report()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../api/arxiv.html#research_helpers.arxiv.UnsupportedTeXError"><code class="docutils literal notranslate"><span class="pre">UnsupportedTeXError</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../api/arxiv.html#research_helpers.arxiv.Form"><code class="docutils literal notranslate"><span class="pre">Form</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../api/arxiv.html#research_helpers.arxiv.form"><code class="docutils literal notranslate"><span class="pre">form()</span></code></a></li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="../../api/archive.html"><code class="docutils literal notranslate"><span class="pre">research_helpers.archive</span></code></a><ul>
+<li class="toctree-l3"><a class="reference internal" href="../../api/archive.html#research_helpers.archive.digest"><code class="docutils literal notranslate"><span class="pre">digest()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../api/archive.html#research_helpers.archive.normalise"><code class="docutils literal notranslate"><span class="pre">normalise()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../api/archive.html#research_helpers.archive.write_archive"><code class="docutils literal notranslate"><span class="pre">write_archive()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../api/archive.html#research_helpers.archive.archive_directory"><code class="docutils literal notranslate"><span class="pre">archive_directory()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../api/archive.html#research_helpers.archive.write_checksums"><code class="docutils literal notranslate"><span class="pre">write_checksums()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../api/archive.html#research_helpers.archive.read_checksums"><code class="docutils literal notranslate"><span class="pre">read_checksums()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../api/archive.html#research_helpers.archive.Verification"><code class="docutils literal notranslate"><span class="pre">Verification</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../api/archive.html#research_helpers.archive.verify_checksums"><code class="docutils literal notranslate"><span class="pre">verify_checksums()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../api/archive.html#research_helpers.archive.member_checksums"><code class="docutils literal notranslate"><span class="pre">member_checksums()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../api/archive.html#research_helpers.archive.unpack"><code class="docutils literal notranslate"><span class="pre">unpack()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../api/archive.html#research_helpers.archive.dist"><code class="docutils literal notranslate"><span class="pre">dist()</span></code></a></li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="../../api/zenodo.html"><code class="docutils literal notranslate"><span class="pre">research_helpers.zenodo</span></code></a><ul>
+<li class="toctree-l3"><a class="reference internal" href="../../api/zenodo.html#research_helpers.zenodo.RecordFile"><code class="docutils literal notranslate"><span class="pre">RecordFile</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../api/zenodo.html#research_helpers.zenodo.record_id"><code class="docutils literal notranslate"><span class="pre">record_id()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../api/zenodo.html#research_helpers.zenodo.fetch_record"><code class="docutils literal notranslate"><span class="pre">fetch_record()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../api/zenodo.html#research_helpers.zenodo.record_files"><code class="docutils literal notranslate"><span class="pre">record_files()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../api/zenodo.html#research_helpers.zenodo.describe"><code class="docutils literal notranslate"><span class="pre">describe()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../api/zenodo.html#research_helpers.zenodo.download"><code class="docutils literal notranslate"><span class="pre">download()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../api/zenodo.html#research_helpers.zenodo.fetch"><code class="docutils literal notranslate"><span class="pre">fetch()</span></code></a></li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="../../api/log.html"><code class="docutils literal notranslate"><span class="pre">research_helpers.log</span></code></a><ul>
+<li class="toctree-l3"><a class="reference internal" href="../../api/log.html#research_helpers.log.get_logger"><code class="docutils literal notranslate"><span class="pre">get_logger()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../api/log.html#research_helpers.log.reset_logging"><code class="docutils literal notranslate"><span class="pre">reset_logging()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../api/log.html#research_helpers.log.set_log_file"><code class="docutils literal notranslate"><span class="pre">set_log_file()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../api/log.html#research_helpers.log.setup_logging"><code class="docutils literal notranslate"><span class="pre">setup_logging()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../api/log.html#research_helpers.log.Renderer"><code class="docutils literal notranslate"><span class="pre">Renderer</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../api/log.html#research_helpers.log.MultiFileHandler"><code class="docutils literal notranslate"><span class="pre">MultiFileHandler</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../api/log.html#research_helpers.log.LoggingTqdm"><code class="docutils literal notranslate"><span class="pre">LoggingTqdm</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../api/log.html#research_helpers.log.progress"><code class="docutils literal notranslate"><span class="pre">progress()</span></code></a></li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="../../api/sweep.html"><code class="docutils literal notranslate"><span class="pre">research_helpers.sweep</span></code></a><ul>
+<li class="toctree-l3"><a class="reference internal" href="../../api/sweep.html#research_helpers.sweep.aggregate_runs"><code class="docutils literal notranslate"><span class="pre">aggregate_runs()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../api/sweep.html#research_helpers.sweep.array_spec"><code class="docutils literal notranslate"><span class="pre">array_spec()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../api/sweep.html#research_helpers.sweep.collect_results"><code class="docutils literal notranslate"><span class="pre">collect_results()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../api/sweep.html#research_helpers.sweep.leading_columns"><code class="docutils literal notranslate"><span class="pre">leading_columns()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../api/sweep.html#research_helpers.sweep.missing_task_indices"><code class="docutils literal notranslate"><span class="pre">missing_task_indices()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../api/sweep.html#research_helpers.sweep.read_parts"><code class="docutils literal notranslate"><span class="pre">read_parts()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../api/sweep.html#research_helpers.sweep.run_status"><code class="docutils literal notranslate"><span class="pre">run_status()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../api/sweep.html#research_helpers.sweep.write_parquet"><code class="docutils literal notranslate"><span class="pre">write_parquet()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../api/sweep.html#research_helpers.sweep.Manifest"><code class="docutils literal notranslate"><span class="pre">Manifest</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../api/sweep.html#research_helpers.sweep.SweepManifest"><code class="docutils literal notranslate"><span class="pre">SweepManifest</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../api/sweep.html#research_helpers.sweep.combination_id"><code class="docutils literal notranslate"><span class="pre">combination_id()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../api/sweep.html#research_helpers.sweep.expand_grid"><code class="docutils literal notranslate"><span class="pre">expand_grid()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../api/sweep.html#research_helpers.sweep.restore_tuples"><code class="docutils literal notranslate"><span class="pre">restore_tuples()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../api/sweep.html#research_helpers.sweep.slice_bounds"><code class="docutils literal notranslate"><span class="pre">slice_bounds()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../api/sweep.html#research_helpers.sweep.Unit"><code class="docutils literal notranslate"><span class="pre">Unit</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../api/sweep.html#research_helpers.sweep.build_units"><code class="docutils literal notranslate"><span class="pre">build_units()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../api/sweep.html#research_helpers.sweep.chunk"><code class="docutils literal notranslate"><span class="pre">chunk()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../api/sweep.html#research_helpers.sweep.expand_run_dirs"><code class="docutils literal notranslate"><span class="pre">expand_run_dirs()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../api/sweep.html#research_helpers.sweep.quarantine"><code class="docutils literal notranslate"><span class="pre">quarantine()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../api/sweep.html#research_helpers.sweep.read_plan_list"><code class="docutils literal notranslate"><span class="pre">read_plan_list()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../api/sweep.html#research_helpers.sweep.read_units"><code class="docutils literal notranslate"><span class="pre">read_units()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../api/sweep.html#research_helpers.sweep.select_run_dirs"><code class="docutils literal notranslate"><span class="pre">select_run_dirs()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../api/sweep.html#research_helpers.sweep.shuffled"><code class="docutils literal notranslate"><span class="pre">shuffled()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../api/sweep.html#research_helpers.sweep.write_queues"><code class="docutils literal notranslate"><span class="pre">write_queues()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../api/sweep.html#research_helpers.sweep.artefact_path"><code class="docutils literal notranslate"><span class="pre">artefact_path()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../api/sweep.html#research_helpers.sweep.completed_ids"><code class="docutils literal notranslate"><span class="pre">completed_ids()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../api/sweep.html#research_helpers.sweep.jsonable"><code class="docutils literal notranslate"><span class="pre">jsonable()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../api/sweep.html#research_helpers.sweep.read_artefact"><code class="docutils literal notranslate"><span class="pre">read_artefact()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../api/sweep.html#research_helpers.sweep.run_slice"><code class="docutils literal notranslate"><span class="pre">run_slice()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../api/sweep.html#research_helpers.sweep.task_index_from_env"><code class="docutils literal notranslate"><span class="pre">task_index_from_env()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../api/sweep.html#research_helpers.sweep.Interval"><code class="docutils literal notranslate"><span class="pre">Interval</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../api/sweep.html#research_helpers.sweep.confidence_interval"><code class="docutils literal notranslate"><span class="pre">confidence_interval()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../api/sweep.html#research_helpers.sweep.student_t_quantile"><code class="docutils literal notranslate"><span class="pre">student_t_quantile()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../api/sweep.html#research_helpers.sweep.Sweep"><code class="docutils literal notranslate"><span class="pre">Sweep</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../api/sweep.html#research_helpers.sweep.estimate_runtime"><code class="docutils literal notranslate"><span class="pre">estimate_runtime()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../api/sweep.html#research_helpers.sweep.read_config"><code class="docutils literal notranslate"><span class="pre">read_config()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../api/sweep.html#module-research_helpers.sweep.stats"><code class="docutils literal notranslate"><span class="pre">research_helpers.sweep.stats</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../api/sweep.html#research-helpers-sweep-queue"><code class="docutils literal notranslate"><span class="pre">research_helpers.sweep.queue</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../api/sweep.html#research-helpers-sweep-accounting"><code class="docutils literal notranslate"><span class="pre">research_helpers.sweep.accounting</span></code></a></li>
+</ul>
+</li>
+</ul>
+</li>
+</ul>
+
+        </div>
+      </div>
+    </nav>
+
+    <section data-toggle="wy-nav-shift" class="wy-nav-content-wrap"><nav class="wy-nav-top" aria-label="Mobile navigation menu" >
+          <i data-toggle="wy-nav-top" class="fa fa-bars"></i>
+          <a href="../../index.html">Research Helpers</a>
+      </nav>
+
+      <div class="wy-nav-content">
+        <div class="rst-content">
+          <div role="navigation" aria-label="Page navigation">
+  <ul class="wy-breadcrumbs">
+      <li><a href="../../index.html" class="icon icon-home" aria-label="Home"></a></li>
+          <li class="breadcrumb-item"><a href="../index.html">Module code</a></li>
+      <li class="breadcrumb-item active">research_helpers.markdown</li>
+      <li class="wy-breadcrumbs-aside">
+      </li>
+  </ul>
+  <hr/>
+</div>
+          <div role="main" class="document" itemscope="itemscope" itemtype="http://schema.org/Article">
+           <div itemprop="articleBody">
+             
+  <h1>Source code for research_helpers.markdown</h1><div class="highlight"><pre>
+<span></span><span class="sd">"""Assemble Markdown tables from data, and keep each in its place inside a Markdown document such as a README.</span>
+
+<span class="sd">A Markdown file cannot include another, so a generated table lives inside the document, between two markers on lines</span>
+<span class="sd">of their own:</span>
+
+<span class="sd">    &lt;!-- research-helpers: tab:scores (generated: edit its emitter, not this table) --&gt;</span>
+<span class="sd">    | Model | F1 |</span>
+<span class="sd">    |---|---:|</span>
+<span class="sd">    | Ours | .82 |</span>
+<span class="sd">    &lt;!-- research-helpers: end tab:scores --&gt;</span>
+
+<span class="sd">Installing rewrites the text between a table's markers. The check compares that text with the</span>
+<span class="sd">table's emitter (research_helpers.build.MARKDOWN_TABLES). The parenthesis after the label is optional.</span>
+<span class="sd">"""</span>
+
+<span class="kn">from</span><span class="w"> </span><span class="nn">__future__</span><span class="w"> </span><span class="kn">import</span> <span class="n">annotations</span>
+
+<span class="kn">import</span><span class="w"> </span><span class="nn">re</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">dataclasses</span><span class="w"> </span><span class="kn">import</span> <span class="n">dataclass</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">TYPE_CHECKING</span><span class="p">,</span> <span class="n">NamedTuple</span>
+
+<span class="k">if</span> <span class="n">TYPE_CHECKING</span><span class="p">:</span>
+    <span class="kn">from</span><span class="w"> </span><span class="nn">collections.abc</span><span class="w"> </span><span class="kn">import</span> <span class="n">Mapping</span><span class="p">,</span> <span class="n">Sequence</span>
+    <span class="kn">from</span><span class="w"> </span><span class="nn">pathlib</span><span class="w"> </span><span class="kn">import</span> <span class="n">Path</span>
+
+<span class="n">__all__</span> <span class="o">=</span> <span class="p">[</span>
+    <span class="s1">'GFM'</span><span class="p">,</span>
+    <span class="s1">'SUFFIXES'</span><span class="p">,</span>
+    <span class="s1">'Block'</span><span class="p">,</span>
+    <span class="s1">'Flavour'</span><span class="p">,</span>
+    <span class="s1">'MalformedBlockError'</span><span class="p">,</span>
+    <span class="s1">'begin_marker'</span><span class="p">,</span>
+    <span class="s1">'blocks'</span><span class="p">,</span>
+    <span class="s1">'embed'</span><span class="p">,</span>
+    <span class="s1">'end_marker'</span><span class="p">,</span>
+    <span class="s1">'is_markdown'</span><span class="p">,</span>
+    <span class="s1">'table'</span><span class="p">,</span>
+    <span class="s1">'visible'</span><span class="p">,</span>
+<span class="p">]</span>
+
+<span class="c1"># suffixes of a Markdown manuscript</span>
+<span class="n">SUFFIXES</span> <span class="o">=</span> <span class="p">(</span><span class="s1">'.md'</span><span class="p">,</span> <span class="s1">'.markdown'</span><span class="p">,</span> <span class="s1">'.qmd'</span><span class="p">,</span> <span class="s1">'.rmd'</span><span class="p">)</span>
+
+<span class="c1"># column alignment in LaTeX and Markdown</span>
+<span class="n">ALIGNMENT</span> <span class="o">=</span> <span class="p">{</span><span class="s1">'l'</span><span class="p">:</span> <span class="s1">'---'</span><span class="p">,</span> <span class="s1">'L'</span><span class="p">:</span> <span class="s1">'---'</span><span class="p">,</span> <span class="s1">'J'</span><span class="p">:</span> <span class="s1">'---'</span><span class="p">,</span> <span class="s1">'X'</span><span class="p">:</span> <span class="s1">'---'</span><span class="p">,</span> <span class="s1">'c'</span><span class="p">:</span> <span class="s1">':---:'</span><span class="p">,</span> <span class="s1">'C'</span><span class="p">:</span> <span class="s1">':---:'</span><span class="p">,</span> <span class="s1">'r'</span><span class="p">:</span> <span class="s1">'---:'</span><span class="p">,</span> <span class="s1">'R'</span><span class="p">:</span> <span class="s1">'---:'</span><span class="p">}</span>
+
+<span class="n">MARKER</span> <span class="o">=</span> <span class="s1">'research-helpers:'</span>
+<span class="n">NOTE</span> <span class="o">=</span> <span class="s1">'(generated: edit its emitter, not this table)'</span>
+<span class="n">END</span> <span class="o">=</span> <span class="n">re</span><span class="o">.</span><span class="n">compile</span><span class="p">(</span><span class="sa">r</span><span class="s1">'&lt;!--\s*research-helpers:\s*end\s+([^\s()]+)\s*--&gt;'</span><span class="p">)</span>
+<span class="n">BEGIN</span> <span class="o">=</span> <span class="n">re</span><span class="o">.</span><span class="n">compile</span><span class="p">(</span><span class="sa">r</span><span class="s1">'&lt;!--\s*research-helpers:\s*([^\s()]+)(?:\s+\([^)]*\))?\s*--&gt;'</span><span class="p">)</span>
+
+<span class="c1"># opening or closing line of a fenced code block</span>
+<span class="n">FENCE</span> <span class="o">=</span> <span class="n">re</span><span class="o">.</span><span class="n">compile</span><span class="p">(</span><span class="sa">r</span><span class="s1">' {0,3}(`{3,}|~{3,})'</span><span class="p">)</span>
+<span class="n">COMMENT</span> <span class="o">=</span> <span class="n">re</span><span class="o">.</span><span class="n">compile</span><span class="p">(</span><span class="sa">r</span><span class="s1">'&lt;!--.*?--&gt;'</span><span class="p">,</span> <span class="n">re</span><span class="o">.</span><span class="n">DOTALL</span><span class="p">)</span>
+
+<span class="c1"># a pipe not already escaped</span>
+<span class="n">PIPE</span> <span class="o">=</span> <span class="n">re</span><span class="o">.</span><span class="n">compile</span><span class="p">(</span><span class="sa">r</span><span class="s1">'(?&lt;!</span><span class="se">\\</span><span class="s1">)\|'</span><span class="p">)</span>
+
+
+<div class="viewcode-block" id="Flavour">
+<a class="viewcode-back" href="../../api/markdown.html#research_helpers.markdown.Flavour">[docs]</a>
+<span class="nd">@dataclass</span><span class="p">(</span><span class="n">frozen</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+<span class="k">class</span><span class="w"> </span><span class="nc">Flavour</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""A dialect of Markdown.</span>
+
+<span class="sd">    Every dialect writes the table itself as a pipe table, with one header row and an alignment row; the dialects</span>
+<span class="sd">    differ in the caption. GitHub's has no caption, so it is written as a paragraph above the table. A dialect with a</span>
+<span class="sd">    caption syntax of its own, such as Quarto's, is a subclass overriding 'caption', and may use the label.</span>
+<span class="sd">    """</span>
+
+    <span class="n">name</span><span class="p">:</span> <span class="nb">str</span>
+
+<div class="viewcode-block" id="Flavour.caption">
+<a class="viewcode-back" href="../../api/markdown.html#research_helpers.markdown.Flavour.caption">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">caption</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">text</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">label</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">list</span><span class="p">[</span><span class="nb">str</span><span class="p">],</span> <span class="nb">list</span><span class="p">[</span><span class="nb">str</span><span class="p">]]:</span>  <span class="c1"># noqa: ARG002</span>
+<span class="w">        </span><span class="sd">"""Return the lines written above the table and the lines written below it, for a caption.</span>
+
+<span class="sd">        Arguments:</span>
+<span class="sd">            text: the caption, as Markdown.</span>
+<span class="sd">            label: the table's label, e.g. 'tab:scores', unused by a dialect without cross-references.</span>
+
+<span class="sd">        """</span>
+        <span class="k">return</span> <span class="p">[</span><span class="n">text</span><span class="p">,</span> <span class="s1">''</span><span class="p">],</span> <span class="p">[]</span></div>
+</div>
+
+
+
+<span class="n">GFM</span> <span class="o">=</span> <span class="n">Flavour</span><span class="p">(</span><span class="s1">'gfm'</span><span class="p">)</span>
+
+
+<div class="viewcode-block" id="table">
+<a class="viewcode-back" href="../../api/markdown.html#research_helpers.markdown.table">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">table</span><span class="p">(</span>  <span class="c1"># noqa: PLR0913</span>
+    <span class="o">*</span><span class="p">,</span>
+    <span class="n">spec</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span>
+    <span class="n">header</span><span class="p">:</span> <span class="n">Sequence</span><span class="p">[</span><span class="nb">str</span><span class="p">],</span>
+    <span class="n">body_rows</span><span class="p">:</span> <span class="n">Sequence</span><span class="p">[</span><span class="n">Sequence</span><span class="p">[</span><span class="nb">str</span><span class="p">]],</span>
+    <span class="n">caption</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+    <span class="n">label</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+    <span class="n">flavour</span><span class="p">:</span> <span class="n">Flavour</span> <span class="o">=</span> <span class="n">GFM</span><span class="p">,</span>
+<span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Assemble a table as Markdown.</span>
+
+<span class="sd">    Arguments:</span>
+<span class="sd">        spec: the columns' alignments, one letter a column, read like a LaTeX column specification: 'l', 'L', 'J', or</span>
+<span class="sd">            'X' left, 'c' or 'C' centred, 'r' or 'R' right. The specification of a table's LaTeX version can be</span>
+<span class="sd">            given unchanged if it holds only those letters.</span>
+<span class="sd">        header: the header row's cells, already formatted. Markdown has one header row.</span>
+<span class="sd">        body_rows: the data rows, cells already formatted as Markdown. A pipe in a cell is escaped.</span>
+<span class="sd">        caption: written where the flavour puts it; above the table, as a paragraph, in GitHub's.</span>
+<span class="sd">        label: the table's label, e.g. 'tab:scores', for a flavour with cross-references.</span>
+<span class="sd">        flavour: the dialect of Markdown written (GFM by default).</span>
+
+<span class="sd">    Returns:</span>
+<span class="sd">        The table, ending in a newline.</span>
+
+<span class="sd">    Raises:</span>
+<span class="sd">        ValueError: if the specification holds another character, if a row has more or fewer cells than the</span>
+<span class="sd">            specification has columns, or if a cell holds a line break.</span>
+
+<span class="sd">    """</span>
+    <span class="n">unknown</span> <span class="o">=</span> <span class="nb">sorted</span><span class="p">(</span><span class="nb">set</span><span class="p">(</span><span class="n">spec</span><span class="p">)</span> <span class="o">-</span> <span class="nb">set</span><span class="p">(</span><span class="n">ALIGNMENT</span><span class="p">))</span>
+    <span class="k">if</span> <span class="ow">not</span> <span class="n">spec</span> <span class="ow">or</span> <span class="n">unknown</span><span class="p">:</span>
+        <span class="n">msg</span> <span class="o">=</span> <span class="p">(</span>
+            <span class="sa">f</span><span class="s2">"a Markdown table's spec takes one of </span><span class="si">{</span><span class="s1">''</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">ALIGNMENT</span><span class="p">)</span><span class="si">}</span><span class="s2"> a column, not </span><span class="si">{</span><span class="n">spec</span><span class="si">!r}</span><span class="s2">: give each column "</span>
+            <span class="s1">'its letter, without rules, widths, or other column types'</span>
+        <span class="p">)</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="n">msg</span><span class="p">)</span>
+    <span class="k">for</span> <span class="n">number</span><span class="p">,</span> <span class="n">row</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">([</span><span class="n">header</span><span class="p">,</span> <span class="o">*</span><span class="n">body_rows</span><span class="p">]):</span>
+        <span class="n">_check_row</span><span class="p">(</span><span class="n">row</span><span class="p">,</span> <span class="n">number</span><span class="p">,</span> <span class="nb">len</span><span class="p">(</span><span class="n">spec</span><span class="p">))</span>
+    <span class="n">lines</span> <span class="o">=</span> <span class="p">[</span><span class="n">_row</span><span class="p">(</span><span class="n">header</span><span class="p">),</span> <span class="s1">'|'</span> <span class="o">+</span> <span class="s1">'|'</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">ALIGNMENT</span><span class="p">[</span><span class="n">letter</span><span class="p">]</span> <span class="k">for</span> <span class="n">letter</span> <span class="ow">in</span> <span class="n">spec</span><span class="p">)</span> <span class="o">+</span> <span class="s1">'|'</span><span class="p">,</span> <span class="o">*</span><span class="nb">map</span><span class="p">(</span><span class="n">_row</span><span class="p">,</span> <span class="n">body_rows</span><span class="p">)]</span>
+    <span class="n">before</span><span class="p">,</span> <span class="n">after</span> <span class="o">=</span> <span class="n">flavour</span><span class="o">.</span><span class="n">caption</span><span class="p">(</span><span class="n">caption</span><span class="p">,</span> <span class="n">label</span><span class="p">)</span> <span class="k">if</span> <span class="n">caption</span> <span class="k">else</span> <span class="p">([],</span> <span class="p">[])</span>
+    <span class="k">return</span> <span class="s1">'</span><span class="se">\n</span><span class="s1">'</span><span class="o">.</span><span class="n">join</span><span class="p">([</span><span class="o">*</span><span class="n">before</span><span class="p">,</span> <span class="o">*</span><span class="n">lines</span><span class="p">,</span> <span class="o">*</span><span class="n">after</span><span class="p">])</span> <span class="o">+</span> <span class="s1">'</span><span class="se">\n</span><span class="s1">'</span></div>
+
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_check_row</span><span class="p">(</span><span class="n">row</span><span class="p">:</span> <span class="n">Sequence</span><span class="p">[</span><span class="nb">str</span><span class="p">],</span> <span class="n">number</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span> <span class="n">columns</span><span class="p">:</span> <span class="nb">int</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Refuse a row of the wrong length, a rule between rows, or a cell holding a line break."""</span>
+    <span class="n">where</span> <span class="o">=</span> <span class="s1">'the header'</span> <span class="k">if</span> <span class="n">number</span> <span class="o">==</span> <span class="mi">0</span> <span class="k">else</span> <span class="sa">f</span><span class="s1">'body row </span><span class="si">{</span><span class="n">number</span><span class="si">}</span><span class="s1">'</span>
+    <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">row</span><span class="p">)</span> <span class="o">!=</span> <span class="n">columns</span><span class="p">:</span>
+        <span class="n">rule</span> <span class="o">=</span> <span class="nb">len</span><span class="p">(</span><span class="n">row</span><span class="p">)</span> <span class="o">==</span> <span class="mi">1</span> <span class="ow">and</span> <span class="n">row</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="o">.</span><span class="n">lstrip</span><span class="p">()</span><span class="o">.</span><span class="n">startswith</span><span class="p">(</span><span class="s1">'</span><span class="se">\\</span><span class="s1">'</span><span class="p">)</span>
+        <span class="n">msg</span> <span class="o">=</span> <span class="p">(</span>
+            <span class="sa">f</span><span class="s1">'</span><span class="si">{</span><span class="n">where</span><span class="si">}</span><span class="s1"> is a LaTeX rule, which Markdown cannot draw between rows: drop it, or open the group with a '</span>
+            <span class="s1">'row of its own'</span>
+            <span class="k">if</span> <span class="n">rule</span>
+            <span class="k">else</span> <span class="sa">f</span><span class="s1">'</span><span class="si">{</span><span class="n">where</span><span class="si">}</span><span class="s1"> has </span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">row</span><span class="p">)</span><span class="si">}</span><span class="s1"> cells, but the spec gives </span><span class="si">{</span><span class="n">columns</span><span class="si">}</span><span class="s1"> columns: give every row a cell a column'</span>
+        <span class="p">)</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="n">msg</span><span class="p">)</span>
+    <span class="k">if</span> <span class="nb">any</span><span class="p">(</span><span class="s1">'</span><span class="se">\n</span><span class="s1">'</span> <span class="ow">in</span> <span class="n">cell</span> <span class="k">for</span> <span class="n">cell</span> <span class="ow">in</span> <span class="n">row</span><span class="p">):</span>
+        <span class="n">msg</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">where</span><span class="si">}</span><span class="s2"> has a cell holding a line break, which ends a Markdown table's row: write '&lt;br&gt;' for one"</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="n">msg</span><span class="p">)</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_row</span><span class="p">(</span><span class="n">cells</span><span class="p">:</span> <span class="n">Sequence</span><span class="p">[</span><span class="nb">str</span><span class="p">])</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Return a row of a pipe table, each pipe inside a cell escaped."""</span>
+    <span class="k">return</span> <span class="s1">'| '</span> <span class="o">+</span> <span class="s1">' | '</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">PIPE</span><span class="o">.</span><span class="n">sub</span><span class="p">(</span><span class="sa">r</span><span class="s1">'</span><span class="se">\\</span><span class="s1">|'</span><span class="p">,</span> <span class="n">cell</span><span class="p">)</span> <span class="k">for</span> <span class="n">cell</span> <span class="ow">in</span> <span class="n">cells</span><span class="p">)</span> <span class="o">+</span> <span class="s1">' |'</span>
+
+
+<div class="viewcode-block" id="begin_marker">
+<a class="viewcode-back" href="../../api/markdown.html#research_helpers.markdown.begin_marker">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">begin_marker</span><span class="p">(</span><span class="n">label</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Return the line opening a generated block, e.g. for 'tab:scores'."""</span>
+    <span class="k">return</span> <span class="sa">f</span><span class="s1">'&lt;!-- </span><span class="si">{</span><span class="n">MARKER</span><span class="si">}</span><span class="s1"> </span><span class="si">{</span><span class="n">label</span><span class="si">}</span><span class="s1"> </span><span class="si">{</span><span class="n">NOTE</span><span class="si">}</span><span class="s1"> --&gt;'</span></div>
+
+
+
+<div class="viewcode-block" id="end_marker">
+<a class="viewcode-back" href="../../api/markdown.html#research_helpers.markdown.end_marker">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">end_marker</span><span class="p">(</span><span class="n">label</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Return the line closing a generated block."""</span>
+    <span class="k">return</span> <span class="sa">f</span><span class="s1">'&lt;!-- </span><span class="si">{</span><span class="n">MARKER</span><span class="si">}</span><span class="s1"> end </span><span class="si">{</span><span class="n">label</span><span class="si">}</span><span class="s1"> --&gt;'</span></div>
+
+
+
+<div class="viewcode-block" id="is_markdown">
+<a class="viewcode-back" href="../../api/markdown.html#research_helpers.markdown.is_markdown">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">is_markdown</span><span class="p">(</span><span class="n">path</span><span class="p">:</span> <span class="n">Path</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bool</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Report whether a manuscript is Markdown, by its suffix (SUFFIXES), rather than LaTeX."""</span>
+    <span class="k">return</span> <span class="n">path</span><span class="o">.</span><span class="n">suffix</span><span class="o">.</span><span class="n">lower</span><span class="p">()</span> <span class="ow">in</span> <span class="n">SUFFIXES</span></div>
+
+
+
+<div class="viewcode-block" id="MalformedBlockError">
+<a class="viewcode-back" href="../../api/markdown.html#research_helpers.markdown.MalformedBlockError">[docs]</a>
+<span class="k">class</span><span class="w"> </span><span class="nc">MalformedBlockError</span><span class="p">(</span><span class="ne">ValueError</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""A document's markers do not pair into blocks, so nothing is read from them or written between them."""</span></div>
+
+
+
+<div class="viewcode-block" id="Block">
+<a class="viewcode-back" href="../../api/markdown.html#research_helpers.markdown.Block">[docs]</a>
+<span class="k">class</span><span class="w"> </span><span class="nc">Block</span><span class="p">(</span><span class="n">NamedTuple</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""A generated block in a document."""</span>
+
+    <span class="n">label</span><span class="p">:</span> <span class="nb">str</span>
+    <span class="n">opened</span><span class="p">:</span> <span class="nb">int</span>  <span class="c1"># line of the opening marker, counted from 1</span>
+    <span class="n">closed</span><span class="p">:</span> <span class="nb">int</span>  <span class="c1"># line of the closing marker</span>
+    <span class="n">content</span><span class="p">:</span> <span class="nb">str</span></div>
+
+
+
+<div class="viewcode-block" id="blocks">
+<a class="viewcode-back" href="../../api/markdown.html#research_helpers.markdown.blocks">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">blocks</span><span class="p">(</span><span class="n">text</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Block</span><span class="p">]:</span>
+<span class="w">    </span><span class="sd">"""Return a document's generated blocks by label, in the order of the document.</span>
+
+<span class="sd">    Markers inside a fenced code block are examples, not blocks, and are passed over.</span>
+
+<span class="sd">    Raises:</span>
+<span class="sd">        MalformedBlockError: if a marker is not understood, if a block opens inside another, if a block is closed</span>
+<span class="sd">            under another label or never closed, if a closing marker has no opening one, or if a label has two blocks.</span>
+
+<span class="sd">    """</span>
+    <span class="n">lines</span> <span class="o">=</span> <span class="n">text</span><span class="o">.</span><span class="n">splitlines</span><span class="p">(</span><span class="n">keepends</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+    <span class="n">found</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Block</span><span class="p">]</span> <span class="o">=</span> <span class="p">{}</span>
+    <span class="n">opened</span><span class="p">:</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">int</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span>
+    <span class="n">fence</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span>
+    <span class="k">for</span> <span class="n">number</span><span class="p">,</span> <span class="n">line</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="n">lines</span><span class="p">,</span> <span class="n">start</span><span class="o">=</span><span class="mi">1</span><span class="p">):</span>
+        <span class="n">fence</span><span class="p">,</span> <span class="n">fenced</span> <span class="o">=</span> <span class="n">_fenced</span><span class="p">(</span><span class="n">line</span><span class="p">,</span> <span class="n">fence</span><span class="p">)</span>
+        <span class="n">stripped</span> <span class="o">=</span> <span class="n">line</span><span class="o">.</span><span class="n">strip</span><span class="p">()</span>
+        <span class="k">if</span> <span class="n">fenced</span> <span class="ow">or</span> <span class="ow">not</span> <span class="n">stripped</span><span class="o">.</span><span class="n">startswith</span><span class="p">(</span><span class="s1">'&lt;!--'</span><span class="p">)</span> <span class="ow">or</span> <span class="n">MARKER</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">stripped</span><span class="p">:</span>
+            <span class="k">continue</span>
+        <span class="k">if</span> <span class="p">(</span><span class="n">match</span> <span class="o">:=</span> <span class="n">END</span><span class="o">.</span><span class="n">fullmatch</span><span class="p">(</span><span class="n">stripped</span><span class="p">))</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="n">label</span> <span class="o">=</span> <span class="n">match</span><span class="o">.</span><span class="n">group</span><span class="p">(</span><span class="mi">1</span><span class="p">)</span>
+            <span class="k">if</span> <span class="n">opened</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+                <span class="n">msg</span> <span class="o">=</span> <span class="sa">f</span><span class="s1">'line </span><span class="si">{</span><span class="n">number</span><span class="si">}</span><span class="s1"> closes a block for </span><span class="si">{</span><span class="n">label</span><span class="si">}</span><span class="s1"> that no line opens: add </span><span class="si">{</span><span class="n">begin_marker</span><span class="p">(</span><span class="n">label</span><span class="p">)</span><span class="si">}</span><span class="s1"> above it'</span>
+                <span class="k">raise</span> <span class="n">MalformedBlockError</span><span class="p">(</span><span class="n">msg</span><span class="p">)</span>
+            <span class="k">if</span> <span class="n">label</span> <span class="o">!=</span> <span class="n">opened</span><span class="p">[</span><span class="mi">0</span><span class="p">]:</span>
+                <span class="n">msg</span> <span class="o">=</span> <span class="p">(</span>
+                    <span class="sa">f</span><span class="s1">'line </span><span class="si">{</span><span class="n">number</span><span class="si">}</span><span class="s1"> closes a block for </span><span class="si">{</span><span class="n">label</span><span class="si">}</span><span class="s1">, but the block open is for </span><span class="si">{</span><span class="n">opened</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="si">}</span><span class="s1"> (line '</span>
+                    <span class="sa">f</span><span class="s1">'</span><span class="si">{</span><span class="n">opened</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span><span class="si">}</span><span class="s1">): close </span><span class="si">{</span><span class="n">opened</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="si">}</span><span class="s1"> first, with </span><span class="si">{</span><span class="n">end_marker</span><span class="p">(</span><span class="n">opened</span><span class="p">[</span><span class="mi">0</span><span class="p">])</span><span class="si">}</span><span class="s1">'</span>
+                <span class="p">)</span>
+                <span class="k">raise</span> <span class="n">MalformedBlockError</span><span class="p">(</span><span class="n">msg</span><span class="p">)</span>
+            <span class="n">found</span><span class="p">[</span><span class="n">label</span><span class="p">]</span> <span class="o">=</span> <span class="n">Block</span><span class="p">(</span><span class="n">label</span><span class="p">,</span> <span class="n">opened</span><span class="p">[</span><span class="mi">1</span><span class="p">],</span> <span class="n">number</span><span class="p">,</span> <span class="s1">''</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">lines</span><span class="p">[</span><span class="n">opened</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span> <span class="p">:</span> <span class="n">number</span> <span class="o">-</span> <span class="mi">1</span><span class="p">]))</span>
+            <span class="n">opened</span> <span class="o">=</span> <span class="kc">None</span>
+        <span class="k">elif</span> <span class="p">(</span><span class="n">match</span> <span class="o">:=</span> <span class="n">BEGIN</span><span class="o">.</span><span class="n">fullmatch</span><span class="p">(</span><span class="n">stripped</span><span class="p">))</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="n">opened</span> <span class="o">=</span> <span class="n">_opening</span><span class="p">(</span><span class="n">match</span><span class="o">.</span><span class="n">group</span><span class="p">(</span><span class="mi">1</span><span class="p">),</span> <span class="n">number</span><span class="p">,</span> <span class="n">opened</span><span class="p">,</span> <span class="n">found</span><span class="p">)</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="n">msg</span> <span class="o">=</span> <span class="sa">f</span><span class="s1">'line </span><span class="si">{</span><span class="n">number</span><span class="si">}</span><span class="s1"> holds a marker not understood: write </span><span class="si">{</span><span class="n">begin_marker</span><span class="p">(</span><span class="s2">"tab:..."</span><span class="p">)</span><span class="si">}</span><span class="s1"> or </span><span class="si">{</span><span class="n">end_marker</span><span class="p">(</span><span class="s2">"tab:..."</span><span class="p">)</span><span class="si">}</span><span class="s1">'</span>
+            <span class="k">raise</span> <span class="n">MalformedBlockError</span><span class="p">(</span><span class="n">msg</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">opened</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="n">msg</span> <span class="o">=</span> <span class="p">(</span>
+            <span class="sa">f</span><span class="s1">'line </span><span class="si">{</span><span class="n">opened</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span><span class="si">}</span><span class="s1"> opens a block for </span><span class="si">{</span><span class="n">opened</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="si">}</span><span class="s1"> that no line closes: add </span><span class="si">{</span><span class="n">end_marker</span><span class="p">(</span><span class="n">opened</span><span class="p">[</span><span class="mi">0</span><span class="p">])</span><span class="si">}</span><span class="s1"> below it'</span>
+        <span class="p">)</span>
+        <span class="k">raise</span> <span class="n">MalformedBlockError</span><span class="p">(</span><span class="n">msg</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">found</span></div>
+
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_fenced</span><span class="p">(</span><span class="n">line</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">fence</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span><span class="p">,</span> <span class="nb">bool</span><span class="p">]:</span>
+<span class="w">    </span><span class="sd">"""Return the fence open after a line, and whether the line is inside a fenced code block or is one of its fences."""</span>
+    <span class="n">match</span> <span class="o">=</span> <span class="n">FENCE</span><span class="o">.</span><span class="n">match</span><span class="p">(</span><span class="n">line</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">match</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="k">return</span> <span class="n">fence</span><span class="p">,</span> <span class="n">fence</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span>
+    <span class="k">if</span> <span class="n">fence</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="k">return</span> <span class="n">match</span><span class="o">.</span><span class="n">group</span><span class="p">(</span><span class="mi">1</span><span class="p">),</span> <span class="kc">True</span>
+    <span class="n">closing</span> <span class="o">=</span> <span class="n">match</span><span class="o">.</span><span class="n">group</span><span class="p">(</span><span class="mi">1</span><span class="p">)[</span><span class="mi">0</span><span class="p">]</span> <span class="o">==</span> <span class="n">fence</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="ow">and</span> <span class="nb">len</span><span class="p">(</span><span class="n">match</span><span class="o">.</span><span class="n">group</span><span class="p">(</span><span class="mi">1</span><span class="p">))</span> <span class="o">&gt;=</span> <span class="nb">len</span><span class="p">(</span><span class="n">fence</span><span class="p">)</span> <span class="ow">and</span> <span class="ow">not</span> <span class="n">line</span><span class="p">[</span><span class="n">match</span><span class="o">.</span><span class="n">end</span><span class="p">()</span> <span class="p">:]</span><span class="o">.</span><span class="n">strip</span><span class="p">()</span>
+    <span class="k">return</span> <span class="p">(</span><span class="kc">None</span> <span class="k">if</span> <span class="n">closing</span> <span class="k">else</span> <span class="n">fence</span><span class="p">),</span> <span class="kc">True</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_opening</span><span class="p">(</span><span class="n">label</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">number</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span> <span class="n">opened</span><span class="p">:</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">int</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span><span class="p">,</span> <span class="n">found</span><span class="p">:</span> <span class="n">Mapping</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Block</span><span class="p">])</span> <span class="o">-&gt;</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">int</span><span class="p">]:</span>
+<span class="w">    </span><span class="sd">"""Return the block opened on a line, refusing one inside another or a label's second block."""</span>
+    <span class="k">if</span> <span class="n">opened</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="n">msg</span> <span class="o">=</span> <span class="p">(</span>
+            <span class="sa">f</span><span class="s1">'line </span><span class="si">{</span><span class="n">number</span><span class="si">}</span><span class="s1"> opens a block for </span><span class="si">{</span><span class="n">label</span><span class="si">}</span><span class="s1"> inside the block for </span><span class="si">{</span><span class="n">opened</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="si">}</span><span class="s1"> opened on line </span><span class="si">{</span><span class="n">opened</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span><span class="si">}</span><span class="s1">: '</span>
+            <span class="sa">f</span><span class="s1">'close </span><span class="si">{</span><span class="n">opened</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="si">}</span><span class="s1"> first, with </span><span class="si">{</span><span class="n">end_marker</span><span class="p">(</span><span class="n">opened</span><span class="p">[</span><span class="mi">0</span><span class="p">])</span><span class="si">}</span><span class="s1">'</span>
+        <span class="p">)</span>
+        <span class="k">raise</span> <span class="n">MalformedBlockError</span><span class="p">(</span><span class="n">msg</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">label</span> <span class="ow">in</span> <span class="n">found</span><span class="p">:</span>
+        <span class="n">msg</span> <span class="o">=</span> <span class="sa">f</span><span class="s1">'line </span><span class="si">{</span><span class="n">number</span><span class="si">}</span><span class="s1"> opens a second block for </span><span class="si">{</span><span class="n">label</span><span class="si">}</span><span class="s1"> (the first on line </span><span class="si">{</span><span class="n">found</span><span class="p">[</span><span class="n">label</span><span class="p">]</span><span class="o">.</span><span class="n">opened</span><span class="si">}</span><span class="s1">): keep one'</span>
+        <span class="k">raise</span> <span class="n">MalformedBlockError</span><span class="p">(</span><span class="n">msg</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">label</span><span class="p">,</span> <span class="n">number</span>
+
+
+<div class="viewcode-block" id="embed">
+<a class="viewcode-back" href="../../api/markdown.html#research_helpers.markdown.embed">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">embed</span><span class="p">(</span><span class="n">text</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">contents</span><span class="p">:</span> <span class="n">Mapping</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">str</span><span class="p">])</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Return a document with the text between each block's markers replaced by the content given for its label.</span>
+
+<span class="sd">    A block with no content given, and everything outside the blocks, is left as it was. The content is written</span>
+<span class="sd">    with a blank line on either side.</span>
+
+<span class="sd">    Raises:</span>
+<span class="sd">        MalformedBlockError: as 'blocks' does.</span>
+
+<span class="sd">    """</span>
+    <span class="n">lines</span> <span class="o">=</span> <span class="n">text</span><span class="o">.</span><span class="n">splitlines</span><span class="p">(</span><span class="n">keepends</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+    <span class="n">out</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">=</span> <span class="p">[]</span>
+    <span class="n">copied</span> <span class="o">=</span> <span class="mi">0</span>
+    <span class="k">for</span> <span class="n">block</span> <span class="ow">in</span> <span class="n">blocks</span><span class="p">(</span><span class="n">text</span><span class="p">)</span><span class="o">.</span><span class="n">values</span><span class="p">():</span>
+        <span class="k">if</span> <span class="n">block</span><span class="o">.</span><span class="n">label</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">contents</span><span class="p">:</span>
+            <span class="k">continue</span>
+        <span class="n">out</span> <span class="o">+=</span> <span class="n">lines</span><span class="p">[</span><span class="n">copied</span> <span class="p">:</span> <span class="n">block</span><span class="o">.</span><span class="n">opened</span><span class="p">]</span>
+        <span class="n">out</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">filled</span><span class="p">(</span><span class="n">contents</span><span class="p">[</span><span class="n">block</span><span class="o">.</span><span class="n">label</span><span class="p">]))</span>
+        <span class="n">copied</span> <span class="o">=</span> <span class="n">block</span><span class="o">.</span><span class="n">closed</span> <span class="o">-</span> <span class="mi">1</span>
+    <span class="k">return</span> <span class="s1">''</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">out</span> <span class="o">+</span> <span class="n">lines</span><span class="p">[</span><span class="n">copied</span><span class="p">:])</span></div>
+
+
+
+<div class="viewcode-block" id="filled">
+<a class="viewcode-back" href="../../api/markdown.html#research_helpers.markdown.filled">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">filled</span><span class="p">(</span><span class="n">content</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Return a block's text for some content: the content, with a blank line on either side."""</span>
+    <span class="k">return</span> <span class="s1">'</span><span class="se">\n</span><span class="s1">'</span> <span class="o">+</span> <span class="n">content</span><span class="o">.</span><span class="n">strip</span><span class="p">(</span><span class="s1">'</span><span class="se">\n</span><span class="s1">'</span><span class="p">)</span> <span class="o">+</span> <span class="s1">'</span><span class="se">\n\n</span><span class="s1">'</span></div>
+
+
+
+<div class="viewcode-block" id="same">
+<a class="viewcode-back" href="../../api/markdown.html#research_helpers.markdown.same">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">same</span><span class="p">(</span><span class="n">block</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">content</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bool</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Report whether a block's text holds the content, its blank lines and line endings aside."""</span>
+    <span class="k">return</span> <span class="n">block</span><span class="o">.</span><span class="n">replace</span><span class="p">(</span><span class="s1">'</span><span class="se">\r\n</span><span class="s1">'</span><span class="p">,</span> <span class="s1">'</span><span class="se">\n</span><span class="s1">'</span><span class="p">)</span><span class="o">.</span><span class="n">strip</span><span class="p">(</span><span class="s1">'</span><span class="se">\n</span><span class="s1">'</span><span class="p">)</span> <span class="o">==</span> <span class="n">content</span><span class="o">.</span><span class="n">replace</span><span class="p">(</span><span class="s1">'</span><span class="se">\r\n</span><span class="s1">'</span><span class="p">,</span> <span class="s1">'</span><span class="se">\n</span><span class="s1">'</span><span class="p">)</span><span class="o">.</span><span class="n">strip</span><span class="p">(</span><span class="s1">'</span><span class="se">\n</span><span class="s1">'</span><span class="p">)</span></div>
+
+
+
+<div class="viewcode-block" id="visible">
+<a class="viewcode-back" href="../../api/markdown.html#research_helpers.markdown.visible">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">visible</span><span class="p">(</span><span class="n">text</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Return a Markdown document's text with its comments and fenced code blanked, as a reader sees its prose.</span>
+
+<span class="sd">    Each line is kept, so that a position still points to the same line.</span>
+<span class="sd">    """</span>
+    <span class="n">text</span> <span class="o">=</span> <span class="n">COMMENT</span><span class="o">.</span><span class="n">sub</span><span class="p">(</span><span class="k">lambda</span> <span class="n">match</span><span class="p">:</span> <span class="n">re</span><span class="o">.</span><span class="n">sub</span><span class="p">(</span><span class="sa">r</span><span class="s1">'[^\n]'</span><span class="p">,</span> <span class="s1">' '</span><span class="p">,</span> <span class="n">match</span><span class="o">.</span><span class="n">group</span><span class="p">(</span><span class="mi">0</span><span class="p">)),</span> <span class="n">text</span><span class="p">)</span>
+    <span class="n">out</span> <span class="o">=</span> <span class="p">[]</span>
+    <span class="n">fence</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span>
+    <span class="k">for</span> <span class="n">line</span> <span class="ow">in</span> <span class="n">text</span><span class="o">.</span><span class="n">splitlines</span><span class="p">(</span><span class="n">keepends</span><span class="o">=</span><span class="kc">True</span><span class="p">):</span>
+        <span class="n">fence</span><span class="p">,</span> <span class="n">fenced</span> <span class="o">=</span> <span class="n">_fenced</span><span class="p">(</span><span class="n">line</span><span class="p">,</span> <span class="n">fence</span><span class="p">)</span>
+        <span class="n">out</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">line</span><span class="p">[</span><span class="nb">len</span><span class="p">(</span><span class="n">line</span><span class="o">.</span><span class="n">rstrip</span><span class="p">(</span><span class="s1">'</span><span class="se">\r\n</span><span class="s1">'</span><span class="p">))</span> <span class="p">:]</span> <span class="k">if</span> <span class="n">fenced</span> <span class="k">else</span> <span class="n">line</span><span class="p">)</span>
+    <span class="k">return</span> <span class="s1">''</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">out</span><span class="p">)</span></div>
+
+</pre></div>
+
+           </div>
+          </div>
+          <footer>
+
+  <hr/>
+
+  <div role="contentinfo">
+    <p>&#169; Copyright 2026, Gabe Pizzorno.</p>
+  </div>
+
+   
+
+</footer>
+        </div>
+      </div>
+    </section>
+  </div>
+  <script>
+      jQuery(function () {
+          SphinxRtdTheme.Navigation.enable(true);
+      });
+  </script> 
+
+</body>
+</html>

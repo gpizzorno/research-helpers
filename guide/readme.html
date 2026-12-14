@@ -1,0 +1,580 @@
+
+
+<!DOCTYPE html>
+<html class="writer-html5" lang="en" data-content_root="../">
+<head>
+  <meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Tables and Figures in a README &mdash; Research Helpers v1.7</title>
+      <link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=b86133f3" />
+      <link rel="stylesheet" type="text/css" href="../_static/css/theme.css?v=9edc463e" />
+      <link rel="stylesheet" type="text/css" href="../_static/custom.css?v=b93aa178" />
+
+  
+      <script src="../_static/jquery.js?v=5d32c60e"></script>
+      <script src="../_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
+      <script src="../_static/documentation_options.js?v=030dc6f6"></script>
+      <script src="../_static/doctools.js?v=fd6eb6e6"></script>
+      <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
+    <script src="../_static/js/theme.js"></script>
+    <link rel="index" title="Index" href="../genindex.html" />
+    <link rel="search" title="Search" href="../search.html" />
+    <link rel="next" title="Result Files" href="results.html" />
+    <link rel="prev" title="Several Documents" href="documents.html" /> 
+</head>
+
+<body class="wy-body-for-nav"> 
+  <div class="wy-grid-for-nav">
+    <nav data-toggle="wy-nav-shift" class="wy-nav-side">
+      <div class="wy-side-scroll">
+        <div class="wy-side-nav-search" >
+
+          
+          
+          <a href="../index.html" class="icon icon-home">
+            Research Helpers
+          </a>
+<div role="search">
+  <form id="rtd-search-form" class="wy-form" action="../search.html" method="get">
+    <input type="text" name="q" placeholder="Search docs" aria-label="Search docs" />
+    <input type="hidden" name="check_keywords" value="yes" />
+    <input type="hidden" name="area" value="default" />
+  </form>
+</div>
+        </div><div class="wy-menu wy-menu-vertical" data-spy="affix" role="navigation" aria-label="Navigation menu">
+              <p class="caption" role="heading"><span class="caption-text">Documentation</span></p>
+<ul class="current">
+<li class="toctree-l1"><a class="reference internal" href="../configuration.html">Configuration</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="../configuration.html#three-layers-of-resolution">Three Layers of Resolution</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../configuration.html#complete-example">Complete Example</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../configuration.html#subsections">Subsections</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="../configuration.html#paper"><code class="docutils literal notranslate"><span class="pre">paper</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../configuration.html#units">Units</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../configuration.html#figures"><code class="docutils literal notranslate"><span class="pre">figures</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../configuration.html#log"><code class="docutils literal notranslate"><span class="pre">log</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../configuration.html#sweep"><code class="docutils literal notranslate"><span class="pre">sweep</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../configuration.html#arxiv"><code class="docutils literal notranslate"><span class="pre">arxiv</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../configuration.html#latex"><code class="docutils literal notranslate"><span class="pre">latex</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../configuration.html#floats"><code class="docutils literal notranslate"><span class="pre">floats</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../configuration.html#documents"><code class="docutils literal notranslate"><span class="pre">documents</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../configuration.html#without-the-manuscript">Without the Manuscript</a></li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="../configuration.html#checking-the-resolution-of-settings">Checking the Resolution of Settings</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../configuration.html#overriding-the-root">Overriding the Root</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../configuration.html#reading-settings">Reading Settings</a></li>
+</ul>
+</li>
+<li class="toctree-l1 current"><a class="reference internal" href="index.html">Guides</a><ul class="current">
+<li class="toctree-l2"><a class="reference internal" href="generated-table.html">Adding a Generated Table</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="generated-table.html#wiring-the-project">1. Wiring the Project</a></li>
+<li class="toctree-l3"><a class="reference internal" href="generated-table.html#writing-the-emitter">2. Writing the Emitter</a></li>
+<li class="toctree-l3"><a class="reference internal" href="generated-table.html#referencing-the-table-from-the-paper">3. Referencing the Table from the Paper</a></li>
+<li class="toctree-l3"><a class="reference internal" href="generated-table.html#building-the-table">4. Building the Table</a></li>
+<li class="toctree-l3"><a class="reference internal" href="generated-table.html#installing-the-table">5. Installing the Table</a></li>
+<li class="toctree-l3"><a class="reference internal" href="generated-table.html#scenarios-covered-by-the-check">6. Scenarios Covered by the Check</a></li>
+<li class="toctree-l3"><a class="reference internal" href="generated-table.html#the-check-in-continuous-integration">7. The Check in Continuous Integration</a></li>
+<li class="toctree-l3"><a class="reference internal" href="generated-table.html#publishing-the-floats-without-the-paper">8. Publishing the Floats Without the Paper</a></li>
+<li class="toctree-l3"><a class="reference internal" href="generated-table.html#figures">Figures</a></li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="prose.html">Numbers in the Prose</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="prose.html#registering-a-sentence">Registering a Sentence</a></li>
+<li class="toctree-l3"><a class="reference internal" href="prose.html#the-check">The Check</a></li>
+<li class="toctree-l3"><a class="reference internal" href="prose.html#known-discrepancies">Known Discrepancies</a></li>
+<li class="toctree-l3"><a class="reference internal" href="prose.html#finding-untraced-values">Finding Untraced Values</a></li>
+<li class="toctree-l3"><a class="reference internal" href="prose.html#in-a-test-suite">In a Test Suite</a></li>
+<li class="toctree-l3"><a class="reference internal" href="prose.html#more-than-one-document">More Than One Document</a></li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="documents.html">Several Documents</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="documents.html#configuring-a-second-document">Configuring a Second Document</a></li>
+<li class="toctree-l3"><a class="reference internal" href="documents.html#one-document-per-manuscript">One <code class="docutils literal notranslate"><span class="pre">Document</span></code> per Manuscript</a></li>
+</ul>
+</li>
+<li class="toctree-l2 current"><a class="current reference internal" href="#">Tables and Figures in a README</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="#wiring-the-readme">1. Wiring the README</a></li>
+<li class="toctree-l3"><a class="reference internal" href="#writing-the-emitters">2. Writing the Emitters</a></li>
+<li class="toctree-l3"><a class="reference internal" href="#placing-the-table-in-the-readme">3. Placing the Table in the README</a></li>
+<li class="toctree-l3"><a class="reference internal" href="#installing">4. Installing</a></li>
+<li class="toctree-l3"><a class="reference internal" href="#checking">5. Checking</a></li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="results.html">Result Files</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="results.html#registering-the-commands">Registering the Commands</a></li>
+<li class="toctree-l3"><a class="reference internal" href="results.html#reading-a-result">Reading a Result</a></li>
+<li class="toctree-l3"><a class="reference internal" href="results.html#checking-the-commands">Checking the Commands</a></li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="figures.html">Figures</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="figures.html#profiles">Profiles</a></li>
+<li class="toctree-l3"><a class="reference internal" href="figures.html#scoped-styling">Scoped Styling</a></li>
+<li class="toctree-l3"><a class="reference internal" href="figures.html#maths-in-the-figure-s-font">Maths in the Figure’s Font</a></li>
+<li class="toctree-l3"><a class="reference internal" href="figures.html#figures-outside-pyplot">Figures Outside pyplot</a></li>
+<li class="toctree-l3"><a class="reference internal" href="figures.html#saving-versus-rendering">Saving Versus Rendering</a></li>
+<li class="toctree-l3"><a class="reference internal" href="figures.html#fitting-the-horizontal-axis">Fitting the Horizontal Axis</a></li>
+<li class="toctree-l3"><a class="reference internal" href="figures.html#checking-the-current-settings">Checking the Current Settings</a></li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="tables.html">LaTeX Tables</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="tables.html#assembling">Assembling</a></li>
+<li class="toctree-l3"><a class="reference internal" href="tables.html#the-helpers">The Helpers</a></li>
+<li class="toctree-l3"><a class="reference internal" href="tables.html#groups-of-rows-and-spanning-headings">Groups of Rows and Spanning Headings</a></li>
+<li class="toctree-l3"><a class="reference internal" href="tables.html#maths-in-the-table-s-typeface">Maths in the Table’s Typeface</a></li>
+<li class="toctree-l3"><a class="reference internal" href="tables.html#reading-a-table-back">Reading a Table Back</a></li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="placement.html">Float Placement</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="placement.html#placing-a-document-s-tables">Placing a Document’s Tables</a></li>
+<li class="toctree-l3"><a class="reference internal" href="placement.html#wrapped-floats-beside-headings">Wrapped Floats Beside Headings</a></li>
+<li class="toctree-l3"><a class="reference internal" href="placement.html#auditing-the-layout">Auditing the Layout</a></li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="sweeps.html">Parameter Sweeps</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="sweeps.html#defining-the-sweep">Defining the Sweep</a></li>
+<li class="toctree-l3"><a class="reference internal" href="sweeps.html#configuring-the-grid">Configuring the Grid</a></li>
+<li class="toctree-l3"><a class="reference internal" href="sweeps.html#planning">Planning</a></li>
+<li class="toctree-l3"><a class="reference internal" href="sweeps.html#running">Running</a></li>
+<li class="toctree-l3"><a class="reference internal" href="sweeps.html#status">Status</a></li>
+<li class="toctree-l3"><a class="reference internal" href="sweeps.html#collecting">Collecting</a></li>
+<li class="toctree-l3"><a class="reference internal" href="sweeps.html#artefacts">Artefacts</a></li>
+<li class="toctree-l3"><a class="reference internal" href="sweeps.html#aggregating-several-runs">Aggregating Several Runs</a></li>
+<li class="toctree-l3"><a class="reference internal" href="sweeps.html#sizing-the-array">Sizing the Array</a></li>
+<li class="toctree-l3"><a class="reference internal" href="sweeps.html#a-project-s-own-manifest">A Project’s Own Manifest</a></li>
+<li class="toctree-l3"><a class="reference internal" href="sweeps.html#a-project-s-own-options">A Project’s Own Options</a></li>
+<li class="toctree-l3"><a class="reference internal" href="sweeps.html#submitting">Submitting</a></li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="queues.html">Many Sweeps Through Few Arrays</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="queues.html#planning-the-campaign">Planning the Campaign</a></li>
+<li class="toctree-l3"><a class="reference internal" href="queues.html#writing-the-queue">Writing the Queue</a></li>
+<li class="toctree-l3"><a class="reference internal" href="queues.html#running-the-queue">Running the Queue</a></li>
+<li class="toctree-l3"><a class="reference internal" href="queues.html#resuming">Resuming</a></li>
+<li class="toctree-l3"><a class="reference internal" href="queues.html#elements-that-ran-twice">Elements That Ran Twice</a></li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="cluster.html">Cluster Jobs</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="cluster.html#safeguards-in-the-templates">Safeguards in the Templates</a></li>
+<li class="toctree-l3"><a class="reference internal" href="cluster.html#single-jobs">Single Jobs</a></li>
+<li class="toctree-l3"><a class="reference internal" href="cluster.html#resubmitting">Resubmitting</a></li>
+<li class="toctree-l3"><a class="reference internal" href="cluster.html#accounting">Accounting</a></li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="submission.html">arXiv and Zenodo</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="submission.html#arxiv">arXiv</a></li>
+<li class="toctree-l3"><a class="reference internal" href="submission.html#reproducible-archives">Reproducible Archives</a></li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="logging.html">Logging</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="logging.html#setup">Setup</a></li>
+<li class="toctree-l3"><a class="reference internal" href="logging.html#console-and-file-levels">Console and File Levels</a></li>
+<li class="toctree-l3"><a class="reference internal" href="logging.html#other-libraries">Other Libraries</a></li>
+<li class="toctree-l3"><a class="reference internal" href="logging.html#colour">Colour</a></li>
+<li class="toctree-l3"><a class="reference internal" href="logging.html#multiple-concurrent-log-files">Multiple Concurrent Log Files</a></li>
+<li class="toctree-l3"><a class="reference internal" href="logging.html#progress-bars">Progress Bars</a></li>
+</ul>
+</li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="../api/index.html">Reference</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="../api/project.html"><code class="docutils literal notranslate"><span class="pre">research_helpers.project</span></code></a><ul>
+<li class="toctree-l3"><a class="reference internal" href="../api/project.html#research_helpers.project.ConfigWarning"><code class="docutils literal notranslate"><span class="pre">ConfigWarning</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/project.html#research_helpers.project.ProjectRootNotFoundError"><code class="docutils literal notranslate"><span class="pre">ProjectRootNotFoundError</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/project.html#research_helpers.project.PaperSettings"><code class="docutils literal notranslate"><span class="pre">PaperSettings</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/project.html#research_helpers.project.FigureSettings"><code class="docutils literal notranslate"><span class="pre">FigureSettings</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/project.html#research_helpers.project.LogSettings"><code class="docutils literal notranslate"><span class="pre">LogSettings</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/project.html#research_helpers.project.SweepSettings"><code class="docutils literal notranslate"><span class="pre">SweepSettings</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/project.html#research_helpers.project.ArxivSettings"><code class="docutils literal notranslate"><span class="pre">ArxivSettings</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/project.html#research_helpers.project.LatexSettings"><code class="docutils literal notranslate"><span class="pre">LatexSettings</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/project.html#research_helpers.project.FloatSettings"><code class="docutils literal notranslate"><span class="pre">FloatSettings</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/project.html#research_helpers.project.Project"><code class="docutils literal notranslate"><span class="pre">Project</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/project.html#research_helpers.project.current_project"><code class="docutils literal notranslate"><span class="pre">current_project()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/project.html#research_helpers.project.resolve"><code class="docutils literal notranslate"><span class="pre">resolve()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/project.html#research_helpers.project.find_project_root"><code class="docutils literal notranslate"><span class="pre">find_project_root()</span></code></a></li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="../api/build.html"><code class="docutils literal notranslate"><span class="pre">research_helpers.build</span></code></a><ul>
+<li class="toctree-l3"><a class="reference internal" href="../api/build.html#research_helpers.build.Kind"><code class="docutils literal notranslate"><span class="pre">Kind</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/build.html#research_helpers.build.Artefact"><code class="docutils literal notranslate"><span class="pre">Artefact</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/build.html#research_helpers.build.Drift"><code class="docutils literal notranslate"><span class="pre">Drift</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/build.html#research_helpers.build.Registry"><code class="docutils literal notranslate"><span class="pre">Registry</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/build.html#research_helpers.build.Document"><code class="docutils literal notranslate"><span class="pre">Document</span></code></a></li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="../api/results.html"><code class="docutils literal notranslate"><span class="pre">research_helpers.results</span></code></a><ul>
+<li class="toctree-l3"><a class="reference internal" href="../api/results.html#research_helpers.results.MissingResultError"><code class="docutils literal notranslate"><span class="pre">MissingResultError</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/results.html#research_helpers.results.Results"><code class="docutils literal notranslate"><span class="pre">Results</span></code></a></li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="../api/prose.html"><code class="docutils literal notranslate"><span class="pre">research_helpers.prose</span></code></a><ul>
+<li class="toctree-l3"><a class="reference internal" href="../api/prose.html#research_helpers.prose.normalise_prose"><code class="docutils literal notranslate"><span class="pre">normalise_prose()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/prose.html#research_helpers.prose.ProseNumber"><code class="docutils literal notranslate"><span class="pre">ProseNumber</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/prose.html#research_helpers.prose.Mismatch"><code class="docutils literal notranslate"><span class="pre">Mismatch</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/prose.html#research_helpers.prose.ProseCheck"><code class="docutils literal notranslate"><span class="pre">ProseCheck</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/prose.html#research_helpers.prose.Occurrence"><code class="docutils literal notranslate"><span class="pre">Occurrence</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/prose.html#research_helpers.prose.ProseRegistry"><code class="docutils literal notranslate"><span class="pre">ProseRegistry</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/prose.html#research_helpers.prose.audit"><code class="docutils literal notranslate"><span class="pre">audit()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/prose.html#research_helpers.prose.audit_report"><code class="docutils literal notranslate"><span class="pre">audit_report()</span></code></a></li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="../api/latex.html"><code class="docutils literal notranslate"><span class="pre">research_helpers.latex</span></code></a><ul>
+<li class="toctree-l3"><a class="reference internal" href="../api/latex.html#research_helpers.latex.table"><code class="docutils literal notranslate"><span class="pre">table()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/latex.html#research_helpers.latex.header"><code class="docutils literal notranslate"><span class="pre">header()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/latex.html#research_helpers.latex.rule"><code class="docutils literal notranslate"><span class="pre">rule()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/latex.html#research_helpers.latex.grouped_rows"><code class="docutils literal notranslate"><span class="pre">grouped_rows()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/latex.html#research_helpers.latex.spanning"><code class="docutils literal notranslate"><span class="pre">spanning()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/latex.html#research_helpers.latex.place"><code class="docutils literal notranslate"><span class="pre">place()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/latex.html#research_helpers.latex.check_placement"><code class="docutils literal notranslate"><span class="pre">check_placement()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/latex.html#research_helpers.latex.packages"><code class="docutils literal notranslate"><span class="pre">packages()</span></code></a></li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="../api/numbers.html"><code class="docutils literal notranslate"><span class="pre">research_helpers.numbers</span></code></a><ul>
+<li class="toctree-l3"><a class="reference internal" href="../api/numbers.html#research_helpers.numbers.half_up"><code class="docutils literal notranslate"><span class="pre">half_up()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/numbers.html#research_helpers.numbers.bare"><code class="docutils literal notranslate"><span class="pre">bare()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/numbers.html#research_helpers.numbers.dash_range"><code class="docutils literal notranslate"><span class="pre">dash_range()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/numbers.html#research_helpers.numbers.minus"><code class="docutils literal notranslate"><span class="pre">minus()</span></code></a></li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="../api/markdown.html"><code class="docutils literal notranslate"><span class="pre">research_helpers.markdown</span></code></a><ul>
+<li class="toctree-l3"><a class="reference internal" href="../api/markdown.html#research_helpers.markdown.Flavour"><code class="docutils literal notranslate"><span class="pre">Flavour</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/markdown.html#research_helpers.markdown.table"><code class="docutils literal notranslate"><span class="pre">table()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/markdown.html#research_helpers.markdown.begin_marker"><code class="docutils literal notranslate"><span class="pre">begin_marker()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/markdown.html#research_helpers.markdown.end_marker"><code class="docutils literal notranslate"><span class="pre">end_marker()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/markdown.html#research_helpers.markdown.is_markdown"><code class="docutils literal notranslate"><span class="pre">is_markdown()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/markdown.html#research_helpers.markdown.MalformedBlockError"><code class="docutils literal notranslate"><span class="pre">MalformedBlockError</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/markdown.html#research_helpers.markdown.Block"><code class="docutils literal notranslate"><span class="pre">Block</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/markdown.html#research_helpers.markdown.blocks"><code class="docutils literal notranslate"><span class="pre">blocks()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/markdown.html#research_helpers.markdown.embed"><code class="docutils literal notranslate"><span class="pre">embed()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/markdown.html#research_helpers.markdown.filled"><code class="docutils literal notranslate"><span class="pre">filled()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/markdown.html#research_helpers.markdown.same"><code class="docutils literal notranslate"><span class="pre">same()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/markdown.html#research_helpers.markdown.visible"><code class="docutils literal notranslate"><span class="pre">visible()</span></code></a></li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="../api/textmath.html"><code class="docutils literal notranslate"><span class="pre">research_helpers.textmath</span></code></a><ul>
+<li class="toctree-l3"><a class="reference internal" href="../api/textmath.html#research_helpers.textmath.UnsupportedMathError"><code class="docutils literal notranslate"><span class="pre">UnsupportedMathError</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/textmath.html#research_helpers.textmath.render"><code class="docutils literal notranslate"><span class="pre">render()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/textmath.html#research_helpers.textmath.to_text"><code class="docutils literal notranslate"><span class="pre">to_text()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/textmath.html#research_helpers.textmath.convert"><code class="docutils literal notranslate"><span class="pre">convert()</span></code></a></li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="../api/floats.html"><code class="docutils literal notranslate"><span class="pre">research_helpers.floats</span></code></a><ul>
+<li class="toctree-l3"><a class="reference internal" href="../api/floats.html#research_helpers.floats.Placed"><code class="docutils literal notranslate"><span class="pre">Placed</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/floats.html#research_helpers.floats.Audit"><code class="docutils literal notranslate"><span class="pre">Audit</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/floats.html#research_helpers.floats.audit"><code class="docutils literal notranslate"><span class="pre">audit()</span></code></a></li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="../api/display.html"><code class="docutils literal notranslate"><span class="pre">research_helpers.display</span></code></a><ul>
+<li class="toctree-l3"><a class="reference internal" href="../api/display.html#research_helpers.display.Row"><code class="docutils literal notranslate"><span class="pre">Row</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/display.html#research_helpers.display.Table"><code class="docutils literal notranslate"><span class="pre">Table</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/display.html#research_helpers.display.parse"><code class="docutils literal notranslate"><span class="pre">parse()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/display.html#research_helpers.display.show"><code class="docutils literal notranslate"><span class="pre">show()</span></code></a></li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="../api/figures.html"><code class="docutils literal notranslate"><span class="pre">research_helpers.figures</span></code></a><ul>
+<li class="toctree-l3"><a class="reference internal" href="../api/figures.html#research_helpers.figures.current_settings"><code class="docutils literal notranslate"><span class="pre">current_settings()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/figures.html#research_helpers.figures.apply_style"><code class="docutils literal notranslate"><span class="pre">apply_style()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/figures.html#research_helpers.figures.style"><code class="docutils literal notranslate"><span class="pre">style()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/figures.html#research_helpers.figures.subplots"><code class="docutils literal notranslate"><span class="pre">subplots()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/figures.html#research_helpers.figures.save"><code class="docutils literal notranslate"><span class="pre">save()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/figures.html#research_helpers.figures.render"><code class="docutils literal notranslate"><span class="pre">render()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/figures.html#research_helpers.figures.reproducible_png"><code class="docutils literal notranslate"><span class="pre">reproducible_png()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/figures.html#research_helpers.figures.fit_x"><code class="docutils literal notranslate"><span class="pre">fit_x()</span></code></a></li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="../api/arxiv.html"><code class="docutils literal notranslate"><span class="pre">research_helpers.arxiv</span></code></a><ul>
+<li class="toctree-l3"><a class="reference internal" href="../api/arxiv.html#research_helpers.arxiv.manifest"><code class="docutils literal notranslate"><span class="pre">manifest()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/arxiv.html#research_helpers.arxiv.unused"><code class="docutils literal notranslate"><span class="pre">unused()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/arxiv.html#research_helpers.arxiv.bbl_format"><code class="docutils literal notranslate"><span class="pre">bbl_format()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/arxiv.html#research_helpers.arxiv.check"><code class="docutils literal notranslate"><span class="pre">check()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/arxiv.html#research_helpers.arxiv.warnings"><code class="docutils literal notranslate"><span class="pre">warnings()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/arxiv.html#research_helpers.arxiv.build"><code class="docutils literal notranslate"><span class="pre">build()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/arxiv.html#research_helpers.arxiv.pack"><code class="docutils literal notranslate"><span class="pre">pack()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/arxiv.html#research_helpers.arxiv.preview"><code class="docutils literal notranslate"><span class="pre">preview()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/arxiv.html#research_helpers.arxiv.report"><code class="docutils literal notranslate"><span class="pre">report()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/arxiv.html#research_helpers.arxiv.UnsupportedTeXError"><code class="docutils literal notranslate"><span class="pre">UnsupportedTeXError</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/arxiv.html#research_helpers.arxiv.Form"><code class="docutils literal notranslate"><span class="pre">Form</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/arxiv.html#research_helpers.arxiv.form"><code class="docutils literal notranslate"><span class="pre">form()</span></code></a></li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="../api/archive.html"><code class="docutils literal notranslate"><span class="pre">research_helpers.archive</span></code></a><ul>
+<li class="toctree-l3"><a class="reference internal" href="../api/archive.html#research_helpers.archive.digest"><code class="docutils literal notranslate"><span class="pre">digest()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/archive.html#research_helpers.archive.normalise"><code class="docutils literal notranslate"><span class="pre">normalise()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/archive.html#research_helpers.archive.write_archive"><code class="docutils literal notranslate"><span class="pre">write_archive()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/archive.html#research_helpers.archive.archive_directory"><code class="docutils literal notranslate"><span class="pre">archive_directory()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/archive.html#research_helpers.archive.write_checksums"><code class="docutils literal notranslate"><span class="pre">write_checksums()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/archive.html#research_helpers.archive.read_checksums"><code class="docutils literal notranslate"><span class="pre">read_checksums()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/archive.html#research_helpers.archive.Verification"><code class="docutils literal notranslate"><span class="pre">Verification</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/archive.html#research_helpers.archive.verify_checksums"><code class="docutils literal notranslate"><span class="pre">verify_checksums()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/archive.html#research_helpers.archive.member_checksums"><code class="docutils literal notranslate"><span class="pre">member_checksums()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/archive.html#research_helpers.archive.unpack"><code class="docutils literal notranslate"><span class="pre">unpack()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/archive.html#research_helpers.archive.dist"><code class="docutils literal notranslate"><span class="pre">dist()</span></code></a></li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="../api/zenodo.html"><code class="docutils literal notranslate"><span class="pre">research_helpers.zenodo</span></code></a><ul>
+<li class="toctree-l3"><a class="reference internal" href="../api/zenodo.html#research_helpers.zenodo.RecordFile"><code class="docutils literal notranslate"><span class="pre">RecordFile</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/zenodo.html#research_helpers.zenodo.record_id"><code class="docutils literal notranslate"><span class="pre">record_id()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/zenodo.html#research_helpers.zenodo.fetch_record"><code class="docutils literal notranslate"><span class="pre">fetch_record()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/zenodo.html#research_helpers.zenodo.record_files"><code class="docutils literal notranslate"><span class="pre">record_files()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/zenodo.html#research_helpers.zenodo.describe"><code class="docutils literal notranslate"><span class="pre">describe()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/zenodo.html#research_helpers.zenodo.download"><code class="docutils literal notranslate"><span class="pre">download()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/zenodo.html#research_helpers.zenodo.fetch"><code class="docutils literal notranslate"><span class="pre">fetch()</span></code></a></li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="../api/log.html"><code class="docutils literal notranslate"><span class="pre">research_helpers.log</span></code></a><ul>
+<li class="toctree-l3"><a class="reference internal" href="../api/log.html#research_helpers.log.get_logger"><code class="docutils literal notranslate"><span class="pre">get_logger()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/log.html#research_helpers.log.reset_logging"><code class="docutils literal notranslate"><span class="pre">reset_logging()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/log.html#research_helpers.log.set_log_file"><code class="docutils literal notranslate"><span class="pre">set_log_file()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/log.html#research_helpers.log.setup_logging"><code class="docutils literal notranslate"><span class="pre">setup_logging()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/log.html#research_helpers.log.Renderer"><code class="docutils literal notranslate"><span class="pre">Renderer</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/log.html#research_helpers.log.MultiFileHandler"><code class="docutils literal notranslate"><span class="pre">MultiFileHandler</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/log.html#research_helpers.log.LoggingTqdm"><code class="docutils literal notranslate"><span class="pre">LoggingTqdm</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/log.html#research_helpers.log.progress"><code class="docutils literal notranslate"><span class="pre">progress()</span></code></a></li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="../api/sweep.html"><code class="docutils literal notranslate"><span class="pre">research_helpers.sweep</span></code></a><ul>
+<li class="toctree-l3"><a class="reference internal" href="../api/sweep.html#research_helpers.sweep.aggregate_runs"><code class="docutils literal notranslate"><span class="pre">aggregate_runs()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/sweep.html#research_helpers.sweep.array_spec"><code class="docutils literal notranslate"><span class="pre">array_spec()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/sweep.html#research_helpers.sweep.collect_results"><code class="docutils literal notranslate"><span class="pre">collect_results()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/sweep.html#research_helpers.sweep.leading_columns"><code class="docutils literal notranslate"><span class="pre">leading_columns()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/sweep.html#research_helpers.sweep.missing_task_indices"><code class="docutils literal notranslate"><span class="pre">missing_task_indices()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/sweep.html#research_helpers.sweep.read_parts"><code class="docutils literal notranslate"><span class="pre">read_parts()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/sweep.html#research_helpers.sweep.run_status"><code class="docutils literal notranslate"><span class="pre">run_status()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/sweep.html#research_helpers.sweep.write_parquet"><code class="docutils literal notranslate"><span class="pre">write_parquet()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/sweep.html#research_helpers.sweep.Manifest"><code class="docutils literal notranslate"><span class="pre">Manifest</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/sweep.html#research_helpers.sweep.SweepManifest"><code class="docutils literal notranslate"><span class="pre">SweepManifest</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/sweep.html#research_helpers.sweep.combination_id"><code class="docutils literal notranslate"><span class="pre">combination_id()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/sweep.html#research_helpers.sweep.expand_grid"><code class="docutils literal notranslate"><span class="pre">expand_grid()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/sweep.html#research_helpers.sweep.restore_tuples"><code class="docutils literal notranslate"><span class="pre">restore_tuples()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/sweep.html#research_helpers.sweep.slice_bounds"><code class="docutils literal notranslate"><span class="pre">slice_bounds()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/sweep.html#research_helpers.sweep.Unit"><code class="docutils literal notranslate"><span class="pre">Unit</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/sweep.html#research_helpers.sweep.build_units"><code class="docutils literal notranslate"><span class="pre">build_units()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/sweep.html#research_helpers.sweep.chunk"><code class="docutils literal notranslate"><span class="pre">chunk()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/sweep.html#research_helpers.sweep.expand_run_dirs"><code class="docutils literal notranslate"><span class="pre">expand_run_dirs()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/sweep.html#research_helpers.sweep.quarantine"><code class="docutils literal notranslate"><span class="pre">quarantine()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/sweep.html#research_helpers.sweep.read_plan_list"><code class="docutils literal notranslate"><span class="pre">read_plan_list()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/sweep.html#research_helpers.sweep.read_units"><code class="docutils literal notranslate"><span class="pre">read_units()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/sweep.html#research_helpers.sweep.select_run_dirs"><code class="docutils literal notranslate"><span class="pre">select_run_dirs()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/sweep.html#research_helpers.sweep.shuffled"><code class="docutils literal notranslate"><span class="pre">shuffled()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/sweep.html#research_helpers.sweep.write_queues"><code class="docutils literal notranslate"><span class="pre">write_queues()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/sweep.html#research_helpers.sweep.artefact_path"><code class="docutils literal notranslate"><span class="pre">artefact_path()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/sweep.html#research_helpers.sweep.completed_ids"><code class="docutils literal notranslate"><span class="pre">completed_ids()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/sweep.html#research_helpers.sweep.jsonable"><code class="docutils literal notranslate"><span class="pre">jsonable()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/sweep.html#research_helpers.sweep.read_artefact"><code class="docutils literal notranslate"><span class="pre">read_artefact()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/sweep.html#research_helpers.sweep.run_slice"><code class="docutils literal notranslate"><span class="pre">run_slice()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/sweep.html#research_helpers.sweep.task_index_from_env"><code class="docutils literal notranslate"><span class="pre">task_index_from_env()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/sweep.html#research_helpers.sweep.Interval"><code class="docutils literal notranslate"><span class="pre">Interval</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/sweep.html#research_helpers.sweep.confidence_interval"><code class="docutils literal notranslate"><span class="pre">confidence_interval()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/sweep.html#research_helpers.sweep.student_t_quantile"><code class="docutils literal notranslate"><span class="pre">student_t_quantile()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/sweep.html#research_helpers.sweep.Sweep"><code class="docutils literal notranslate"><span class="pre">Sweep</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/sweep.html#research_helpers.sweep.estimate_runtime"><code class="docutils literal notranslate"><span class="pre">estimate_runtime()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/sweep.html#research_helpers.sweep.read_config"><code class="docutils literal notranslate"><span class="pre">read_config()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/sweep.html#module-research_helpers.sweep.stats"><code class="docutils literal notranslate"><span class="pre">research_helpers.sweep.stats</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/sweep.html#research-helpers-sweep-queue"><code class="docutils literal notranslate"><span class="pre">research_helpers.sweep.queue</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/sweep.html#research-helpers-sweep-accounting"><code class="docutils literal notranslate"><span class="pre">research_helpers.sweep.accounting</span></code></a></li>
+</ul>
+</li>
+</ul>
+</li>
+</ul>
+
+        </div>
+      </div>
+    </nav>
+
+    <section data-toggle="wy-nav-shift" class="wy-nav-content-wrap"><nav class="wy-nav-top" aria-label="Mobile navigation menu" >
+          <i data-toggle="wy-nav-top" class="fa fa-bars"></i>
+          <a href="../index.html">Research Helpers</a>
+      </nav>
+
+      <div class="wy-nav-content">
+        <div class="rst-content">
+          <div role="navigation" aria-label="Page navigation">
+  <ul class="wy-breadcrumbs">
+      <li><a href="../index.html" class="icon icon-home" aria-label="Home"></a></li>
+          <li class="breadcrumb-item"><a href="index.html">Guides</a></li>
+      <li class="breadcrumb-item active">Tables and Figures in a README</li>
+      <li class="wy-breadcrumbs-aside">
+              <a href="https://github.com/gpizzorno/research-helpers/blob/main/docs/source/guide/readme.md" class="fa fa-github"> Edit on GitHub</a>
+      </li>
+  </ul>
+  <hr/>
+</div>
+          <div role="main" class="document" itemscope="itemscope" itemtype="http://schema.org/Article">
+           <div itemprop="articleBody">
+             
+  <section id="tables-and-figures-in-a-readme">
+<h1>Tables and Figures in a README<a class="headerlink" href="#tables-and-figures-in-a-readme" title="Link to this heading"></a></h1>
+<p>A table generated for a README lives inside the document itself, between two markers that are invisible to a reader of the rendered page. A figure is shown via an image link pointing to the file installed by the figure registry. The README is configured as a document, so that the same commands used for a LaTeX paper can build, install, and check its artefacts.</p>
+<p>The project is laid out as follows:</p>
+<div class="highlight-text notranslate"><div class="highlight"><pre><span></span>pyproject.toml
+README.md
+data/scores.json
+src/demo/readme.py
+results/figures/
+</pre></div>
+</div>
+<section id="wiring-the-readme">
+<span id="1-wiring-the-readme"></span><h2>1. Wiring the README<a class="headerlink" href="#wiring-the-readme" title="Link to this heading"></a></h2>
+<p>The README is a document beside the paper, configured by its <code class="docutils literal notranslate"><span class="pre">main</span></code>. A project without a paper sets <code class="docutils literal notranslate"><span class="pre">manuscript</span> <span class="pre">=</span> <span class="pre">false</span></code> for the paper, as under <a class="reference internal" href="generated-table.html#publishing-the-floats-without-the-paper"><span class="std std-ref">Publishing the Floats Without the Paper</span></a>. The figures directory defaults to <code class="docutils literal notranslate"><span class="pre">figures/</span></code> beside the README, but can be set manually to any other directory:</p>
+<div class="highlight-toml notranslate"><div class="highlight"><pre><span></span><span class="k">[tool.research-helpers.paper]</span>
+<span class="n">manuscript</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="kc">false</span>
+
+<span class="k">[tool.research-helpers.documents.readme]</span>
+<span class="n">main</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"README.md"</span>
+<span class="n">figures-dir</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"results/figures"</span>
+</pre></div>
+</div>
+<p>A manuscript is read as Markdown if its suffix is in <code class="docutils literal notranslate"><span class="pre">research_helpers.markdown.SUFFIXES</span></code> (<code class="docutils literal notranslate"><span class="pre">.md</span></code>, <code class="docutils literal notranslate"><span class="pre">.markdown</span></code>, <code class="docutils literal notranslate"><span class="pre">.qmd</span></code>, <code class="docutils literal notranslate"><span class="pre">.rmd</span></code>). Otherwise, it is assumed to be LaTeX. A registry is compatible only with a manuscript of its own markup: a Markdown document takes registries of <code class="docutils literal notranslate"><span class="pre">MARKDOWN_TABLES</span></code> and <code class="docutils literal notranslate"><span class="pre">MARKDOWN_FIGURES</span></code>, while a LaTeX document takes registries of <code class="docutils literal notranslate"><span class="pre">TABLES</span></code> and <code class="docutils literal notranslate"><span class="pre">FIGURES</span></code>. Any other pairing is refused with a message stating the registry to use.</p>
+<p>A Markdown document does not use a directory for tables, since they are written directly within it, and needs no <code class="docutils literal notranslate"><span class="pre">.bbl</span></code>. Therefore, neither is derived for it, and <code class="docutils literal notranslate"><span class="pre">research-helpers</span> <span class="pre">doctor</span></code> shows both as unused:</p>
+<div class="highlight-text notranslate"><div class="highlight"><pre><span></span>  documents.readme.main             README.md                     [pyproject]
+  documents.readme.tables_dir       -                             [Markdown manuscript]
+  documents.readme.figures_dir      results/figures               [pyproject]
+  documents.readme.bbl              -                             [Markdown manuscript]
+  documents.readme.build_dir        build/readme                  [derived]
+</pre></div>
+</div>
+</section>
+<section id="writing-the-emitters">
+<span id="2-writing-the-emitters"></span><h2>2. Writing the Emitters<a class="headerlink" href="#writing-the-emitters" title="Link to this heading"></a></h2>
+<p>The emitter for a Markdown table returns the table as Markdown, assembled by <a class="reference internal" href="../api/markdown.html#research_helpers.markdown.table" title="research_helpers.markdown.table"><code class="xref py py-func docutils literal notranslate"><span class="pre">table()</span></code></a>. The emitter for a figure is identical to that used for a paper, returning the bytes from <a class="reference internal" href="../api/figures.html#research_helpers.figures.render" title="research_helpers.figures.render"><code class="xref py py-func docutils literal notranslate"><span class="pre">render()</span></code></a>:</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="sd">"""The README's tables and figures."""</span>
+
+<span class="kn">from</span><span class="w"> </span><span class="nn">__future__</span><span class="w"> </span><span class="kn">import</span> <span class="n">annotations</span>
+
+<span class="kn">import</span><span class="w"> </span><span class="nn">json</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">pathlib</span><span class="w"> </span><span class="kn">import</span> <span class="n">Path</span>
+
+<span class="kn">from</span><span class="w"> </span><span class="nn">research_helpers.build</span><span class="w"> </span><span class="kn">import</span> <span class="n">MARKDOWN_FIGURES</span><span class="p">,</span> <span class="n">MARKDOWN_TABLES</span><span class="p">,</span> <span class="n">Document</span><span class="p">,</span> <span class="n">Registry</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">research_helpers.figures</span><span class="w"> </span><span class="kn">import</span> <span class="n">apply_style</span><span class="p">,</span> <span class="n">render</span><span class="p">,</span> <span class="n">subplots</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">research_helpers.markdown</span><span class="w"> </span><span class="kn">import</span> <span class="n">table</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">research_helpers.numbers</span><span class="w"> </span><span class="kn">import</span> <span class="n">half_up</span>
+
+<span class="n">tables</span> <span class="o">=</span> <span class="n">Registry</span><span class="p">(</span><span class="n">MARKDOWN_TABLES</span><span class="p">)</span>
+<span class="n">figures</span> <span class="o">=</span> <span class="n">Registry</span><span class="p">(</span><span class="n">MARKDOWN_FIGURES</span><span class="p">)</span>
+
+
+<span class="nd">@tables</span><span class="o">.</span><span class="n">register</span><span class="p">(</span><span class="s1">'tab:scores'</span><span class="p">)</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">scores</span><span class="p">()</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Accuracy of each model."""</span>
+    <span class="n">data</span> <span class="o">=</span> <span class="n">json</span><span class="o">.</span><span class="n">loads</span><span class="p">(</span><span class="n">Path</span><span class="p">(</span><span class="s1">'data/scores.json'</span><span class="p">)</span><span class="o">.</span><span class="n">read_text</span><span class="p">())</span>
+    <span class="n">rows</span> <span class="o">=</span> <span class="p">[[</span><span class="n">name</span><span class="o">.</span><span class="n">capitalize</span><span class="p">(),</span> <span class="n">half_up</span><span class="p">(</span><span class="n">values</span><span class="p">[</span><span class="s1">'accuracy'</span><span class="p">],</span> <span class="mi">3</span><span class="p">)]</span> <span class="k">for</span> <span class="n">name</span><span class="p">,</span> <span class="n">values</span> <span class="ow">in</span> <span class="n">data</span><span class="o">.</span><span class="n">items</span><span class="p">()]</span>
+    <span class="k">return</span> <span class="n">table</span><span class="p">(</span><span class="n">spec</span><span class="o">=</span><span class="s1">'lr'</span><span class="p">,</span> <span class="n">header</span><span class="o">=</span><span class="p">[</span><span class="s1">'Model'</span><span class="p">,</span> <span class="s1">'Accuracy'</span><span class="p">],</span> <span class="n">body_rows</span><span class="o">=</span><span class="n">rows</span><span class="p">)</span>
+
+
+<span class="nd">@figures</span><span class="o">.</span><span class="n">register</span><span class="p">(</span><span class="s1">'fig:scores'</span><span class="p">)</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">scores_figure</span><span class="p">()</span> <span class="o">-&gt;</span> <span class="nb">bytes</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Accuracy of each model, as bars."""</span>
+    <span class="n">data</span> <span class="o">=</span> <span class="n">json</span><span class="o">.</span><span class="n">loads</span><span class="p">(</span><span class="n">Path</span><span class="p">(</span><span class="s1">'data/scores.json'</span><span class="p">)</span><span class="o">.</span><span class="n">read_text</span><span class="p">())</span>
+    <span class="n">apply_style</span><span class="p">(</span><span class="n">profile</span><span class="o">=</span><span class="s1">'screen'</span><span class="p">)</span>
+    <span class="n">fig</span><span class="p">,</span> <span class="n">ax</span> <span class="o">=</span> <span class="n">subplots</span><span class="p">()</span>
+    <span class="n">ax</span><span class="o">.</span><span class="n">bar</span><span class="p">(</span><span class="nb">list</span><span class="p">(</span><span class="n">data</span><span class="p">),</span> <span class="p">[</span><span class="n">values</span><span class="p">[</span><span class="s1">'accuracy'</span><span class="p">]</span> <span class="k">for</span> <span class="n">values</span> <span class="ow">in</span> <span class="n">data</span><span class="o">.</span><span class="n">values</span><span class="p">()])</span>
+    <span class="k">return</span> <span class="n">render</span><span class="p">(</span><span class="n">fig</span><span class="p">)</span>
+
+
+<span class="n">readme</span> <span class="o">=</span> <span class="n">Document</span><span class="p">(</span><span class="s1">'readme'</span><span class="p">,</span> <span class="n">tables</span><span class="p">,</span> <span class="n">figures</span><span class="p">)</span>
+
+<span class="k">if</span> <span class="vm">__name__</span> <span class="o">==</span> <span class="s1">'__main__'</span><span class="p">:</span>
+    <span class="k">raise</span> <span class="ne">SystemExit</span><span class="p">(</span><span class="n">readme</span><span class="o">.</span><span class="n">main</span><span class="p">())</span>
+</pre></div>
+</div>
+<p><code class="docutils literal notranslate"><span class="pre">spec</span></code> takes the letters of a LaTeX column specification, <code class="docutils literal notranslate"><span class="pre">l</span></code>, <code class="docutils literal notranslate"><span class="pre">c</span></code>, and <code class="docutils literal notranslate"><span class="pre">r</span></code> (or <code class="docutils literal notranslate"><span class="pre">L</span></code>, <code class="docutils literal notranslate"><span class="pre">C</span></code>, <code class="docutils literal notranslate"><span class="pre">R</span></code>, <code class="docutils literal notranslate"><span class="pre">J</span></code>, and <code class="docutils literal notranslate"><span class="pre">X</span></code>), one per column, this way the specification of a table’s LaTeX version can be given unchanged. Markdown has one header row, no rule between rows, and no spanning cell: a second header row, a rule, a row of the wrong length, or a cell holding a line break is refused with a message explaining what to do instead. A pipe inside a cell is escaped. The number helpers (<a class="reference internal" href="../api/numbers.html#research_helpers.numbers.half_up" title="research_helpers.numbers.half_up"><code class="xref py py-func docutils literal notranslate"><span class="pre">half_up()</span></code></a>, <a class="reference internal" href="../api/numbers.html#research_helpers.numbers.bare" title="research_helpers.numbers.bare"><code class="xref py py-func docutils literal notranslate"><span class="pre">bare()</span></code></a>, <a class="reference internal" href="../api/numbers.html#research_helpers.numbers.minus" title="research_helpers.numbers.minus"><code class="xref py py-func docutils literal notranslate"><span class="pre">minus()</span></code></a>, and the others) are shared with LaTeX tables.</p>
+<p>Tables are rendered using a <a class="reference internal" href="../api/markdown.html#research_helpers.markdown.Flavour" title="research_helpers.markdown.Flavour"><code class="xref py py-class docutils literal notranslate"><span class="pre">Flavour</span></code></a>, and <a class="reference external" href="https://github.github.com/gfm/">GitHub Flavored Markdown</a> (<code class="docutils literal notranslate"><span class="pre">GFM</span></code>) is the default. If using the default setting, a <code class="docutils literal notranslate"><span class="pre">caption</span></code> is written as a paragraph above the table because GFM has no caption syntax. A Markdown dialect with its own caption syntax would subclass <code class="docutils literal notranslate"><span class="pre">Flavour</span></code> and override its <code class="docutils literal notranslate"><span class="pre">caption</span></code> method to produce the relevant markup.</p>
+</section>
+<section id="placing-the-table-in-the-readme">
+<span id="3-placing-the-table-in-the-readme"></span><h2>3. Placing the Table in the README<a class="headerlink" href="#placing-the-table-in-the-readme" title="Link to this heading"></a></h2>
+<p>Each table’s place in the README is marked by its two markers, each on a line of its own, with nothing between them at first:</p>
+<div class="highlight-markdown notranslate"><div class="highlight"><pre><span></span>The models' accuracy on the test set:
+
+&lt;!-- research-helpers: tab:scores (generated: edit its emitter, not this table) --&gt;
+&lt;!-- research-helpers: end tab:scores --&gt;
+
+![<span class="nt">Accuracy of each model</span>](<span class="na">results/figures/scores.png</span>)
+</pre></div>
+</div>
+<p>The parenthesis after the label is optional. A figure is shown via an image link, or by an <code class="docutils literal notranslate"><span class="pre">&lt;img&gt;</span></code> tag if it needs a width, pointing to the file in a directory named <code class="docutils literal notranslate"><span class="pre">figures</span></code>, the last directory of its path. Markers and links inside fenced code blocks, like the one above, or inside HTML comments are ignored.</p>
+</section>
+<section id="installing">
+<span id="4-installing"></span><h2>4. Installing<a class="headerlink" href="#installing" title="Link to this heading"></a></h2>
+<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span>$<span class="w"> </span>python<span class="w"> </span>-m<span class="w"> </span>demo.readme<span class="w"> </span>--install
+wrote<span class="w"> </span>build/readme/tables/scores.md
+wrote<span class="w"> </span>build/readme/figures/scores.png
+installed<span class="w"> </span>README.md
+installed<span class="w"> </span>results/figures/scores.png
+</pre></div>
+</div>
+<p>The table is then written between the markers, with a blank line on either side:</p>
+<div class="highlight-markdown notranslate"><div class="highlight"><pre><span></span>&lt;!-- research-helpers: tab:scores (generated: edit its emitter, not this table) --&gt;
+
+| Model | Accuracy |
+|---|---:|
+| Ours | 0.846 |
+| Baseline | 0.791 |
+
+&lt;!-- research-helpers: end tab:scores --&gt;
+</pre></div>
+</div>
+<p>Only the text between a table’s markers changes, and the rest of the README is kept byte for byte, including the line endings. The document is written in one step, through a temporary file beside it. Markers that do not pair (such as an opening marker never closed, a closing one never opened, a block inside another, or a label with two blocks) stop the installation before anything is written, and return the line to fix:</p>
+<div class="highlight-text notranslate"><div class="highlight"><pre><span></span>line 12 opens a block for tab:scores that no line closes: add &lt;!-- research-helpers: end tab:scores --&gt; below it
+</pre></div>
+</div>
+</section>
+<section id="checking">
+<span id="5-checking"></span><h2>5. Checking<a class="headerlink" href="#checking" title="Link to this heading"></a></h2>
+<p>The check evaluates the same three categories of disagreement it reports for a paper:</p>
+<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span>$<span class="w"> </span>python<span class="w"> </span>-m<span class="w"> </span>demo.readme<span class="w"> </span>--check
+OK:<span class="w"> </span>the<span class="w"> </span>one<span class="w"> </span>markdown<span class="w"> </span>table<span class="w"> </span><span class="k">in</span><span class="w"> </span>the<span class="w"> </span>readme<span class="w"> </span>is<span class="w"> </span>current
+OK:<span class="w"> </span>the<span class="w"> </span>one<span class="w"> </span>figure<span class="w"> </span><span class="k">in</span><span class="w"> </span>the<span class="w"> </span>readme<span class="w"> </span>is<span class="w"> </span>current
+</pre></div>
+</div>
+<p>A table block that differs from its emitter’s output, or an installed figure that differs from the generated file, is stale:</p>
+<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span>$<span class="w"> </span><span class="c1"># data/scores.json is updated: ours.accuracy 0.8456 -&gt; 0.8712</span>
+$<span class="w"> </span>python<span class="w"> </span>-m<span class="w"> </span>demo.readme<span class="w"> </span>--check
+stale,<span class="w"> </span>the<span class="w"> </span>readme<span class="w"> </span>is<span class="w"> </span>behind<span class="w"> </span>the<span class="w"> </span>data:<span class="w"> </span>tab:scores
+to<span class="w"> </span>fix:<span class="w"> </span>rebuild<span class="w"> </span>and<span class="w"> </span>install<span class="w"> </span>the<span class="w"> </span>markdown<span class="w"> </span>tables
+stale,<span class="w"> </span>the<span class="w"> </span>readme<span class="w"> </span>is<span class="w"> </span>behind<span class="w"> </span>the<span class="w"> </span>data:<span class="w"> </span>fig:scores
+to<span class="w"> </span>fix:<span class="w"> </span>rebuild<span class="w"> </span>and<span class="w"> </span>install<span class="w"> </span>the<span class="w"> </span>figures
+</pre></div>
+</div>
+<p>If a registered table has no corresponding block in the README, the check reports the markers to add. It also reports blocks that have no registered emitter:</p>
+<div class="highlight-text notranslate"><div class="highlight"><pre><span></span>$ python -m demo.readme --check
+registered but with no block in the readme: tab:cost
+in the readme with no emitter behind it: tab:ablation
+to fix: edit the readme, or give each of those floats an emitter or a by_hand declaration, then add each one's markers to the readme, e.g. &lt;!-- research-helpers: tab:cost (generated: edit its emitter, not this table) --&gt; and &lt;!-- research-helpers: end tab:cost --&gt;
+OK: the one figure in the readme is current
+</pre></div>
+</div>
+<p>A block that is deliberately filled by hand, can be declared with <a class="reference internal" href="../api/build.html#research_helpers.build.Registry.by_hand" title="research_helpers.build.Registry.by_hand"><code class="xref py py-meth docutils literal notranslate"><span class="pre">by_hand()</span></code></a>. Markdown tables outside marker blocks are left alone because they have no label by which they can be reported.</p>
+<p>The check fits directly into continuous integration, as described in <a class="reference internal" href="generated-table.html#the-check-in-continuous-integration"><span class="std std-ref">The Check in Continuous Integration</span></a>.</p>
+</section>
+</section>
+
+
+           </div>
+          </div>
+          <footer><div class="rst-footer-buttons" role="navigation" aria-label="Footer">
+        <a href="documents.html" class="btn btn-neutral float-left" title="Several Documents" accesskey="p" rel="prev"><span class="fa fa-arrow-circle-left" aria-hidden="true"></span> Previous</a>
+        <a href="results.html" class="btn btn-neutral float-right" title="Result Files" accesskey="n" rel="next">Next <span class="fa fa-arrow-circle-right" aria-hidden="true"></span></a>
+    </div>
+
+  <hr/>
+
+  <div role="contentinfo">
+    <p>&#169; Copyright 2026, Gabe Pizzorno.</p>
+  </div>
+
+   
+
+</footer>
+        </div>
+      </div>
+    </section>
+  </div>
+  <script>
+      jQuery(function () {
+          SphinxRtdTheme.Navigation.enable(true);
+      });
+  </script> 
+
+</body>
+</html>
