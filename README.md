@@ -15,6 +15,7 @@
 - **Drift Detection**: Detect when the paper and the data differ, even in a repository that publishes the floats without the paper
 - **Numbers in the Prose**: Trace every number stated in a sentence back to the data, and audit the prose for untraced values
 - **Several Documents**: Give a technical note or a supplement its own generated tables, figures, and checks
+- **Tables and Figures in Markdown documents**: Write generated tables into a Markdown file between markers, and check them and its figures like a paper's
 - **Result Files**: Map each result file read by an emitter to the command needed to produce it, so that the error for a missing file includes that command
 - **LaTeX Assembly**: Compose tables for LaTeX, and display them in Jupyter
 - **Single-Column Placement**: Re-set each generated table as a full-width or a wrapped float, and audit each float's page against the page of its first citation
@@ -235,6 +236,7 @@ The full documentation includes:
   - [Adding a Generated Table](https://gpizzorno.github.io/research-helpers/guide/generated-table.html): Full table pipeline
   - [Numbers in the Prose](https://gpizzorno.github.io/research-helpers/guide/prose.html): Registering, checking, and auditing the numbers stated in sentences
   - [Several Documents](https://gpizzorno.github.io/research-helpers/guide/documents.html): A second manuscript with its own artefacts and checks
+  - [Tables and Figures in a README](https://gpizzorno.github.io/research-helpers/guide/readme.html): The README as a document, with tables between markers, figures via image links, installing, and checking
   - [Result Files](https://gpizzorno.github.io/research-helpers/guide/results.html): Each result file mapped to the command needed to produce it, and a check of the commands
   - [Figures](https://gpizzorno.github.io/research-helpers/guide/figures.html): Profiles, scoped styling, maths in the figure's font, figures outside pyplot, saving versus rendering, reproducible PNGs, and fitting the horizontal axis
   - [LaTeX Tables](https://gpizzorno.github.io/research-helpers/guide/tables.html): Assembling tables, groups of rows and spanning headings, maths in the table's typeface, and reading tables back
