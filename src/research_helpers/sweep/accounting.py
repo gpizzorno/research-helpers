@@ -115,7 +115,7 @@ class Job:
 
     @property
     def first_id(self) -> int:
-        """Return the leading number of the id: the job's, or its array's.
+        """Return the leading number of the job's id, or of its array's.
 
         Raises:
             ValueError: if the id does not start with a number.
